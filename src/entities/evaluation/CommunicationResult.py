@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
+from .ClockCheckpoint import ClockCheckpoint
 from .ContactRecord import ContactRecord
+from .PairContactIndex import PairContactIndex
 
 
 @dataclass(frozen=True)
@@ -13,3 +15,5 @@ class CommunicationResult:
     numerical_status: str = "resolved"
     pair_peaks: tuple[tuple[float, ...], ...] = ()
     integrated_excess: float = 0.0
+    index: PairContactIndex | None = None
+    checkpoints: tuple[ClockCheckpoint, ...] = ()

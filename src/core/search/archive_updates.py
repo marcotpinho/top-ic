@@ -8,6 +8,7 @@ from ...entities.routing.Solution import Solution
 from ..motion.trajectory import MotionError
 from ..repair.budget_repair import preview_solution, repair_over_budget
 from ..routing.headings import align_headings
+from ..neighborhoods.impact import with_impact
 from .profiling import profiling
 
 if TYPE_CHECKING:
@@ -81,10 +82,16 @@ def _record_acceptance(runner: "Runner", scored: Solution, row) -> None:
 
 
 def _prepare_candidate(
-    runner: "Runner", solution: Solution, family: str, row: Counter
+    runner: "Runner",
+    solution: Solution,
+    family: str,
+    row: Counter,
+    parent: Solution | None,
 ) -> Solution | None:
     with profiling(runner.profile, "candidate_preparation_seconds"):
         solution = align_headings(solution, runner.problem)
+        if parent is not None:
+            solution = with_impact(parent, solution)
         runner.counts["generated"] += 1
         row["generated"] += 1
         if runner.active_base is not None:
@@ -196,16 +203,23 @@ def _update_archives(
     return scored
 
 
-def prepare_candidate(runner: "Runner", solution: Solution, family: str):
+def prepare_candidate(
+    runner: "Runner",
+    solution: Solution,
+    family: str,
+    parent: Solution | None = None,
+):
     if runner.exhausted():
         return None
     row = runner.by_family.setdefault(family, Counter())
-    candidate = _prepare_candidate(runner, solution, family, row)
+    candidate = _prepare_candidate(runner, solution, family, row, parent)
     if candidate is None:
         return None
     candidate, repair_row = _repair_candidate(runner, candidate, family, row)
     if candidate is None or runner.exhausted():
         return None
+    if parent is not None:
+        candidate = with_impact(parent, candidate)
     return candidate, row, repair_row
 
 
@@ -232,7 +246,7 @@ def integrate_candidate(
 def evaluate_candidate(
     runner: "Runner", solution: Solution, family: str, parent: Solution | None = None
 ) -> Solution | None:
-    prepared = prepare_candidate(runner, solution, family)
+    prepared = prepare_candidate(runner, solution, family, parent)
     if prepared is None:
         return None
     candidate, row, repair_row = prepared

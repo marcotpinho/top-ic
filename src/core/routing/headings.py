@@ -75,4 +75,4 @@ def align_headings(solution: Solution, problem: Problem) -> Solution:
                 route[index] = replace(route[index], velocity=velocity)
                 changed = True
         routes.append(tuple(route))
-    return Solution(tuple(routes)) if changed else solution
+    return replace(solution, routes=tuple(routes), evaluation=None) if changed else solution

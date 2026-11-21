@@ -3,9 +3,11 @@
 import numpy as np
 
 from ...entities.evaluation.CommunicationResult import CommunicationResult
+from ...entities.evaluation.ClockCheckpoint import ClockCheckpoint
 from ...entities.evaluation.ContactRecord import ContactRecord
 from ..motion.trajectory import AgentTrajectory
-from .contacts import pair_contacts
+from .contact_index import build_contact_index
+from .contacts import merge_intervals, pair_contacts, pair_contacts_suffix
 
 
 def components(num_agents: int, edges: list[tuple[int, int]]) -> list[list[int]]:
@@ -60,6 +62,7 @@ def sweep(
     pair_peaks = np.zeros((num_agents, num_agents))
     excess = 0.0
     previous_ages = np.zeros((num_agents, num_agents))
+    checkpoints = []
 
     def age(time, phase):
         nonlocal delta, bottleneck
@@ -106,8 +109,19 @@ def sweep(
         propagate(clock, t, [(m, n) for m, n, s, e in links if s <= t <= e])
         exact = age(t, "event")
         history.append((float(t), left, exact))
+        active = tuple(
+            sorted((m, n) for m, n, s, e in links if s <= t <= e)
+        )
+        checkpoints.append(
+            ClockCheckpoint(
+                float(t),
+                tuple(tuple(float(value) for value in row) for row in clock),
+                active,
+            )
+        )
         previous = t
         previous_ages = np.where(mask, t - clock, 0.0)
+    index = build_contact_index(records, num_agents)
     return CommunicationResult(
         delta,
         tuple(records),
@@ -116,6 +130,8 @@ def sweep(
         bottleneck,
         pair_peaks=tuple(tuple(float(x) for x in row) for row in pair_peaks),
         integrated_excess=excess,
+        index=index,
+        checkpoints=tuple(checkpoints),
     )
 
 
@@ -128,21 +144,55 @@ def evaluate_communication(
     reusable_agents: set[int] | None = None,
     parent_horizon: float | None = None,
     metrics: dict | None = None,
+    timing_impacts=(),
 ) -> CommunicationResult:
     horizon = max(t.completion_time for t in trajectories)
     records = []
     reusable = reusable_agents or set()
     previous = (
         {record.agents: record for record in parent_communication.contacts}
-        if parent_communication is not None and parent_horizon == horizon
+        if parent_communication is not None
         else {}
     )
+    cutoffs = {impact.agent: impact.first_changed_time for impact in timing_impacts}
     for m in range(len(trajectories)):
         for n in range(m + 1, len(trajectories)):
-            if m in reusable and n in reusable and (m, n) in previous:
-                records.append(previous[m, n])
+            old = previous.get((m, n))
+            if (
+                m in reusable
+                and n in reusable
+                and old is not None
+                and parent_horizon == horizon
+            ):
+                records.append(old)
                 if metrics is not None:
                     metrics["pairs_reused"] += 1
+            elif old is not None and parent_horizon is not None:
+                affected_times = [
+                    cutoffs[agent] for agent in (m, n) if agent in cutoffs
+                ]
+                cutoff = min(
+                    [horizon, parent_horizon, *affected_times]
+                    if affected_times
+                    else [horizon, parent_horizon]
+                )
+                prefix = tuple(
+                    (start, end)
+                    for start, end in old.effective
+                    if end <= cutoff
+                )
+                suffix = pair_contacts_suffix(
+                    trajectories[m],
+                    trajectories[n],
+                    horizon,
+                    rssi_threshold,
+                    cutoff,
+                )
+                combined = merge_intervals((*prefix, *suffix))
+                records.append(ContactRecord((m, n), combined, combined))
+                if metrics is not None:
+                    metrics["pairs_partially_rebuilt"] += 1
+                    metrics["contact_prefix_intervals_reused"] += len(prefix)
             else:
                 raw = pair_contacts(
                     trajectories[m], trajectories[n], horizon, rssi_threshold

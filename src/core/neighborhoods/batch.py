@@ -8,6 +8,7 @@ from ..evaluation.batch.tensors import RouteBatch, routes_to_tensor, tensor_to_s
 from ..problem.config import velocity_menu
 from ..routing.headings import geometric_velocity
 from .common import changed_connectors_feasible
+from .impact import with_impact
 from .relay import DIRECTIONS
 
 SUPPORTED = {
@@ -434,11 +435,11 @@ def generate(name, solution, problem, config, rng):
         "two_opt",
         "assignment",
     }:
-        return _indexed(name, solution, problem, config, rng)
+        return [with_impact(solution, candidate) for candidate in _indexed(name, solution, problem, config, rng)]
     if name == "relay":
-        return _relay(solution, problem, config, rng)
+        return [with_impact(solution, candidate) for candidate in _relay(solution, problem, config, rng)]
     if name in {"velocity_change", "velocity_segment", "velocity_agent"}:
-        return _velocity(name, solution, problem, config, rng)
+        return [with_impact(solution, candidate) for candidate in _velocity(name, solution, problem, config, rng)]
     if name == "free_near_visit":
-        return _free_near(solution, problem, config, rng)
+        return [with_impact(solution, candidate) for candidate in _free_near(solution, problem, config, rng)]
     raise ValueError(f"Unsupported tensor neighborhood: {name}")

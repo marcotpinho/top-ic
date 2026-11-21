@@ -56,6 +56,7 @@ class BatchEvaluator:
         results: list[Solution | None] = [None] * len(solutions)
         misses = []
         miss_indices = []
+        miss_parents = []
         for index, solution in enumerate(solutions):
             cached = self.cache.get(solution.key)
             if cached is not None:
@@ -65,8 +66,16 @@ class BatchEvaluator:
                 self.cache_misses += 1
                 misses.append(solution)
                 miss_indices.append(index)
+                miss_parents.append(parents[index])
         if misses:
-            evaluated = self._evaluate_misses(misses)
+            if any(solution.impact is not None for solution in misses):
+                self.batch_metrics["incremental_scalar_fallbacks"] += len(misses)
+                evaluated = [
+                    self.scalar.evaluate(solution, parent)
+                    for solution, parent in zip(misses, miss_parents)
+                ]
+            else:
+                evaluated = self._evaluate_misses(misses)
             for local_index, scored in enumerate(evaluated):
                 global_index = miss_indices[local_index]
                 if self._should_verify(scored.key):

@@ -9,6 +9,7 @@ from ...entities.problem.Config import Config
 from ...entities.problem.Problem import Problem
 from ...entities.routing.Solution import Solution
 from .common import fresh_id, normalize, sample_candidates
+from .impact import with_impact
 
 name = "assignment"
 
@@ -55,7 +56,7 @@ def _apply(solution: Solution, proposal: tuple[str, int, int, int, int]) -> Solu
         routes[other_agent][partner_index] = replace(
             left, velocity=routes[other_agent][0].velocity
         )
-    return normalize(routes)
+    return with_impact(solution, normalize(routes), (agent, other_agent))
 
 
 def generate(

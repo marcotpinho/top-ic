@@ -166,6 +166,28 @@ def pair_contacts(
     horizon: float,
     rssi_threshold: float,
 ) -> tuple[Interval, ...]:
+    return _pair_contacts(first, second, horizon, rssi_threshold, 0.0)
+
+
+def pair_contacts_suffix(
+    first: AgentTrajectory,
+    second: AgentTrajectory,
+    horizon: float,
+    rssi_threshold: float,
+    start_time: float,
+) -> tuple[Interval, ...]:
+    if not 0 <= start_time <= horizon:
+        raise ValueError("Invalid contact suffix start")
+    return _pair_contacts(first, second, horizon, rssi_threshold, start_time)
+
+
+def _pair_contacts(
+    first: AgentTrajectory,
+    second: AgentTrajectory,
+    horizon: float,
+    rssi_threshold: float,
+    start_time: float,
+) -> tuple[Interval, ...]:
     radius = distance_at_rssi(rssi_threshold)
     a, b = trajectory_pieces(first, horizon), trajectory_pieces(second, horizon)
     if horizon == 0:
@@ -185,10 +207,10 @@ def pair_contacts(
     i = j = 0
     intervals = []
     while i < len(a) and j < len(b):
-        left = max(a[i].start_time, b[j].start_time)
+        left = max(a[i].start_time, b[j].start_time, start_time)
         ea = a[i].start_time + a[i].duration
         eb = b[j].start_time + b[j].duration
-        right = min(ea, eb)
+        right = min(ea, eb, horizon)
         if right >= left:
             sa = a[i].state(max(0.0, left - a[i].start_time))
             sb = b[j].state(max(0.0, left - b[j].start_time))

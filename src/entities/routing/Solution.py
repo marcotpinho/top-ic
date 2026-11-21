@@ -1,12 +1,15 @@
 from dataclasses import dataclass, field
 
+from ..evaluation.Evaluation import Evaluation
+from ..search.CandidateImpact import CandidateImpact
 from .Visit import Visit
 
 
 @dataclass(frozen=True)
 class Solution:
     routes: tuple[tuple[Visit, ...], ...]
-    evaluation: object = field(default=None, compare=False, repr=False)
+    evaluation: Evaluation | None = field(default=None, compare=False, repr=False)
+    impact: CandidateImpact | None = field(default=None, compare=False, repr=False)
     _key: tuple = field(init=False, compare=False, repr=False)
 
     def __post_init__(self) -> None:

@@ -40,6 +40,15 @@ def finish(runner: "Runner", status: str) -> RunResult:
         for solution in runner.archive.front
         if solution.evaluation.reward == maximum_reward
     ]
+    incremental_metrics = dict(runner.evaluator.incremental_metrics)
+    rebuilt = incremental_metrics.get("connectors_rebuilt", 0)
+    incremental_metrics["estimated_connector_seconds_saved"] = (
+        incremental_metrics.get("connectors_reused", 0)
+        * incremental_metrics.get("connector_reconstruction_seconds", 0.0)
+        / rebuilt
+        if rebuilt
+        else 0.0
+    )
     statistics.update(
         {
             "iterations": runner.iterations,
@@ -95,7 +104,7 @@ def finish(runner: "Runner", status: str) -> RunResult:
             "incremental_evaluation": {
                 "oracle_evaluations": 0,
                 "oracle_divergences": 0,
-                **dict(runner.evaluator.incremental_metrics),
+                **incremental_metrics,
                 "divergences": list(runner.evaluator.incremental_divergences),
             },
             "batch_evaluation": {

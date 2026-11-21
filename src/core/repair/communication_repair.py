@@ -34,7 +34,20 @@ def _ranked_visit_pairs(solution: Solution, limit: int = 8):
             pairs.append(
                 (time_gap, distance, source, source_index, receiver, receiver_index)
             )
-    return sorted(pairs)[:limit]
+    context = solution.evaluation.repair_context
+    cutoff = context.first_affected_time if context else None
+    if cutoff is not None:
+        pairs.sort(
+            key=lambda item: (
+                abs(source_times[item[3]][0] - cutoff)
+                + abs(receiver_times[item[5]][0] - cutoff),
+                item[0],
+                item[1],
+            )
+        )
+    else:
+        pairs.sort()
+    return pairs[:limit]
 
 
 def _invitation_candidates(runner: "Runner", solution: Solution):
@@ -172,6 +185,11 @@ def repair_communication(runner: "Runner", solution: Solution) -> Solution:
                 "before_cv": initial_cv if round_index == 0 else None,
                 "after_cv": current.evaluation.comm_violation,
                 "family": selected_family,
+                "at_risk_contact_ids": list(
+                    current.evaluation.repair_context.at_risk_contact_ids
+                    if current.evaluation.repair_context
+                    else ()
+                ),
             }
         )
         if current.evaluation.comm_violation <= runner.config.numerical_tolerance:

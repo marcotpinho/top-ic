@@ -4,15 +4,26 @@ from collections import Counter
 from dataclasses import fields, replace
 from itertools import pairwise
 from math import inf
+from time import perf_counter
 
 from ..problem.Config import Config
 from ..problem.Problem import Problem
 from ...core.evaluation.communication import evaluate_communication
+from ...core.evaluation.contact_index import (
+    build_contact_certificates,
+    contacts_at_risk,
+)
+from ...core.evaluation.rssi import distance_at_rssi
 from ...core.evaluation.scheduling import schedule
 from ...core.motion.trajectory import AgentTrajectory, MotionError, State, connect
+from ..repair.RepairContext import RepairContext
+from ..repair.RepairWitness import RepairWitness
 from ..routing.Solution import Solution
 from ..routing.Visit import Visit
 from .Evaluation import Evaluation
+from .RouteTimeline import RouteTimeline
+from .TimingImpact import TimingImpact
+from .VisitSlack import VisitSlack
 
 
 class Evaluator:
@@ -23,11 +34,12 @@ class Evaluator:
         self.config = config
         self.cache: dict[object, Evaluation] = {}
         self.cache_capacity = config.evaluation_cache_size
-        self.route_cache: dict[object, tuple[AgentTrajectory, tuple]] = {}
+        self.route_cache: dict[object, tuple[AgentTrajectory, tuple, RouteTimeline]] = {}
         self.cache_hits = 0
         self.cache_misses = 0
         self.incremental_metrics = Counter()
         self.incremental_divergences = []
+        self.incremental_metrics["connector_reconstruction_seconds"] = 0.0
         self.context = (
             repr(problem),
             config.communication_rssi_threshold,
@@ -63,6 +75,7 @@ class Evaluator:
                 differences = [
                     item.name
                     for item in fields(Evaluation)
+                    if item.name not in {"timing_impacts", "repair_context"}
                     if getattr(result, item.name) != getattr(oracle, item.name)
                 ]
                 if differences:
@@ -102,29 +115,100 @@ class Evaluator:
     ) -> Evaluation:
         """Build trajectories and assemble objectives; implements eqs. (1)–(15)."""
         reusable_agents = set()
+        timing_impacts = []
         if parent is None:
             timing = self.schedule_solution(solution)
-            trajectories, visit_times = self.build_trajectories(solution, timing)
+            trajectories, visit_times, timelines = self._build_trajectories(
+                solution, timing
+            )
         else:
-            trajectories, visit_times = [], []
+            trajectories, visit_times, timelines = [], [], []
             for agent, route in enumerate(solution.routes):
                 if solution.key[agent] == parent.key[agent]:
                     trajectories.append(parent.evaluation.trajectories[agent])
                     visit_times.append(parent.evaluation.visit_times[agent])
+                    if parent.evaluation.timelines:
+                        timelines.append(parent.evaluation.timelines[agent])
+                    else:
+                        _, _, timeline = self._build_route_trajectory(agent, route, None)
+                        timelines.append(timeline)
                     reusable_agents.add(agent)
                     self.incremental_metrics["routes_reused"] += 1
                 else:
-                    trajectory, times = self._build_route_trajectory(agent, route, None)
+                    edit = solution.impact.for_agent(agent) if solution.impact else None
+                    if edit is not None and parent.evaluation.timelines:
+                        trajectory, times, timeline, impact = self._build_route_suffix(
+                            agent, route, parent, edit.first_changed_connector
+                        )
+                        timing_impacts.append(impact)
+                        self.incremental_metrics["routes_partially_rebuilt"] += 1
+                    else:
+                        trajectory, times, timeline = self._build_route_trajectory(
+                            agent, route, None
+                        )
+                        self.incremental_metrics["routes_rebuilt"] += 1
                     trajectories.append(trajectory)
                     visit_times.append(times)
-                    self.incremental_metrics["routes_rebuilt"] += 1
-            trajectories, visit_times = tuple(trajectories), tuple(visit_times)
+                    timelines.append(timeline)
+            trajectories = tuple(trajectories)
+            visit_times = tuple(visit_times)
+            timelines = tuple(timelines)
         reached, owners, reward = self.credit_rewards(solution, visit_times)
         completions = tuple(trajectory.completion_time for trajectory in trajectories)
         feasible = self.check_budgets(completions)
         communication, violation = self.evaluate_links(
-            trajectories, feasible, parent, reusable_agents
+            trajectories,
+            feasible,
+            parent,
+            reusable_agents,
+            tuple(timing_impacts),
         )
+        visit_slacks = tuple(
+            VisitSlack(
+                agent,
+                self.problem.time_budgets[agent] - completion,
+                tuple(
+                    self.problem.time_budgets[agent] - completion
+                    for _ in solution.routes[agent]
+                ),
+            )
+            for agent, completion in enumerate(completions)
+        )
+        contact_index = communication.index if communication else None
+        contact_witnesses = ()
+        contact_slacks = ()
+        repair_context = None
+        if contact_index is not None:
+            radius = distance_at_rssi(self.config.communication_rssi_threshold)
+            contact_witnesses, contact_slacks = build_contact_certificates(
+                contact_index, trajectories, self.problem.limits, radius
+            )
+            cutoff = (
+                min(item.first_changed_time for item in timing_impacts)
+                if timing_impacts
+                else None
+            )
+            affected = solution.impact.agents if solution.impact else ()
+            at_risk = (
+                contacts_at_risk(contact_index, affected, cutoff)
+                if affected and cutoff is not None
+                else ()
+            )
+            repair_context = RepairContext(
+                solution.impact,
+                cutoff,
+                at_risk,
+                tuple(
+                    RepairWitness(
+                        identifier,
+                        contact_index.intervals[identifier].agents,
+                        contact_index.intervals[identifier].start,
+                        contact_index.intervals[identifier].end,
+                    )
+                    for identifier in at_risk
+                ),
+                tuple(item.budget_slack for item in visit_slacks),
+            )
         return self.assemble_objectives(
             feasible,
             completions,
@@ -135,6 +219,13 @@ class Evaluator:
             reward,
             communication,
             violation,
+            timelines=timelines,
+            timing_impacts=tuple(timing_impacts),
+            visit_slacks=visit_slacks,
+            contact_index=contact_index,
+            contact_witnesses=contact_witnesses,
+            contact_slacks=contact_slacks,
+            repair_context=repair_context,
         )
 
     def schedule_solution(self, solution: Solution) -> tuple:
@@ -149,13 +240,21 @@ class Evaluator:
         self, solution: Solution, timing: tuple
     ) -> tuple[tuple, tuple]:
         """Construct piecewise motion and visit times; implements eqs. (2)–(6)."""
+        trajectories, visit_times, _ = self._build_trajectories(solution, timing)
+        return trajectories, visit_times
+
+    def _build_trajectories(self, solution: Solution, timing: tuple) -> tuple:
         trajectories = []
         visit_times = []
+        timelines = []
         for agent, route in enumerate(solution.routes):
-            trajectory, times = self._build_route_trajectory(agent, route, timing)
+            trajectory, times, timeline = self._build_route_trajectory(
+                agent, route, timing
+            )
             trajectories.append(trajectory)
             visit_times.append(times)
-        return tuple(trajectories), tuple(visit_times)
+            timelines.append(timeline)
+        return tuple(trajectories), tuple(visit_times), tuple(timelines)
 
     def _build_route_trajectory(
         self, agent: int, route: tuple[Visit, ...], timing: tuple | None
@@ -174,6 +273,8 @@ class Evaluator:
             return cached
         self.incremental_metrics["route_cache_misses"] += 1
         pieces = []
+        durations = []
+        ranges = []
         elapsed = 0.0
         times = []
         for visit_index, (start, end) in enumerate(pairwise(route)):
@@ -185,10 +286,13 @@ class Evaluator:
                 State(end.position, end.velocity),
                 self.problem.limits[agent],
             )
+            first_piece = len(pieces)
             pieces.extend(
                 replace(piece, start_time=piece.start_time + elapsed)
                 for piece in connection.pieces
             )
+            ranges.append((first_piece, len(pieces)))
+            durations.append(connection.duration)
             elapsed += connection.duration
         times.append((elapsed, elapsed))
         trajectory = AgentTrajectory(
@@ -197,12 +301,78 @@ class Evaluator:
             State(route[0].position, route[0].velocity),
             State(route[-1].position, route[-1].velocity),
         )
-        result = trajectory, tuple(times)
+        frozen_times = tuple(times)
+        timeline = RouteTimeline(
+            tuple(durations), tuple(ranges), frozen_times, elapsed
+        )
+        result = trajectory, frozen_times, timeline
         if len(self.route_cache) >= self.config.route_cache_size:
             self.route_cache.pop(next(iter(self.route_cache)))
             self.incremental_metrics["route_cache_evictions"] += 1
         self.route_cache[key] = result
         return result
+
+    def _build_route_suffix(
+        self,
+        agent: int,
+        route: tuple[Visit, ...],
+        parent: Solution,
+        first_changed_connector: int,
+    ) -> tuple[AgentTrajectory, tuple, RouteTimeline, TimingImpact]:
+        old_trajectory = parent.evaluation.trajectories[agent]
+        old_timeline = parent.evaluation.timelines[agent]
+        connector = min(max(0, first_changed_connector), len(route) - 2)
+        prefix_piece_count = old_timeline.connector_piece_ranges[connector][0]
+        pieces = list(old_trajectory.pieces[:prefix_piece_count])
+        durations = list(old_timeline.connector_durations[:connector])
+        ranges = list(old_timeline.connector_piece_ranges[:connector])
+        times = list(old_timeline.visit_times[: connector + 1])
+        elapsed = times[-1][0]
+        self.incremental_metrics["connectors_reused"] += connector
+        for start, end in pairwise(route[connector:]):
+            reconstruction_started = perf_counter()
+            connection = connect(
+                State(start.position, start.velocity),
+                State(end.position, end.velocity),
+                self.problem.limits[agent],
+            )
+            self.incremental_metrics["connector_reconstruction_seconds"] += (
+                perf_counter() - reconstruction_started
+            )
+            first_piece = len(pieces)
+            pieces.extend(
+                replace(piece, start_time=piece.start_time + elapsed)
+                for piece in connection.pieces
+            )
+            ranges.append((first_piece, len(pieces)))
+            durations.append(connection.duration)
+            elapsed += connection.duration
+            times.append((elapsed, elapsed))
+        self.incremental_metrics["connectors_rebuilt"] += len(route) - 1 - connector
+        self.incremental_metrics["trajectory_prefixes_preserved"] += 1
+        trajectory = AgentTrajectory(
+            tuple(pieces),
+            elapsed,
+            State(route[0].position, route[0].velocity),
+            State(route[-1].position, route[-1].velocity),
+        )
+        frozen_times = tuple(times)
+        timeline = RouteTimeline(
+            tuple(durations), tuple(ranges), frozen_times, elapsed
+        )
+        common_visits = min(len(frozen_times), len(old_timeline.visit_times))
+        impact = TimingImpact(
+            agent,
+            connector,
+            old_timeline.visit_times[connector][0],
+            old_timeline.completion_time,
+            elapsed,
+            tuple(
+                frozen_times[index][0] - old_timeline.visit_times[index][0]
+                for index in range(common_visits)
+            ),
+        )
+        return trajectory, frozen_times, timeline, impact
 
     def credit_rewards(self, solution: Solution, visit_times: tuple) -> tuple:
         """Credit unique task IDs and first arrivals; implements eq. (7)."""
@@ -238,6 +408,7 @@ class Evaluator:
         feasible: bool,
         parent: Solution | None = None,
         reusable_agents: set[int] | None = None,
+        timing_impacts: tuple[TimingImpact, ...] = (),
     ) -> tuple[object | None, float]:
         """Evaluate contacts and ordered-pair constraint violation; eqs. (9)–(15)."""
         if not feasible:
@@ -250,6 +421,7 @@ class Evaluator:
             reusable_agents=reusable_agents,
             parent_horizon=max(parent.evaluation.completion_times) if parent else None,
             metrics=self.incremental_metrics if parent else None,
+            timing_impacts=timing_impacts,
         )
         violation = sum(
             max(0.0, peak - self.config.recurrence_bound)
@@ -270,6 +442,14 @@ class Evaluator:
         reward: float,
         communication: object | None,
         violation: float,
+        *,
+        timelines: tuple[RouteTimeline, ...] = (),
+        timing_impacts: tuple[TimingImpact, ...] = (),
+        visit_slacks: tuple[VisitSlack, ...] = (),
+        contact_index=None,
+        contact_witnesses=(),
+        contact_slacks=(),
+        repair_context=None,
     ) -> Evaluation:
         """Assemble the two reported minimization objectives and separate CV."""
         objectives = (
@@ -295,4 +475,11 @@ class Evaluator:
             communication,
             visit_times,
             evaluation_context=self.context,
+            timelines=timelines,
+            timing_impacts=timing_impacts,
+            visit_slacks=visit_slacks,
+            contact_index=contact_index,
+            contact_witnesses=contact_witnesses,
+            contact_slacks=contact_slacks,
+            repair_context=repair_context,
         )

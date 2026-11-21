@@ -58,7 +58,7 @@ class ParallelEvaluation:
                     if candidate is None:
                         done = True
                         break
-                    prepared = prepare_candidate(runner, candidate, family)
+                    prepared = prepare_candidate(runner, candidate, family, parent)
                     if prepared is None:
                         continue
                     candidate, row, repair_row = prepared
@@ -192,7 +192,7 @@ class ParallelEvaluation:
                 if candidate is None:
                     done = True
                     break
-                prepared = prepare_candidate(runner, candidate, family)
+                prepared = prepare_candidate(runner, candidate, family, parent)
                 if prepared is None:
                     continue
                 candidate, row, repair_row = prepared

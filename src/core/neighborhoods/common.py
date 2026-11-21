@@ -3,12 +3,14 @@
 from collections.abc import Iterable
 from dataclasses import replace
 from random import Random
+from typing import TypeVar
 
 from ...entities.problem.MotionLimits import MotionLimits
 from ...entities.problem.Problem import Problem
 from ...entities.routing.Solution import Solution
 from ...entities.routing.Visit import Visit
 from ..motion.trajectory import MotionError, State, connect
+from .impact import with_impact
 
 
 def normalize(routes: tuple | list) -> Solution:
@@ -44,7 +46,7 @@ def edited(solution: Solution, agent: int, route: tuple[Visit, ...]) -> Solution
     """Replace one agent route while preserving the other route decisions."""
     routes = list(solution.routes)
     routes[agent] = tuple(route)
-    return normalize(routes)
+    return with_impact(solution, normalize(routes), (agent,))
 
 
 def in_workspace(point: tuple[float, float], workspace: tuple | None) -> bool:
@@ -112,7 +114,10 @@ def unreached_tasks(solution: Solution, problem: Problem) -> tuple:
     return tuple(task for task in problem.tasks if task.id not in reached)
 
 
-def sample_candidates[Candidate](
+Candidate = TypeVar("Candidate")
+
+
+def sample_candidates(
     proposals: Iterable[Candidate], rng: Random, cap: int
 ) -> list[Candidate]:
     """Uniformly sample at most cap proposals with O(cap) memory."""
