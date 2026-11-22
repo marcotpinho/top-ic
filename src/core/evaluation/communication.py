@@ -169,7 +169,7 @@ def evaluate_communication(
                     metrics["pairs_reused"] += 1
             elif old is not None and parent_horizon is not None:
                 affected_times = [
-                    cutoffs[agent] for agent in (m, n) if agent in cutoffs
+                    cutoffs.get(agent, 0.0) for agent in (m, n) if agent not in reusable
                 ]
                 cutoff = min(
                     [horizon, parent_horizon, *affected_times]
@@ -177,9 +177,9 @@ def evaluate_communication(
                     else [horizon, parent_horizon]
                 )
                 prefix = tuple(
-                    (start, end)
+                    (start, min(end, cutoff))
                     for start, end in old.effective
-                    if end <= cutoff
+                    if start <= cutoff
                 )
                 suffix = pair_contacts_suffix(
                     trajectories[m],

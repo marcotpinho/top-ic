@@ -169,7 +169,7 @@ class BatchEvaluator:
             started = perf_counter()
             swept = batch_evaluate_communication(
                 feasible_batch,
-                self.config.communication_rssi_threshold,
+                self.config.contact_rssi_threshold,
                 self.config.recurrence_bound,
                 self.batch_metrics,
             )

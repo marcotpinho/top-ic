@@ -40,7 +40,7 @@ def run_optimization(problem: Problem, config: Config | None = None):
     return Runner(problem, config).run()
 
 
-def solution_to_dict(s: Solution) -> dict:
+def solution_to_dict(s: Solution, problem=None, config=None) -> dict:
     from math import hypot
     from ...core.evaluation.rssi import rssi
 
@@ -59,7 +59,7 @@ def solution_to_dict(s: Solution) -> dict:
                 distances.append(hypot(a[0] - b[0], a[1] - b[1]))
         if distances:
             min_rssi = rssi(max(distances))
-    return {
+    result = {
         "objectives": s.objectives,
         "reward": s.evaluation.reward,
         "feasible": (s.evaluation.valid and s.evaluation.comm_violation <= 1e-13),
@@ -81,6 +81,17 @@ def solution_to_dict(s: Solution) -> dict:
         if s.evaluation.communication
         else None,
     }
+    if problem is not None and config is not None:
+        from ..evaluation.physical_audit import audit
+
+        physical = audit(result, problem_to_dict(problem), config.communication_rssi_threshold, config.recurrence_bound, config.rssi_tx_power, config.rssi_path_loss_exponent, config.rssi_min_distance)
+        result["physical_metrics"] = physical
+        result["minimum_pair_rssi"] = physical["minimum_pair_rssi"]
+        result["minimum_network_rssi"] = physical["minimum_network_rssi"]
+        result["actual_flown_lengths"] = physical["actual_flown_lengths"]
+        result["mean_completion_time"] = sum(result["completion_times"]) / len(result["completion_times"])
+        result["maximum_completion_time"] = max(result["completion_times"])
+    return result
 
 
 def _tc_slice(front: list[Solution], tc: float) -> dict:
@@ -139,11 +150,11 @@ def result_to_dict(result: RunResult) -> dict:
         "status": result.status,
         "elapsed_seconds": result.elapsed_seconds,
         "statistics": result.statistics,
-        "front": [solution_to_dict(s) for s in front],
+        "front": [solution_to_dict(s, result.problem, result.config) for s in front],
         "tc_slices": [slice_at_tc],
         "feasible_front_indices": slice_at_tc["front_indices"],
-        "candidate_bank": [solution_to_dict(s) for s in result.candidate_bank],
-        "dominated_archive": [solution_to_dict(s) for s in result.dominated_archive],
+        "candidate_bank": [solution_to_dict(s, result.problem, result.config) for s in result.candidate_bank],
+        "dominated_archive": [solution_to_dict(s, result.problem, result.config) for s in result.dominated_archive],
     }
 
 

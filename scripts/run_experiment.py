@@ -220,7 +220,9 @@ def _problem_replacements(problem: dict) -> dict[str, str]:
         "{ACCELERATION_LIMITS}": _format(
             [agent["acceleration_axis_limit"] for agent in agents]
         ),
-        "{BUDGETS_SECONDS}": _format([agent["time_budget"] for agent in agents]),
+        "{BUDGETS_SECONDS}": _format([
+            agent.get("time_budget", agent.get("distance_budget")) for agent in agents
+        ]),
         "{TASK_COUNT}": str(len(problem["tasks"])),
         "{TOTAL_REWARD}": _format(sum(task["reward"] for task in problem["tasks"])),
         "{REWARD_RULE}": "rewards are collected by explicit TASK visits",
@@ -464,6 +466,8 @@ def _write_readme(output_dir: Path, run_info: dict) -> None:
     )
     for placeholder, value in replacements.items():
         readme = readme.replace(placeholder, value)
+    if data["problem"].get("budget_unit") == "distance":
+        readme = readme.replace("Flight-time budgets:", "Geometric distance budgets (m):")
     readme += (
         "\n## Evaluation execution\n\n"
         f"- Workers: `{execution.get('evaluation_workers', 1)}`; "

@@ -38,7 +38,7 @@ class Problem:
         if not self.time_budgets or any(
             not isfinite(b) or b <= 0 for b in self.time_budgets
         ):
-            raise ValueError("Flight-time budgets must be positive seconds")
+            raise ValueError("Explicit resource budgets must be finite and positive")
         if (
             len(self.limits) != self.num_agents
             or len(self.initial_velocities) != self.num_agents

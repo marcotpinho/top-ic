@@ -1,4 +1,4 @@
-"""Restore flight budgets by dropping visits at minimum reward/time loss."""
+"""Restore explicit resource budgets by minimizing reward per resource saved."""
 
 from collections import Counter
 from itertools import accumulate

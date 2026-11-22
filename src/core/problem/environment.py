@@ -12,6 +12,8 @@ def problem_from_dict(data):
     unit = data.get("budget_unit")
     if schema not in (1, 2) or unit not in ("seconds", "distance"):
         raise ValueError("Expected schema_version 1/2 and budget_unit='seconds' or 'distance'")
+    if schema == 1 and unit != "seconds":
+        raise ValueError("Schema 1 always means temporal budget; use schema 2 for distance")
     agents = data["agents"]
     field = "distance_budget" if unit == "distance" else "time_budget"
     if any(field not in agent for agent in agents):

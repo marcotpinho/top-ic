@@ -188,7 +188,7 @@ class Evaluator:
         contact_slacks = ()
         repair_context = None
         if contact_index is not None:
-            radius = distance_at_rssi(self.config.communication_rssi_threshold)
+            radius = self.config.comm_range
             contact_witnesses, contact_slacks = build_contact_certificates(
                 contact_index, trajectories, self.problem.limits, radius
             )
@@ -362,7 +362,7 @@ class Evaluator:
             return None, 0.0
         communication = evaluate_communication(
             trajectories,
-            self.config.communication_rssi_threshold,
+            self.config.contact_rssi_threshold,
             self.config.recurrence_bound,
             parent_communication=parent.evaluation.communication if parent else None,
             reusable_agents=reusable_agents,
