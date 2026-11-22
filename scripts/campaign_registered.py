@@ -121,6 +121,9 @@ def main():
     pilot += [job("pilot_1h", "E6_ablation", "kinematic-probe", method, 42, 300) for method in ("TOPICC-full", "TOPICC-route-only")]
     manifest = {"status": "E0_gate", "started_utc": time.time(), "max_concurrency": 4, "budget_seconds": 21600, "pilot": pilot, "regime_rule": "A iff every pilot E3 run has feasible solutions and >=1 completed cycle in 300s; otherwise B; no reward comparison", "icc_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "cc_revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=CC, text=True).strip(), "data": [{"instance": row["instance"], "sha256": hashlib.sha256(Path(row["instance"]).read_bytes()).hexdigest()} for row in pilot], "physical_parameters": {"coordinate_scale_m": 1, "velocity_axis_limit": 3, "acceleration_axis_limit": 1.5, "decoder_fraction": 0.5, "communication_radius_rule": "Euclidean instance diameter / 4", "rssi_tx_power_dbm": -30, "rssi_n": 2, "rssi_dmin_m": 0.1, "noise": False}, "platform": platform.platform()}
     save(OUT / "campaign-manifest.json", manifest)
+    manifest["main_frozen_revision"] = "da5d6a22cbf018715623120d952fd8b981fca86a"
+    manifest["external_validation_tolerance"] = 1e-7
+    save(OUT / "campaign-manifest.json", manifest)
     gate = subprocess.run([PY, "scripts/campaign_e0.py", str(OUT / "pilot_1h/E0_validation")], cwd=ROOT)
     if gate.returncode:
         manifest["status"] = "E0_failed_confirmatory_blocked"

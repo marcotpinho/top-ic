@@ -51,6 +51,17 @@ def main():
     decoded = decode_structural(Solution(routes), problem)
     scored = Evaluator(problem, Config(comm_range=5, objective_mode="reward_length")).evaluate(decoded)
     checks["distance_budget_and_objective"] = scored.evaluation.motion_budget_valid == problem.budgets_satisfied(decoded.routes, scored.evaluation.completion_times) and abs(scored.objectives[1] - max(problem.route_lengths(decoded.routes))) < 1e-9
+    from topcc.core.problem.environment import problem_from_dict, problem_to_dict
+    from topcc.core.application.solver import solution_to_dict
+
+    fixture = {"schema_version": 2, "budget_unit": "distance", "name": "constructive-moving-relay", "start": [0, 0], "end": [20, 0], "tasks": [{"id": f"lane-{agent}", "position": [10, y], "reward": 1} for agent, y in enumerate((-4, 0, 4))], "agents": [{"distance_budget": 30, "initial_velocity": [1, 0], "velocity_axis_limit": [3, 3], "acceleration_axis_limit": [1.5, 1.5]} for _ in range(3)]}
+    relay_problem = problem_from_dict(fixture)
+    relay_routes = tuple((Visit(f"{m}:s", "START", relay_problem.start, (1, 0)), Visit(f"{m}:t", "TASK", task.position, (1, 0), task.id), Visit(f"{m}:e", "END", relay_problem.end, (1, 0))) for m, task in enumerate(relay_problem.tasks))
+    relay_solution = Evaluator(relay_problem, Config(comm_range=5, recurrence_bound=0)).evaluate(Solution(relay_routes))
+    serialized = solution_to_dict(relay_solution)
+    external_relay = audit(serialized, fixture, gamma)
+    checks["moving_KOP_relay_budget"] = external_relay["motion_valid"] and external_relay["budget_valid"] and external_relay["continuous_network_connected"] and external_relay["minimum_pair_rssi"] < gamma <= external_relay["minimum_network_rssi"] + 1e-7
+    (output / "constructive-moving-relay.json").write_text(json.dumps({"problem": fixture, "solution": serialized, "audit": external_relay}, indent=2))
     report = {"valid": all(checks.values()), "checks": checks, "cases": records}
     (output / "rssi-equivalence.json").write_text(json.dumps(report, indent=2))
     (output / "validation-report.md").write_text("# E0 mathematical validation\n\n" + json.dumps(checks, indent=2) + "\n\nReproduce: `.venv/bin/python scripts/campaign_e0.py " + str(output) + "`\n")

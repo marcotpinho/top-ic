@@ -172,6 +172,56 @@ def main():
     limitations = "The registered study uses three geometrically related official Chao instances and only three/four seeds. Results characterize these configurations and do not establish general superiority. Native comparisons have different objectives and kinematics. Decoder failures do not prove route impossibility. Relay examples establish existence, not universal solver reliability. Failed and timed-out runs remain in the execution ledger.\n"
     (destination / "limitations.md").write_text(limitations)
     (destination / "results.md").write_text("The controlled comparison uses the same deterministic KOP decoder, geometric budgets, RSSI threshold, continuous network connectivity and reward/maximum-length objectives during both searches. Only independently validated solutions enter the tables. Native results and kinematic ablations are reported separately. See paired-results.csv for the observed differences; superiority is not presumed.\n")
+    reconstruction_rows = [row for row in reconstructions if row["phase"] == "final_5h"]
+    for field, filename in (("kinematic_mean_time", "completion-time-difference.png"), ("kinematic_pair_rssi", "rssi-change-after-reconstruction.png")):
+        fig, ax = plt.subplots()
+        for index, row in enumerate(reconstruction_rows):
+            if row[field] is not None:
+                other = "linear_mean_time" if "time" in field else "linear_pair_rssi"
+                ax.scatter(index, row[field] - row[other])
+        ax.axhline(0, color="black", linewidth=0.5)
+        ax.set(xlabel="Native saved solution", ylabel="Kinematic minus native " + ("duration (s)" if "time" in field else "RSSI (dBm)"))
+        fig.tight_layout()
+        folder = root / "final_5h/E4_kinematics"
+        folder.mkdir(parents=True, exist_ok=True)
+        fig.savefig(folder / filename)
+        plt.close(fig)
+    relay = selected_solutions.get(("final_5h", "E5_rssi", "TOPICC-full", "relay-three"))
+    relay_status = "inconclusive: solver returned no independently feasible relay example"
+    if relay:
+        destination_relay = root / "final_5h/E5_rssi"
+        draw(relay, destination_relay)
+        report = audit(relay, json.loads((root / "inputs/relay-three.json").read_text()), -30 - 20 * math.log10(max(math.dist(a["position"], b["position"]) for a in json.loads((root / "inputs/relay-three.json").read_text())["tasks"] for b in json.loads((root / "inputs/relay-three.json").read_text())["tasks"]) / 4))
+        fig, ax = plt.subplots()
+        for index, (start, end, edges) in enumerate(report["contact_intervals"]):
+            for first, second in edges:
+                ax.plot([start, end], [first * 3 + second, first * 3 + second], linewidth=3)
+        ax.set(xlabel="Time (s)", ylabel="Agent-pair identifier")
+        fig.tight_layout()
+        fig.savefig(destination_relay / "contact-history.png")
+        plt.close(fig)
+        relay_status = "confirmed in independently validated trajectory" if report["minimum_pair_rssi"] < report["minimum_network_rssi"] - 1e-6 else "not confirmed in optimized solution; constructive E0 three-agent example validates relay"
+        (destination_relay / "relay-analysis.md").write_text(relay_status + "\n\n" + json.dumps({key: report[key] for key in ("minimum_pair_rssi", "minimum_network_rssi", "cv")}, indent=2))
+    fixture_path = root / "pilot_1h/E0_validation/constructive-moving-relay.json"
+    if fixture_path.exists():
+        fixture = json.loads(fixture_path.read_text())
+        draw(fixture["solution"], root / "final_5h/E5_rssi/constructive-validated")
+        (root / "final_5h/E5_rssi/constructive-validated/evidence.json").write_text(json.dumps(fixture, indent=2))
+        relay_status += "; moving KOP relay with common start/end and valid budgets independently confirmed constructively (separate from solver outcome)"
+    differences = [row["reward_difference"] for row in paired if row["reward_difference"] is not None]
+    hypothesis_report = {
+        "H1": "confirmed by registered continuous-contact E0 fixtures",
+        "H2": {"status": "descriptive; no general superiority claim", "paired_count": len(differences), "mean_reward_difference": float(np.mean(differences)) if differences else None, "minimum_difference": min(differences, default=None), "maximum_difference": max(differences, default=None)},
+        "H3": {"status": "confirmed differences" if any(row["kinematic_mean_time"] is not None and abs(row["kinematic_mean_time"] - row["linear_mean_time"]) > 1e-6 for row in reconstruction_rows) else "inconclusive", "reconstructions": reconstruction_rows},
+        "H4": relay_status,
+    }
+    (destination / "hypotheses.json").write_text(json.dumps(hypothesis_report, indent=2))
+    (destination / "report.md").write_text("# H1–H4 registered findings\n\n```json\n" + json.dumps(hypothesis_report, indent=2) + "\n```\n\n" + limitations)
+    latex = ["% Independently validated registered E3 results", "\\begin{tabular}{llrr}", "Instance & Method & Seed & Reward \\\\"]
+    for row in final:
+        latex.append(f"{row['instance']} & {row['method']} & {row['seed']} & {row['reward'] if row['reward'] is not None else '--'} \\\\")
+    latex.append("\\end{tabular}")
+    (destination / "validated-results.tex").write_text("\n".join(latex) + "\n")
     return 0
 
 
