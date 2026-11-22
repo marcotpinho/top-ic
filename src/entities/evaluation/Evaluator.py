@@ -4,7 +4,6 @@ from collections import Counter
 from dataclasses import fields, replace
 from itertools import pairwise
 from math import inf
-from time import perf_counter
 
 from ..problem.Config import Config
 from ..problem.Problem import Problem
@@ -16,6 +15,7 @@ from ...core.evaluation.contact_index import (
 from ...core.evaluation.rssi import distance_at_rssi
 from ...core.evaluation.scheduling import schedule
 from ...core.motion.trajectory import AgentTrajectory, MotionError, State, connect
+from ...core.motion.connector_reconstruction import reconstruct_connection_suffix
 from ..repair.RepairContext import RepairContext
 from ..repair.RepairWitness import RepairWitness
 from ..routing.Solution import Solution
@@ -137,9 +137,18 @@ class Evaluator:
                 else:
                     edit = solution.impact.for_agent(agent) if solution.impact else None
                     if edit is not None and parent.evaluation.timelines:
-                        trajectory, times, timeline, impact = self._build_route_suffix(
-                            agent, route, parent, edit.first_changed_connector
+                        (
+                            trajectory,
+                            times,
+                            timeline,
+                            impact,
+                            reused,
+                            rebuilt,
+                        ) = reconstruct_connection_suffix(
+                            agent, route, parent, edit, self.problem
                         )
+                        self.incremental_metrics["connectors_reused"] += reused
+                        self.incremental_metrics["connectors_rebuilt"] += rebuilt
                         timing_impacts.append(impact)
                         self.incremental_metrics["routes_partially_rebuilt"] += 1
                     else:
@@ -311,68 +320,6 @@ class Evaluator:
             self.incremental_metrics["route_cache_evictions"] += 1
         self.route_cache[key] = result
         return result
-
-    def _build_route_suffix(
-        self,
-        agent: int,
-        route: tuple[Visit, ...],
-        parent: Solution,
-        first_changed_connector: int,
-    ) -> tuple[AgentTrajectory, tuple, RouteTimeline, TimingImpact]:
-        old_trajectory = parent.evaluation.trajectories[agent]
-        old_timeline = parent.evaluation.timelines[agent]
-        connector = min(max(0, first_changed_connector), len(route) - 2)
-        prefix_piece_count = old_timeline.connector_piece_ranges[connector][0]
-        pieces = list(old_trajectory.pieces[:prefix_piece_count])
-        durations = list(old_timeline.connector_durations[:connector])
-        ranges = list(old_timeline.connector_piece_ranges[:connector])
-        times = list(old_timeline.visit_times[: connector + 1])
-        elapsed = times[-1][0]
-        self.incremental_metrics["connectors_reused"] += connector
-        for start, end in pairwise(route[connector:]):
-            reconstruction_started = perf_counter()
-            connection = connect(
-                State(start.position, start.velocity),
-                State(end.position, end.velocity),
-                self.problem.limits[agent],
-            )
-            self.incremental_metrics["connector_reconstruction_seconds"] += (
-                perf_counter() - reconstruction_started
-            )
-            first_piece = len(pieces)
-            pieces.extend(
-                replace(piece, start_time=piece.start_time + elapsed)
-                for piece in connection.pieces
-            )
-            ranges.append((first_piece, len(pieces)))
-            durations.append(connection.duration)
-            elapsed += connection.duration
-            times.append((elapsed, elapsed))
-        self.incremental_metrics["connectors_rebuilt"] += len(route) - 1 - connector
-        self.incremental_metrics["trajectory_prefixes_preserved"] += 1
-        trajectory = AgentTrajectory(
-            tuple(pieces),
-            elapsed,
-            State(route[0].position, route[0].velocity),
-            State(route[-1].position, route[-1].velocity),
-        )
-        frozen_times = tuple(times)
-        timeline = RouteTimeline(
-            tuple(durations), tuple(ranges), frozen_times, elapsed
-        )
-        common_visits = min(len(frozen_times), len(old_timeline.visit_times))
-        impact = TimingImpact(
-            agent,
-            connector,
-            old_timeline.visit_times[connector][0],
-            old_timeline.completion_time,
-            elapsed,
-            tuple(
-                frozen_times[index][0] - old_timeline.visit_times[index][0]
-                for index in range(common_visits)
-            ),
-        )
-        return trajectory, frozen_times, timeline, impact
 
     def credit_rewards(self, solution: Solution, visit_times: tuple) -> tuple:
         """Credit unique task IDs and first arrivals; implements eq. (7)."""
