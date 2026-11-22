@@ -9,7 +9,7 @@ from ...entities.motion.AgentTrajectory import AgentTrajectory
 from ...entities.motion.State import State
 from ...entities.routing.Visit import Visit
 from ...entities.search.RouteEdit import RouteEdit
-from ...entities.search.Solution import Solution
+from ...entities.routing.Solution import Solution
 from ...entities.problem.Problem import Problem
 from .trajectory import connect
 
