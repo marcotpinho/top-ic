@@ -23,6 +23,8 @@ def main() -> int:
         })
     external = sorted(root.rglob("run-info.json"))
     for info in external:
+        if (info.parent / "result.json").exists():
+            continue
         data = json.loads(info.read_text())
         rows.append({"run": str(info.parent.relative_to(root)), "algorithm": "TOP-CC", "status": data.get("status"), "elapsed_seconds": data.get("elapsed_seconds"), "evaluations": data.get("statistics", {}).get("evaluations"), "best_reward": data.get("statistics", {}).get("connected_budget_valid"), "budget_unit": "distance"})
     output = root / "analysis/summary.csv"
