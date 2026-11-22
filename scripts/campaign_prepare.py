@@ -9,6 +9,13 @@ from campaign_registered import OUT, ROOT, save
 
 
 def main():
+    import re
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    template = (ROOT / "docs/templates/README.md").read_text()
+    template = template.replace("{MAP_NAME}", "Official Chao controlled campaign").replace("{RUN_LABEL}", "Registered six-hour protocol")
+    template = re.sub(r"\{[A-Z_]+\}", "see campaign-manifest.json and execution-ledger.json", template)
+    (OUT / "README.md").write_text(template + "\nPreparation: `.venv/bin/python scripts/campaign_prepare.py`\n\nExecute: `caffeinate -i .venv/bin/python scripts/campaign_registered.py`\n\nThe supervisor executes the exploratory pilot before selecting and launching the registered final schedule. Earlier unregistered results are excluded.\n")
     records = []
     for label in ("C1", "C2", "C3"):
         path = ROOT / f"maps/chao/official-{label}.json"
