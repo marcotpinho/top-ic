@@ -1,0 +1,116 @@
+{
+  "schema_version": 2,
+  "budget_unit": "distance",
+  "name": "chao-2",
+  "start": [
+    3.0,
+    1.0
+  ],
+  "end": [
+    7.0,
+    1.0
+  ],
+  "tasks": [
+    {
+      "id": "chao-001",
+      "position": [
+        1.0,
+        1.5
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-002",
+      "position": [
+        2.0,
+        2.0
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-003",
+      "position": [
+        1.0,
+        6.0
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-004",
+      "position": [
+        2.0,
+        5.0
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-005",
+      "position": [
+        5.0,
+        5.4
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-006",
+      "position": [
+        5.0,
+        6.6
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-007",
+      "position": [
+        6.0,
+        3.0
+      ],
+      "reward": 1.0
+    },
+    {
+      "id": "chao-008",
+      "position": [
+        7.0,
+        4.0
+      ],
+      "reward": 1.0
+    }
+  ],
+  "agents": [
+    {
+      "distance_budget": 27.0,
+      "velocity_axis_limit": [
+        3.0,
+        3.0
+      ],
+      "acceleration_axis_limit": [
+        1.5,
+        1.5
+      ],
+      "initial_velocity": [
+        0,
+        0
+      ]
+    },
+    {
+      "distance_budget": 27.0,
+      "velocity_axis_limit": [
+        3.0,
+        3.0
+      ],
+      "acceleration_axis_limit": [
+        1.5,
+        1.5
+      ],
+      "initial_velocity": [
+        0,
+        0
+      ]
+    }
+  ],
+  "source_metadata": {
+    "format": "Chao text",
+    "declared_task_count": 9,
+    "source_file": "benchmarks/chao/2.txt"
+  }
+}
