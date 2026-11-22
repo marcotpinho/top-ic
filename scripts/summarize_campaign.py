@@ -30,7 +30,8 @@ def main() -> int:
         if "topcc_revision" not in info_data:
             continue
         data = json.loads((info.parent / "result.json").read_text()) if (info.parent / "result.json").exists() else info_data
-        rows.append({"run": str(info.parent.relative_to(root)), "algorithm": "TOP-CC", "status": data.get("status"), "elapsed_seconds": data.get("elapsed_seconds"), "evaluations": data.get("statistics", {}).get("evaluations"), "best_reward": data.get("statistics", {}).get("connected_budget_valid"), "budget_unit": "distance"})
+        best = data.get("best_connected") or {}
+        rows.append({"run": str(info.parent.relative_to(root)), "algorithm": "TOP-CC", "status": data.get("status"), "elapsed_seconds": data.get("elapsed_seconds"), "evaluations": data.get("statistics", {}).get("evaluations"), "best_reward": best.get("reward"), "budget_unit": "distance"})
     output = root / "analysis/summary.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as handle:
