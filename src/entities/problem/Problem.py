@@ -16,6 +16,7 @@ class Problem:
     initial_velocities: tuple[Vector, ...]
     name: str = "instance"
     schema_version: int = 1
+    budget_unit: str = "seconds"
 
     def __post_init__(self):
         object.__setattr__(self, "tasks", tuple(self.tasks))
@@ -30,8 +31,10 @@ class Problem:
             "initial_velocities",
             tuple(vector(v) for v in self.initial_velocities),
         )
-        if self.schema_version != 1:
+        if self.schema_version not in (1, 2):
             raise ValueError("Unsupported instance schema")
+        if self.budget_unit not in ("seconds", "distance"):
+            raise ValueError("Budget unit must be 'seconds' or 'distance'")
         if not self.time_budgets or any(
             not isfinite(b) or b <= 0 for b in self.time_budgets
         ):
@@ -62,3 +65,29 @@ class Problem:
     @property
     def task_map(self):
         return {t.id: t for t in self.tasks}
+
+    @property
+    def budget_limits(self) -> tuple[float, ...]:
+        return self.time_budgets
+
+    def route_lengths(self, routes) -> tuple[float, ...]:
+        from math import hypot
+
+        return tuple(
+            sum(
+                hypot(end.position[0] - start.position[0], end.position[1] - start.position[1])
+                for start, end in zip(route, route[1:])
+            )
+            for route in routes
+        )
+
+    def budget_usage(self, routes, completion_times) -> tuple[float, ...]:
+        if self.budget_unit == "distance":
+            return self.route_lengths(routes)
+        return tuple(completion_times)
+
+    def budgets_satisfied(self, routes, completion_times, tolerance=0.0) -> bool:
+        return all(
+            usage <= limit + tolerance
+            for usage, limit in zip(self.budget_usage(routes, completion_times), self.budget_limits)
+        )

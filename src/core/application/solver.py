@@ -41,6 +41,24 @@ def run_optimization(problem: Problem, config: Config | None = None):
 
 
 def solution_to_dict(s: Solution) -> dict:
+    from math import hypot
+    from ...core.evaluation.rssi import rssi
+
+    lengths = [
+        sum(hypot(b.position[0] - a.position[0], b.position[1] - a.position[1]) for a, b in zip(route, route[1:]))
+        for route in s.routes
+    ]
+    min_rssi = None
+    if s.evaluation.trajectories:
+        records = s.evaluation.communication.contacts if s.evaluation.communication else ()
+        distances = []
+        for record in records:
+            for start, end in record.raw:
+                a = s.evaluation.trajectories[record.agents[0]].state(start).position
+                b = s.evaluation.trajectories[record.agents[1]].state(start).position
+                distances.append(hypot(a[0] - b[0], a[1] - b[1]))
+        if distances:
+            min_rssi = rssi(max(distances))
     return {
         "objectives": s.objectives,
         "reward": s.evaluation.reward,
@@ -50,6 +68,9 @@ def solution_to_dict(s: Solution) -> dict:
         "reason": s.evaluation.reason,
         "peak_staleness": s.evaluation.peak_staleness,
         "comm_violation": s.evaluation.comm_violation,
+        "route_lengths": lengths,
+        "maximum_route_length": max(lengths, default=0.0),
+        "minimum_pair_rssi": min_rssi,
         "completion_times": s.evaluation.completion_times,
         "visit_times": s.evaluation.visit_times,
         "reached_tasks": [sorted(x) for x in s.evaluation.reached_tasks],

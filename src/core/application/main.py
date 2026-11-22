@@ -157,6 +157,7 @@ def _parser() -> argparse.ArgumentParser:
         default=2.0,
         help="distance mapped to the TOP-CC log-distance RSSI contact threshold",
     )
+    parser.add_argument("--rssi-threshold", type=float, help="explicit RSSI contact threshold in dBm")
     parser.add_argument(
         "--recurrence-bound",
         type=float,
@@ -272,6 +273,7 @@ def _config(args: argparse.Namespace) -> Config:
         disabled=tuple(args.disable),
         kinematic_refinement_interval=args.kinematic_refinement_interval,
         comm_range=args.comm_range,
+        rssi_threshold=args.rssi_threshold,
         recurrence_bound=args.recurrence_bound,
         dominated_archive_size=args.dominated_archive_size,
         communication_repair_rounds=args.communication_repair_rounds,

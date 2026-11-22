@@ -152,7 +152,7 @@ def _repair_candidate(
         row[f"invalid_reason:{exc}"] += 1
         _record_initialization(runner, family, candidate, "invalid")
         return None, None
-    if runner.evaluator.check_budgets(preview.completion_times):
+    if runner.evaluator.check_budgets(preview.completion_times, candidate):
         return candidate, None
     runner.counts["invalid"] += 1
     row["invalid"] += 1

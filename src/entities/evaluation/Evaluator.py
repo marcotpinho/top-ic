@@ -164,7 +164,7 @@ class Evaluator:
             timelines = tuple(timelines)
         reached, owners, reward = self.credit_rewards(solution, visit_times)
         completions = tuple(trajectory.completion_time for trajectory in trajectories)
-        feasible = self.check_budgets(completions)
+        feasible = self.check_budgets(completions, solution)
         communication, violation = self.evaluate_links(
             trajectories,
             feasible,
@@ -175,9 +175,9 @@ class Evaluator:
         visit_slacks = tuple(
             VisitSlack(
                 agent,
-                self.problem.time_budgets[agent] - completion,
+                self.problem.budget_limits[agent] - self.problem.budget_usage(solution.routes, completions)[agent],
                 tuple(
-                    self.problem.time_budgets[agent] - completion
+                    self.problem.budget_limits[agent] - self.problem.budget_usage(solution.routes, completions)[agent]
                     for _ in solution.routes[agent]
                 ),
             )
@@ -341,13 +341,13 @@ class Evaluator:
         )
         return tuple(reached), owners, reward
 
-    def check_budgets(self, completions: tuple[float, ...]) -> bool:
+    def check_budgets(self, completions: tuple[float, ...], solution: Solution | None = None) -> bool:
         """Check individual completion against B_m; implements eq. (5)."""
         tolerance = self.config.budget_tolerance
-        return all(
-            completion <= budget + tolerance
-            for completion, budget in zip(completions, self.problem.time_budgets)
-        )
+        routes = solution.routes if solution is not None else None
+        if routes is None:
+            return all(completion <= budget + tolerance for completion, budget in zip(completions, self.problem.budget_limits))
+        return self.problem.budgets_satisfied(routes, completions, tolerance)
 
     def evaluate_links(
         self,

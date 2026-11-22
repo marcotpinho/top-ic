@@ -20,7 +20,8 @@ def preview_solution(runner: "Runner", solution: Solution) -> RoutePreview:
     """Compute route times once without reward or communication evaluation."""
     with profiling(runner.profile, "budget_precheck_seconds"):
         timing, durations = schedule(solution.routes, runner.problem)
-        return RoutePreview(tuple(route[-1][0] for route in timing), durations)
+        completions = tuple(route[-1][0] for route in timing)
+        return RoutePreview(completions, durations, runner.problem.budget_usage(solution.routes, completions))
 
 
 def _preview_removal(
@@ -39,7 +40,10 @@ def _preview_removal(
         completions[agent] += duration - old[index - 1] - old[index]
         durations = list(current.connection_times)
         durations[agent] = (*old[: index - 1], duration, *old[index + 1 :])
-        return RoutePreview(tuple(completions), tuple(durations))
+        candidate_routes = list(solution.routes)
+        candidate_routes[agent] = (*route[:index], *route[index + 1 :])
+        resources = runner.problem.budget_usage(tuple(candidate_routes), tuple(completions))
+        return RoutePreview(tuple(completions), tuple(durations), resources)
 
 
 def _drop_choices(
@@ -56,8 +60,8 @@ def _drop_choices(
     rewards = {task.id: task.reward for task in runner.problem.tasks}
     trajectories = None
     for agent, route in enumerate(solution.routes):
-        budget = runner.problem.time_budgets[agent]
-        if current.completion_times[agent] <= budget + runner.config.budget_tolerance:
+        budget = runner.problem.budget_limits[agent]
+        if current.resource_values[agent] <= budget + runner.config.budget_tolerance:
             continue
         for visit_index, visit in enumerate(route[1:-1], 1):
             if runner.exhausted():
@@ -76,10 +80,10 @@ def _drop_choices(
                 runner.counts["budget_repair_probes"] += 1
             if preview is None:
                 continue
-            time_saved = (
-                current.completion_times[agent] - preview.completion_times[agent]
+            resource_saved = (
+                current.resource_values[agent] - preview.resource_values[agent]
             )
-            if time_saved <= runner.config.budget_tolerance:
+            if resource_saved <= runner.config.budget_tolerance:
                 continue
             if kind == "FREE":
                 runner.counts["budget_free_contact_checks"] += 1
@@ -121,12 +125,12 @@ def _drop_choices(
                 if visit.kind == "TASK" and task_counts[visit.task_id] == 1
                 else 0.0
             )
-            ratio = reward_lost / time_saved
+            ratio = reward_lost / resource_saved
             choices.append(
                 (
                     ratio,
                     reward_lost,
-                    -time_saved,
+                    -resource_saved,
                     agent,
                     visit_index,
                     candidate,
@@ -153,9 +157,9 @@ def repair_over_budget(
         total_reward_lost = 0.0
         for kind in ("FREE", "TASK"):
             while any(
-                completion > budget + runner.config.budget_tolerance
-                for completion, budget in zip(
-                    current.completion_times, runner.problem.time_budgets
+                usage > budget + runner.config.budget_tolerance
+                for usage, budget in zip(
+                    current.resource_values, runner.problem.budget_limits
                 )
             ):
                 if runner.exhausted():
@@ -174,9 +178,9 @@ def repair_over_budget(
                 total_reward_lost += reward_lost
                 current_solution, current = candidate, candidate_preview
         within_budgets = all(
-            completion <= budget + runner.config.budget_tolerance
-            for completion, budget in zip(
-                current.completion_times, runner.problem.time_budgets
+            usage <= budget + runner.config.budget_tolerance
+            for usage, budget in zip(
+                current.resource_values, runner.problem.budget_limits
             )
         )
     record = {

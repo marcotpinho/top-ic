@@ -34,8 +34,8 @@ class BatchEvaluator:
         self.oracle = Evaluator(problem, config)
         self.context = self.scalar.context
 
-    def check_budgets(self, completion_times) -> bool:
-        return self.scalar.check_budgets(completion_times)
+    def check_budgets(self, completion_times, solution=None) -> bool:
+        return self.scalar.check_budgets(completion_times, solution)
 
     def build_trajectories(self, solution: Solution, timing: tuple) -> tuple:
         return self.scalar.build_trajectories(solution, timing)
@@ -159,7 +159,7 @@ class BatchEvaluator:
             completions = tuple(
                 float(value) for value in trajectories.comp[local_index]
             )
-            feasible = self.scalar.check_budgets(completions)
+            feasible = self.scalar.check_budgets(completions, solution)
             metadata.append((reached, owners, reward, completions, feasible))
             if feasible:
                 feasible_local.append(local_index)

@@ -28,6 +28,10 @@ class Config:
     velocity_segment_lengths: tuple[int, ...] = (2, 3)
     disabled: tuple[str, ...] = ()
     comm_range: float = 2.0
+    rssi_threshold: float | None = None
+    rssi_tx_power: float = -30.0
+    rssi_path_loss_exponent: float = 2.0
+    rssi_min_distance: float = 0.1
     recurrence_bound: float = 5.0
     dominated_archive_size: int = 100
     pool_max_age: int = 5
@@ -60,7 +64,7 @@ class Config:
     def communication_rssi_threshold(self) -> float:
         from ...core.evaluation.rssi import rssi
 
-        return rssi(self.comm_range)
+        return self.rssi_threshold if self.rssi_threshold is not None else rssi(self.comm_range, self.rssi_tx_power, self.rssi_path_loss_exponent, self.rssi_min_distance)
 
     def __post_init__(self):
         # JSON arrays must not leave mutable containers inside a frozen config.
@@ -161,6 +165,13 @@ class Config:
             or self.recurrence_bound < 0
         ):
             raise ValueError("Communication range must be positive and window nonnegative")
+        if self.rssi_threshold is not None and not isfinite(self.rssi_threshold):
+            raise ValueError("RSSI threshold must be finite")
+        if any(
+            not isfinite(value) or value <= 0
+            for value in (self.rssi_path_loss_exponent, self.rssi_min_distance)
+        ):
+            raise ValueError("RSSI parameters must be positive and finite")
         if not all(isfinite(s) and s > 0 for s in self.waypoint_steps):
             raise ValueError("Neighborhood step sizes must be positive")
         if self.waypoint_workspace is not None and (

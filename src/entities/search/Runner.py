@@ -209,7 +209,7 @@ class Runner:
     def hypervolume_scales(self) -> tuple[float, float]:
         """Return fixed reward and time scales for normalized hypervolume."""
         reward_scale = sum(task.reward for task in self.problem.tasks) or 1.0
-        time_scale = max(self.problem.time_budgets)
+        time_scale = max(self.problem.budget_limits)
         return reward_scale, time_scale
 
     def _normalize_objectives(

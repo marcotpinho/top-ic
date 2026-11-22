@@ -1,4 +1,4 @@
-"""Versioned instances: budgets must explicitly be seconds."""
+"""Versioned instances with explicit time or geometric distance budgets."""
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -8,19 +8,26 @@ from ...entities.problem.Task import Task
 
 
 def problem_from_dict(data):
-    if data.get("schema_version") != 1 or data.get("budget_unit") != "seconds":
-        raise ValueError("Expected schema_version=1 and budget_unit='seconds'; convert legacy distance instances explicitly")
+    schema = data.get("schema_version")
+    unit = data.get("budget_unit")
+    if schema not in (1, 2) or unit not in ("seconds", "distance"):
+        raise ValueError("Expected schema_version 1/2 and budget_unit='seconds' or 'distance'")
     agents = data["agents"]
+    field = "distance_budget" if unit == "distance" else "time_budget"
+    if any(field not in agent for agent in agents):
+        raise ValueError(f"Every agent must provide {field} for budget_unit={unit}")
     return Problem(tuple(Task(str(t["id"]), t["position"], float(t["reward"])) for t in data["tasks"]),
-                   data["start"], data["end"], tuple(a["time_budget"] for a in agents),
+                   data["start"], data["end"], tuple(a[field] for a in agents),
                    tuple(MotionLimits(a.get("velocity_axis_limit", (3,3)), a.get("acceleration_axis_limit", (1.5,1.5))) for a in agents),
-                   tuple(a.get("initial_velocity", (0,0)) for a in agents), data.get("name", "instance"))
+                   tuple(a.get("initial_velocity", (0,0)) for a in agents), data.get("name", "instance"),
+                   schema, unit)
 
 
 def problem_to_dict(problem):
-    return {"schema_version": 1, "budget_unit": "seconds", "name": problem.name,
+    field = "distance_budget" if problem.budget_unit == "distance" else "time_budget"
+    return {"schema_version": problem.schema_version, "budget_unit": problem.budget_unit, "name": problem.name,
             "start": problem.start, "end": problem.end, "tasks": [asdict(t) for t in problem.tasks],
-            "agents": [{"time_budget": b, "velocity_axis_limit": l.velocity, "acceleration_axis_limit": l.acceleration,
+            "agents": [{field: b, "velocity_axis_limit": l.velocity, "acceleration_axis_limit": l.acceleration,
                         "initial_velocity": v} for b,l,v in zip(problem.time_budgets,problem.limits,problem.initial_velocities)]}
 
 
