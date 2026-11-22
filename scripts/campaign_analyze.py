@@ -1,0 +1,142 @@
+"""Validate registered runs and generate experiment tables and figures."""
+
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from campaign_validate import native_solution, validate
+from campaign_physics import audit
+from campaign_figures import draw, compare
+from topcc.core.problem.environment import problem_from_dict
+from topcc.core.routing.benchmark import decode_structural
+from topcc.core.application.solver import solution_to_dict
+from topcc.entities.routing.Visit import Visit
+from topcc.entities.routing.Solution import Solution
+from topcc.entities.evaluation.Evaluator import Evaluator
+from topcc.entities.problem.Config import Config
+
+
+def table(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not rows:
+        path.write_text("status\nno_validated_rows\n")
+        return
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def figure(path, rows, field, title):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig, axis = plt.subplots(figsize=(8, 4))
+    for method in sorted({row["method"] for row in rows}):
+        selected = [row for row in rows if row["method"] == method and row.get(field) is not None]
+        axis.scatter(range(len(selected)), [row[field] for row in selected], label=method)
+    axis.set(title=title, xlabel="Registered run (see CSV)", ylabel=field)
+    axis.legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=180)
+    plt.close(fig)
+
+
+def main():
+    root = Path(sys.argv[1])
+    manifest = json.loads((root / "campaign-manifest.json").read_text())
+    rows, reconstructions = [], []
+    anytime = []
+    selected_solutions = {}
+    for phase in ("pilot_1h", "final_5h"):
+        for path in sorted((root / phase).rglob("result.json")):
+            metadata_path = path.parent / "supervisor.json"
+            if not metadata_path.exists():
+                continue
+            metadata = json.loads(metadata_path.read_text())
+            data = json.loads(path.read_text())
+            report = validate(path)
+            history = data.get("anytime_history", data.get("statistics", {}).get("objective_history", []))
+            for event in history:
+                reward = event.get("maximum_reward", event.get("reward"))
+                if reward is not None:
+                    anytime.append({"phase": phase, "experiment": metadata["experiment"], "method": metadata["method"], "instance": metadata["label"], "seed": metadata["seed"], "elapsed": event.get("elapsed_seconds", 0), "reward": reward})
+            valid = [row for row in report["reports"] if row["feasible"]]
+            best = max(valid, key=lambda row: (row["reward"], -max(row["route_lengths"])), default=None)
+            if best:
+                native = metadata["method"] == "TOPCC-native"
+                candidates = data.get("solutions", []) if native else data.get("kinematic_solutions", []) if metadata["method"] == "TOPCC-matched" else data.get("front", [])
+                physical = native_solution(candidates[best["index"]], json.loads(Path(metadata["instance"]).read_text())) if native else candidates[best["index"]]
+                selected_solutions[phase, metadata["experiment"], metadata["method"], metadata["label"]] = physical
+                draw(physical, path.parent / "independent-figures")
+            rows.append({"phase": phase, "experiment": metadata["experiment"], "instance": metadata["label"], "method": metadata["method"], "seed": metadata["seed"], "status": metadata["status"], "elapsed": data.get("elapsed_seconds"), "reward": best["reward"] if best else None, "Lmax": max(best["route_lengths"]) if best else None, "mean_time": float(np.mean(best["completion_times"])) if best else None, "pair_rssi": best["minimum_pair_rssi"] if best else None, "network_rssi": best["minimum_network_rssi"] if best else None, "validated": report["validated_count"], "valid_count": report["feasible_count"]})
+            if metadata["method"] == "TOPCC-native" and best:
+                problem_data = json.loads(Path(metadata["instance"]).read_text())
+                problem = problem_from_dict(problem_data)
+                row = data["solutions"][best["index"]]
+                linear = native_solution(row, problem_data)
+                routes = []
+                for agent, route in enumerate(linear["routes"]):
+                    routes.append(tuple(Visit(f"{agent}:{index}", visit["kind"], visit["position"], problem.initial_velocities[agent], visit.get("task_id")) for index, visit in enumerate(route)))
+                decoded = decode_structural(Solution(tuple(routes)), problem)
+                scored = Evaluator(problem, Config(comm_range=metadata["radius"], recurrence_bound=0)).evaluate(decoded)
+                if scored.evaluation.valid:
+                    physical = solution_to_dict(scored)
+                    external = audit(physical, problem_data, -30 - 20 * math.log10(metadata["radius"]))
+                    reconstructions.append({"phase": phase, "instance": metadata["label"], "seed": metadata["seed"], "linear_mean_time": float(np.mean(row["completion_times"])), "kinematic_mean_time": float(np.mean(external["completion_times"])), "linear_pair_rssi": best["minimum_pair_rssi"], "kinematic_pair_rssi": external["minimum_pair_rssi"], "decoder_valid": True, "network_connected_after_reconstruction": external["continuous_network_connected"]})
+                    destination = root / phase / "E4_kinematics" / metadata["label"]
+                    destination.mkdir(parents=True, exist_ok=True)
+                    (destination / "reconstructed.json").write_text(json.dumps(physical))
+                    compare(linear, physical, destination / "straight-vs-kinematic-paths.pdf", ("Native constant-speed path", "Same visits with KOP dynamics"))
+                else:
+                    reconstructions.append({"phase": phase, "instance": metadata["label"], "seed": metadata["seed"], "linear_mean_time": float(np.mean(row["completion_times"])), "kinematic_mean_time": None, "linear_pair_rssi": best["minimum_pair_rssi"], "kinematic_pair_rssi": None, "decoder_valid": False, "network_connected_after_reconstruction": False})
+        selected = [row for row in rows if row["phase"] == phase]
+        table(root / phase / "analysis/summary.csv", selected)
+        for experiment, basename in (("E2_native", "native"), ("E3_matched", "matched"), ("E6_ablation", "ablation")):
+            subset = [row for row in selected if row["experiment"] == experiment]
+            destination = root / phase / experiment
+            table(destination / f"{basename}-results.csv", subset)
+            fig, ax = plt.subplots(figsize=(8, 4))
+            histories = [event for event in anytime if event["phase"] == phase and event["experiment"] == experiment]
+            for method, instance, seed in sorted({(event["method"], event["instance"], event["seed"]) for event in histories}):
+                values = sorted([event for event in histories if (event["method"], event["instance"], event["seed"]) == (method, instance, seed)], key=lambda event: event["elapsed"])
+                ax.step([event["elapsed"] for event in values], np.maximum.accumulate([event["reward"] for event in values]), where="post", label=f"{method}/{instance}/{seed}")
+            ax.set(xlabel="Elapsed optimization time including initialization (s)", ylabel="Best reward reported during search")
+            if histories:
+                ax.legend(fontsize=5)
+            fig.tight_layout()
+            fig.savefig(destination / f"{basename}-anytime-reward.png", dpi=180)
+            plt.close(fig)
+            figure(destination / f"{basename}-pareto-fronts.pdf", subset, "Lmax", "Maximum geometric length of best-reward solution")
+            figure(destination / f"{basename}-rssi-timeline.png", subset, "network_rssi", "Worst continuous network RSSI")
+        table(root / phase / "E4_kinematics/reconstruction.csv", [row for row in reconstructions if row["phase"] == phase])
+    paired = []
+    final = [row for row in rows if row["phase"] == "final_5h" and row["experiment"] == "E3_matched"]
+    for first in final:
+        if first["method"] != "TOPICC-route-only":
+            continue
+        second = next((row for row in final if row["method"] == "TOPCC-matched" and row["instance"] == first["instance"] and row["seed"] == first["seed"]), None)
+        if second:
+            paired.append({"instance": first["instance"], "seed": first["seed"], "topicc_reward": first["reward"], "topcc_reward": second["reward"], "reward_difference": first["reward"] - second["reward"] if first["reward"] is not None and second["reward"] is not None else None})
+    table(root / "final_5h/analysis/paired-results.csv", paired)
+    for phase in ("pilot_1h", "final_5h"):
+        full = selected_solutions.get((phase, "E6_ablation", "TOPICC-full", "kinematic-probe"))
+        structural = selected_solutions.get((phase, "E6_ablation", "TOPICC-route-only", "kinematic-probe"))
+        if full and structural:
+            compare(full, structural, root / phase / "E6_ablation/free-waypoint-comparison.pdf", ("Full TOP-ICC", "Route-only decoder"))
+    destination = root / "final_5h/analysis/paper-ready"
+    destination.mkdir(parents=True, exist_ok=True)
+    table(destination / "validated-summary.csv", final)
+    limitations = "The registered study uses three geometrically related official Chao instances and only three/four seeds. Results characterize these configurations and do not establish general superiority. Native comparisons have different objectives and kinematics. Decoder failures do not prove route impossibility. Relay examples establish existence, not universal solver reliability. Failed and timed-out runs remain in the execution ledger.\n"
+    (destination / "limitations.md").write_text(limitations)
+    (destination / "results.md").write_text("The controlled comparison uses the same deterministic KOP decoder, geometric budgets, RSSI threshold, continuous network connectivity and reward/maximum-length objectives during both searches. Only independently validated solutions enter the tables. Native results and kinematic ablations are reported separately. See paired-results.csv for the observed differences; superiority is not presumed.\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

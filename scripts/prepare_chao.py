@@ -11,7 +11,9 @@ def read_map(path: Path):
     agents = int(lines[1].split()[1])
     budget = float(lines[2].split()[1])
     points = [tuple(map(float, line.split()[:3])) for line in lines[3:] if len(line.split()) >= 3]
-    if len(points) < 2 or points[0][2] != 0:
+    if len(points) != count:
+        raise ValueError(f"Declared {count} vertices but found {len(points)}: not an original validated Chao instance")
+    if len(points) < 2 or points[0][2] != 0 or points[-1][2] != 0:
         raise ValueError("expected a zero-reward depot row")
     if points[-1][2] == 0:
         end = points[-1]

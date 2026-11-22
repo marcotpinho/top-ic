@@ -466,6 +466,8 @@ def _write_readme(output_dir: Path, run_info: dict) -> None:
     )
     for placeholder, value in replacements.items():
         readme = readme.replace(placeholder, value)
+    if data["problem"].get("budget_unit") == "distance":
+        readme = readme.replace("Flight-time budgets:", "Geometric distance budgets (m):")
     readme += (
         "\n## Evaluation execution\n\n"
         f"- Workers: `{execution.get('evaluation_workers', 1)}`; "

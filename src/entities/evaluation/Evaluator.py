@@ -188,7 +188,7 @@ class Evaluator:
         contact_slacks = ()
         repair_context = None
         if contact_index is not None:
-            radius = distance_at_rssi(self.config.communication_rssi_threshold)
+            radius = self.config.comm_range
             contact_witnesses, contact_slacks = build_contact_certificates(
                 contact_index, trajectories, self.problem.limits, radius
             )
@@ -218,7 +218,7 @@ class Evaluator:
                 ),
                 tuple(item.budget_slack for item in visit_slacks),
             )
-        return self.assemble_objectives(
+        evaluation = self.assemble_objectives(
             feasible,
             completions,
             reached,
@@ -236,6 +236,12 @@ class Evaluator:
             contact_slacks=contact_slacks,
             repair_context=repair_context,
         )
+        if self.config.objective_mode == "reward_length":
+            evaluation = replace(
+                evaluation,
+                objectives=(-reward, max(self.problem.route_lengths(solution.routes))),
+            )
+        return evaluation
 
     def schedule_solution(self, solution: Solution) -> tuple:
         """Schedule fixed route connection durations; implements eq. (2)."""
@@ -362,7 +368,7 @@ class Evaluator:
             return None, 0.0
         communication = evaluate_communication(
             trajectories,
-            self.config.communication_rssi_threshold,
+            self.config.contact_rssi_threshold,
             self.config.recurrence_bound,
             parent_communication=parent.evaluation.communication if parent else None,
             reusable_agents=reusable_agents,
@@ -407,7 +413,7 @@ class Evaluator:
             (task, agent, time) for task, (time, agent) in sorted(owners.items())
         )
         peak = communication.peak_staleness if communication else None
-        reason = "" if feasible else "Individual flight-time budget exceeded"
+        reason = "" if feasible else f"Individual {self.problem.budget_unit} budget exceeded"
         return Evaluation(
             feasible,
             objectives,

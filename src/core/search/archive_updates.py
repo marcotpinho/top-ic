@@ -2,6 +2,7 @@
 
 from collections import Counter
 from math import isfinite
+from time import perf_counter
 from typing import TYPE_CHECKING
 
 from ...entities.routing.Solution import Solution
@@ -49,6 +50,7 @@ def _record_initialization(
         runner.initialization_history.append(
             {
                 "sequence": len(runner.initialization_history) + 1,
+                "elapsed_seconds": perf_counter() - runner.started,
                 "family": family,
                 "exact_evaluations": runner.counts["exact_evaluations"],
                 "outcome": outcome,
@@ -89,7 +91,12 @@ def _prepare_candidate(
     parent: Solution | None,
 ) -> Solution | None:
     with profiling(runner.profile, "candidate_preparation_seconds"):
-        solution = align_headings(solution, runner.problem)
+        if runner.config.structural_decoder:
+            from ..routing.benchmark import decode_structural
+
+            solution = decode_structural(solution, runner.problem)
+        else:
+            solution = align_headings(solution, runner.problem)
         if parent is not None:
             solution = with_impact(parent, solution)
         runner.counts["generated"] += 1
@@ -218,6 +225,10 @@ def prepare_candidate(
     candidate, repair_row = _repair_candidate(runner, candidate, family, row)
     if candidate is None or runner.exhausted():
         return None
+    if runner.config.structural_decoder:
+        from ..routing.benchmark import decode_structural
+
+        candidate = decode_structural(candidate, runner.problem)
     if parent is not None:
         candidate = with_impact(parent, candidate)
     return candidate, row, repair_row

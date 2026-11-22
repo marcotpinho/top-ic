@@ -59,6 +59,8 @@ class Config:
     verify_batch_eval: bool = False
     batch_verify_fraction: float = 0.0
     ruin_recreate_enabled: bool = True
+    structural_decoder: bool = False
+    objective_mode: str = "reward_time"
 
     @property
     def communication_rssi_threshold(self) -> float:
@@ -66,7 +68,15 @@ class Config:
 
         return self.rssi_threshold if self.rssi_threshold is not None else rssi(self.comm_range, self.rssi_tx_power, self.rssi_path_loss_exponent, self.rssi_min_distance)
 
+    @property
+    def contact_rssi_threshold(self) -> float:
+        from ...core.evaluation.rssi import rssi
+
+        return rssi(self.comm_range)
+
     def __post_init__(self):
+        if self.objective_mode not in ("reward_time", "reward_length"):
+            raise ValueError("Unsupported objective mode")
         # JSON arrays must not leave mutable containers inside a frozen config.
         for name in (
             "speed_fractions",
@@ -172,6 +182,15 @@ class Config:
             for value in (self.rssi_path_loss_exponent, self.rssi_min_distance)
         ):
             raise ValueError("RSSI parameters must be positive and finite")
+        if not isfinite(self.rssi_tx_power):
+            raise ValueError("RSSI transmit power must be finite")
+        if self.rssi_threshold is not None:
+            from ...core.evaluation.rssi import distance_at_rssi, rssi
+
+            maximum = rssi(0, self.rssi_tx_power, self.rssi_path_loss_exponent, self.rssi_min_distance)
+            if self.rssi_threshold > maximum:
+                raise ValueError("RSSI threshold exceeds the model's maximum received signal")
+            object.__setattr__(self, "comm_range", distance_at_rssi(self.rssi_threshold, self.rssi_tx_power, self.rssi_path_loss_exponent, self.rssi_min_distance))
         if not all(isfinite(s) and s > 0 for s in self.waypoint_steps):
             raise ValueError("Neighborhood step sizes must be positive")
         if self.waypoint_workspace is not None and (

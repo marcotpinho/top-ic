@@ -68,7 +68,7 @@ class BatchEvaluator:
                 miss_indices.append(index)
                 miss_parents.append(parents[index])
         if misses:
-            if any(solution.impact is not None for solution in misses):
+            if self.config.objective_mode == "reward_length" or any(solution.impact is not None for solution in misses):
                 self.batch_metrics["incremental_scalar_fallbacks"] += len(misses)
                 evaluated = [
                     self.scalar.evaluate(solution, parent)
@@ -169,7 +169,7 @@ class BatchEvaluator:
             started = perf_counter()
             swept = batch_evaluate_communication(
                 feasible_batch,
-                self.config.communication_rssi_threshold,
+                self.config.contact_rssi_threshold,
                 self.config.recurrence_bound,
                 self.batch_metrics,
             )

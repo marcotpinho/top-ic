@@ -242,11 +242,15 @@ def _parser() -> argparse.ArgumentParser:
         type=float,
         help="maximum lateral FREE offset from a route segment; defaults to communication range",
     )
+    parser.add_argument("--structural-decoder", action="store_true")
+    parser.add_argument("--objective-mode", choices=("reward_time", "reward_length"), default="reward_time")
     return parser
 
 
 def _config(args: argparse.Namespace) -> Config:
     return Config(
+        structural_decoder=args.structural_decoder,
+        objective_mode=args.objective_mode,
         seed=args.seed,
         batch_eval=args.batch_eval,
         batch_neighborhoods=args.batch_neighborhoods or args.batch_eval,

@@ -158,7 +158,8 @@ def repair_communication(runner: "Runner", solution: Solution) -> Solution:
     for round_index in range(runner.config.communication_repair_rounds):
         best = None
         selected_family = None
-        for family in ("assignment", "two_opt", "velocity_change", "free_invitation"):
+        families = ("assignment", "two_opt") if runner.config.structural_decoder else ("assignment", "two_opt", "velocity_change", "free_invitation")
+        for family in families:
             scored = _score_family(runner, current, family)
             if not scored:
                 continue
