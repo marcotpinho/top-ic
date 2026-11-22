@@ -10,6 +10,9 @@ def main() -> int:
     root = Path(sys.argv[1])
     rows = []
     for result in sorted(root.rglob("result.json")):
+        info_path = result.parent / "run-info.json"
+        if info_path.exists() and "topcc_revision" in json.loads(info_path.read_text()):
+            continue
         data = json.loads(result.read_text())
         front = data.get("front", [])
         rows.append({
@@ -23,9 +26,10 @@ def main() -> int:
         })
     external = sorted(root.rglob("run-info.json"))
     for info in external:
-        if (info.parent / "result.json").exists():
+        info_data = json.loads(info.read_text())
+        if "topcc_revision" not in info_data:
             continue
-        data = json.loads(info.read_text())
+        data = json.loads((info.parent / "result.json").read_text()) if (info.parent / "result.json").exists() else info_data
         rows.append({"run": str(info.parent.relative_to(root)), "algorithm": "TOP-CC", "status": data.get("status"), "elapsed_seconds": data.get("elapsed_seconds"), "evaluations": data.get("statistics", {}).get("evaluations"), "best_reward": data.get("statistics", {}).get("connected_budget_valid"), "budget_unit": "distance"})
     output = root / "analysis/summary.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
