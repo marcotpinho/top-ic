@@ -132,6 +132,7 @@ def main():
     for experiment in ("E3_matched", "E2_native", "E6_ablation"):
         execute([row for row in pilot if row["experiment"] == experiment], ledger)
     regime, evidence = choose(ledger)
+    (OUT / "pilot_1h/pilot-decision.md").write_text("# Registered pilot decision\n\nRegime " + regime + ". Criterion: feasible solutions and at least one complete cycle in every E3 run; relative rewards were not used.\n\n```json\n" + json.dumps(evidence, indent=2) + "\n```\n")
     manifest.update(regime=regime, regime_evidence=evidence, status="final_running")
     seeds = (19, 31, 53, 79) if regime == "A" else (19, 31, 53)
     labels = ("C1", "C2", "C3") if regime == "A" else ("C2", "C3")
@@ -142,6 +143,9 @@ def main():
     final += [job("final_5h", "E5_rssi", "relay-three", "TOPICC-full", 53, 900)]
     manifest["final"] = final
     manifest["optimization_allocation_seconds"] = sum(row["seconds"] for row in pilot + final)
+    manifest["processing_reserve_seconds"] = 1980 if regime == "A" else 2100
+    if manifest["optimization_allocation_seconds"] + manifest["processing_reserve_seconds"] > 21600:
+        raise RuntimeError("Registered computational allocation exceeds six hours")
     save(OUT / "campaign-manifest.json", manifest)
     for experiment in ("E3_matched", "E2_native", "E6_ablation", "E5_rssi"):
         execute([row for row in final if row["experiment"] == experiment], ledger)

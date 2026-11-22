@@ -16,6 +16,12 @@ def main():
         source = ROOT / data["source_metadata"]["source_file"]
         records.append({"label": label, "file": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "source": str(source.relative_to(ROOT)), "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "agents": len(data["agents"]), "vertices": len(data["tasks"]) + 2, "budget": data["agents"][0]["distance_budget"]})
     save(OUT / "dataset-provenance.json", {"source_url": "https://www.mech.kuleuven.be/en/mim/op/instances/ChaoTOP4", "format_url": "https://www.mech.kuleuven.be/en/mim/op/instances/TOPformat", "archive_sha256": hashlib.sha256((ROOT / "benchmarks/chao/official/ChaoTOP4.zip").read_bytes()).hexdigest(), "distance": "Euclidean float64, no rounding; one coordinate unit = one metre", "selection": "same 100-vertex geometry: C1 original two-agent largest budget t; C2 original three-agent median k; C3 original three-agent smallest budget a; fixed before official solver outcomes", "records": records, "legacy_note": "Earlier maps 1.txt-5.txt have inconsistent declared counts and are unverified local probes, excluded from confirmation."})
+    import csv
+
+    with (OUT / "dataset-provenance.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(records[0]))
+        writer.writeheader()
+        writer.writerows(records)
     data = json.loads((ROOT / "maps/probes/ten_rewards_far_relay/instance.json").read_text())
     points = [data["start"], data["end"], *[task["position"] for task in data["tasks"]]]
     diameter = max(math.dist(a, b) for a in points for b in points)
