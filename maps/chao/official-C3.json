@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "budget_unit": "distance",
-  "name": "chao-p4.3.a",
+  "name": "chao-p4.3.b",
   "start": [
     18.19,
     6.32
@@ -798,7 +798,7 @@
   ],
   "agents": [
     {
-      "distance_budget": 16.7,
+      "distance_budget": 20.0,
       "velocity_axis_limit": [
         3.0,
         3.0
@@ -813,7 +813,7 @@
       ]
     },
     {
-      "distance_budget": 16.7,
+      "distance_budget": 20.0,
       "velocity_axis_limit": [
         3.0,
         3.0
@@ -828,7 +828,7 @@
       ]
     },
     {
-      "distance_budget": 16.7,
+      "distance_budget": 20.0,
       "velocity_axis_limit": [
         3.0,
         3.0
@@ -846,6 +846,6 @@
   "source_metadata": {
     "format": "Chao text",
     "declared_task_count": 100,
-    "source_file": "benchmarks/chao/official/set4/p4.3.a.txt"
+    "source_file": "benchmarks/chao/official/set4/p4.3.b.txt"
   }
 }
