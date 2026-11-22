@@ -35,8 +35,28 @@ def connected(count, edges):
         reached = updated
 
 
-def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance=0.1):
+def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance=0.1, allow_velocity_jumps=False):
     trajectories = solution["trajectories"]
+    motion_valid = True
+    for agent, trajectory in enumerate(trajectories):
+        previous_p = np.asarray(trajectory["start"]["position"])
+        previous_v = np.asarray(trajectory["start"]["velocity"])
+        elapsed = 0.0
+        limits = problem["agents"][agent]
+        vmax = np.asarray(limits.get("velocity_axis_limit", [float("inf"), float("inf")]))
+        amax = np.asarray(limits.get("acceleration_axis_limit", [float("inf"), float("inf")]))
+        for piece in trajectory["pieces"]:
+            p, v, a = (np.asarray(piece[key]) for key in ("position", "velocity", "acceleration"))
+            duration = piece["duration"]
+            motion_valid &= duration >= 0 and abs(piece["start_time"] - elapsed) < 1e-5
+            motion_valid &= bool(np.max(np.abs(p - previous_p)) < 1e-5)
+            if not allow_velocity_jumps:
+                motion_valid &= bool(np.max(np.abs(v - previous_v)) < 1e-5 and np.all(np.abs(a) <= amax + 1e-5))
+            motion_valid &= bool(np.all(np.abs(v) <= vmax + 1e-5) and np.all(np.abs(v + a * duration) <= vmax + 1e-5))
+            previous_p, previous_v = p + v * duration + a * duration * duration / 2, v + a * duration
+            elapsed += duration
+        motion_valid &= abs(elapsed - trajectory["completion_time"]) < 1e-5
+        motion_valid &= bool(np.max(np.abs(previous_p - np.asarray(trajectory["end"]["position"]))) < 1e-5)
     horizon = max(t["completion_time"] for t in trajectories)
     boundaries = sorted({0.0, horizon, *(p["start_time"] for t in trajectories for p in t["pieces"]), *(p["start_time"] + p["duration"] for t in trajectories for p in t["pieces"])})
     polynomials = []
@@ -120,4 +140,4 @@ def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance
     budgets = [a.get("distance_budget", a.get("time_budget")) for a in problem["agents"]]
     usage = lengths if problem["budget_unit"] == "distance" else [t["completion_time"] for t in trajectories]
     cv = float(np.maximum(peaks - tc, 0).sum())
-    return {"reward": sum(t["reward"] for t in problem["tasks"] if t["id"] in visited), "route_lengths": lengths, "actual_flown_lengths": flown, "completion_times": [t["completion_time"] for t in trajectories], "budget_valid": all(x <= y + 1e-7 for x, y in zip(usage, budgets)), "continuous_network_connected": continuous, "peak_staleness": float(peaks.max()), "cv": cv, "minimum_pair_rssi": tx_power - 10 * exponent * log10(max(maximum_distance, min_distance)), "minimum_network_rssi": tx_power - 10 * exponent * log10(max(high, min_distance)), "contact_intervals": intervals, "recurrence_bound": tc}
+    return {"motion_valid": bool(motion_valid), "reward": sum(t["reward"] for t in problem["tasks"] if t["id"] in visited), "route_lengths": lengths, "actual_flown_lengths": flown, "completion_times": [t["completion_time"] for t in trajectories], "budget_valid": all(x <= y + 1e-7 for x, y in zip(usage, budgets)), "continuous_network_connected": continuous, "peak_staleness": float(peaks.max()), "cv": cv, "minimum_pair_rssi": tx_power - 10 * exponent * log10(max(maximum_distance, min_distance)), "minimum_network_rssi": tx_power - 10 * exponent * log10(max(high, min_distance)), "contact_intervals": intervals, "recurrence_bound": tc}

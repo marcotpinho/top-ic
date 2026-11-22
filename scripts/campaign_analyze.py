@@ -21,6 +21,7 @@ from topcc.entities.routing.Visit import Visit
 from topcc.entities.routing.Solution import Solution
 from topcc.entities.evaluation.Evaluator import Evaluator
 from topcc.entities.problem.Config import Config
+from topcc.core.search.hypervolume import hypervolume_2d
 
 
 def table(path, rows):
@@ -53,6 +54,7 @@ def main():
     rows, reconstructions = [], []
     anytime = []
     selected_solutions = {}
+    hypervolumes, pareto_rows = [], []
     for phase in ("pilot_1h", "final_5h"):
         for path in sorted((root / phase).rglob("result.json")):
             metadata_path = path.parent / "supervisor.json"
@@ -61,12 +63,20 @@ def main():
             metadata = json.loads(metadata_path.read_text())
             data = json.loads(path.read_text())
             report = validate(path)
-            history = data.get("anytime_history", data.get("statistics", {}).get("objective_history", []))
+            history = data.get("archive_history", data.get("statistics", {}).get("objective_history", []))
             for event in history:
                 reward = event.get("maximum_reward", event.get("reward"))
                 if reward is not None:
                     anytime.append({"phase": phase, "experiment": metadata["experiment"], "method": metadata["method"], "instance": metadata["label"], "seed": metadata["seed"], "elapsed": event.get("elapsed_seconds", 0), "reward": reward})
+                if metadata["experiment"] == "E3_matched":
+                    instance_data = json.loads(Path(metadata["instance"]).read_text())
+                    reward_scale = sum(task["reward"] for task in instance_data["tasks"]) or 1
+                    length_scale = max(agent["distance_budget"] for agent in instance_data["agents"])
+                    maximizing = metadata["method"] == "TOPCC-matched"
+                    points = [((reward_scale - vector[0]) / reward_scale, -vector[1] / length_scale) if maximizing else ((reward_scale + vector[0]) / reward_scale, vector[1] / length_scale) for vector in event.get("objectives", [])]
+                    hypervolumes.append({"phase": phase, "method": metadata["method"], "instance": metadata["label"], "seed": metadata["seed"], "elapsed": event.get("elapsed_seconds", 0), "hypervolume": hypervolume_2d(points)})
             valid = [row for row in report["reports"] if row["feasible"]]
+            pareto_rows.extend({"phase": phase, "experiment": metadata["experiment"], "method": metadata["method"], "instance": metadata["label"], "seed": metadata["seed"], "reward": row["reward"], "length": max(row["route_lengths"])} for row in valid)
             best = max(valid, key=lambda row: (row["reward"], -max(row["route_lengths"])), default=None)
             if best:
                 native = metadata["method"] == "TOPCC-native"
@@ -124,6 +134,33 @@ def main():
         if second:
             paired.append({"instance": first["instance"], "seed": first["seed"], "topicc_reward": first["reward"], "topcc_reward": second["reward"], "reward_difference": first["reward"] - second["reward"] if first["reward"] is not None and second["reward"] is not None else None})
     table(root / "final_5h/analysis/paired-results.csv", paired)
+    table(root / "final_5h/E3_matched/hypervolume-history.csv", [row for row in hypervolumes if row["phase"] == "final_5h"])
+    destination = root / "final_5h/E3_matched"
+    fig, ax = plt.subplots()
+    for method, instance, seed in sorted({(row["method"], row["instance"], row["seed"]) for row in hypervolumes if row["phase"] == "final_5h"}):
+        values = [row for row in hypervolumes if (row["method"], row["instance"], row["seed"], row["phase"]) == (method, instance, seed, "final_5h")]
+        ax.plot([row["elapsed"] for row in values], [row["hypervolume"] for row in values], label=f"{method}/{instance}/{seed}")
+    ax.set(xlabel="Optimization time (s)", ylabel="Common normalized hypervolume")
+    fig.tight_layout()
+    fig.savefig(destination / "matched-hypervolume.png")
+    plt.close(fig)
+    fig, ax = plt.subplots()
+    for method in ("TOPICC-route-only", "TOPCC-matched"):
+        values = [row for row in pareto_rows if row["phase"] == "final_5h" and row["experiment"] == "E3_matched" and row["method"] == method]
+        ax.scatter([row["length"] for row in values], [row["reward"] for row in values], label=method, s=10)
+    ax.set(xlabel="Maximum geometric route length (m)", ylabel="Reward")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(destination / "matched-pareto-fronts.pdf")
+    plt.close(fig)
+    fig, ax = plt.subplots()
+    ax.axhline(0, color="black", linewidth=0.5)
+    values = [row for row in paired if row["reward_difference"] is not None]
+    ax.scatter(range(len(values)), [row["reward_difference"] for row in values])
+    ax.set(xlabel="Paired instance/seed (see CSV)", ylabel="TOP-ICC minus TOP-CC reward")
+    fig.tight_layout()
+    fig.savefig(destination / "paired-reward-differences.png")
+    plt.close(fig)
     for phase in ("pilot_1h", "final_5h"):
         full = selected_solutions.get((phase, "E6_ablation", "TOPICC-full", "kinematic-probe"))
         structural = selected_solutions.get((phase, "E6_ablation", "TOPICC-route-only", "kinematic-probe"))

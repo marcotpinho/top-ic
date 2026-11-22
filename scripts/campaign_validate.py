@@ -40,8 +40,8 @@ def validate(path):
     tc = data.get("config", {}).get("recurrence_bound", 0)
     reports = []
     for index, solution in enumerate(solutions):
-        row = audit(native_solution(solution, problem) if native else solution, problem, gamma, tc)
-        row.update(index=index, feasible=row["budget_valid"] and row["cv"] <= 1e-7)
+        row = audit(native_solution(solution, problem) if native else solution, problem, gamma, tc, allow_velocity_jumps=native)
+        row.update(index=index, feasible=row["motion_valid"] and row["budget_valid"] and row["cv"] <= 1e-7)
         reports.append(row)
     output = {"algorithm": algorithm, "reports": reports, "validated_count": len(reports), "feasible_count": sum(row["feasible"] for row in reports)}
     (path.parent / "independent-validation.json").write_text(json.dumps(output, indent=2))
