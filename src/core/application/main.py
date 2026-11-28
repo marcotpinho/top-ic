@@ -264,8 +264,9 @@ def _parser() -> argparse.ArgumentParser:
 
 def _config(args: argparse.Namespace) -> Config:
     return Config(
-        structural_decoder=args.structural_decoder,
+        structural_decoder=args.structural_decoder or args.route_only,
         objective_mode=args.objective_mode,
+        route_only=args.route_only,
         seed=args.seed,
         batch_eval=args.batch_eval,
         batch_neighborhoods=args.batch_neighborhoods or args.batch_eval,

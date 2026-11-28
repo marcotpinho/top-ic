@@ -101,7 +101,11 @@ def _prepare_candidate(
             visit.kind == "FREE" for route in solution.routes for visit in route
         ):
             return None
-        if not runner.config.optimize_velocities and parent is not None:
+        if (
+            not runner.config.optimize_velocities
+            and not runner.config.structural_decoder
+            and parent is not None
+        ):
             fixed_by_id = {
                 visit.id: visit.velocity
                 for route in parent.routes
@@ -112,6 +116,15 @@ def _prepare_candidate(
                 for route in solution.routes
                 for visit in route
             ):
+                return None
+        if runner.config.route_only:
+            task_ids = [
+                visit.task_id
+                for route in solution.routes
+                for visit in route
+                if visit.kind == "TASK"
+            ]
+            if len(task_ids) != len(set(task_ids)):
                 return None
         if parent is not None:
             solution = with_impact(parent, solution)

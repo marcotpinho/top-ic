@@ -66,6 +66,7 @@ class Config:
     ruin_recreate_enabled: bool = True
     structural_decoder: bool = False
     objective_mode: str = "reward_time"
+    route_only: bool = False
 
     @property
     def communication_rssi_threshold(self) -> float:
@@ -80,6 +81,10 @@ class Config:
         return rssi(self.comm_range)
 
     def __post_init__(self):
+        if self.route_only:
+            object.__setattr__(self, "free_moves_enabled", False)
+            object.__setattr__(self, "optimize_velocities", False)
+            object.__setattr__(self, "structural_decoder", True)
         if self.objective_mode not in ("reward_time", "reward_length", "reward_only"):
             raise ValueError("Unsupported objective mode")
         if self.relay_policy not in ("direct", "simultaneous", "full"):

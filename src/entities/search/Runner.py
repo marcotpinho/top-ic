@@ -292,10 +292,11 @@ class Runner:
             if self.initialization_exhausted():
                 break
             self.evaluate(seed, "partition_seed")
-        for cooperative in cooperative_seeds(direct, self.problem):
-            if self.initialization_exhausted():
-                break
-            self.evaluate(cooperative, "cooperative_seed")
+        if not self.config.route_only:
+            for cooperative in cooperative_seeds(direct, self.problem):
+                if self.initialization_exhausted():
+                    break
+                self.evaluate(cooperative, "cooperative_seed")
         construct_reward_seed(self, direct)
         self.record_archive_objectives(0)
         self.record_metrics(0)
