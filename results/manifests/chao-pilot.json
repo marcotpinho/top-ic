@@ -1,0 +1,168 @@
+{
+  "selection": "Deterministic stratified sample: cover each family, cycle agent-count strata, then add one further family \u00d7 agent-count stratum per family in stable order; choose median budget-to-diameter values for the first pass and cycle low/median/high values afterward. No solver outcomes used.",
+  "count": 18,
+  "records": [
+    {
+      "id": "p1.2.j",
+      "family": "1",
+      "agents": 2,
+      "budget_to_diameter": 1.1545158306217909,
+      "instance_sha256": "266197b06b6729386b5a7b693b89ed5b31855afee56e144481b9702c6e0f1faf",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 1/p1.2.j.txt",
+      "topicc_input": "maps/chao/official/p1.2.j.json"
+    },
+    {
+      "id": "p1.3.j",
+      "family": "1",
+      "agents": 3,
+      "budget_to_diameter": 0.7712165748553562,
+      "instance_sha256": "6d445cc596f1b5801a95438679415ff3b657384ab85f75344a064da65ce82275",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 1/p1.3.j.txt",
+      "topicc_input": "maps/chao/official/p1.3.j.json"
+    },
+    {
+      "id": "p1.4.r",
+      "family": "1",
+      "agents": 4,
+      "budget_to_diameter": 0.9790294243672786,
+      "instance_sha256": "1c451c4be4c7a54ea4ba14232ceb8a371b7aad6675b43c66c0e2de5f552e833e",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 1/p1.4.r.txt",
+      "topicc_input": "maps/chao/official/p1.4.r.json"
+    },
+    {
+      "id": "p2.2.f",
+      "family": "2",
+      "agents": 2,
+      "budget_to_diameter": 1.0755797592937952,
+      "instance_sha256": "95fc2495e9ecd196335b3882b5de10464a30962ea06d7371208ce1534421469e",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 2/p2.2.f.txt",
+      "topicc_input": "maps/chao/official/p2.2.f.json"
+    },
+    {
+      "id": "p2.3.f",
+      "family": "2",
+      "agents": 3,
+      "budget_to_diameter": 0.7170531728625302,
+      "instance_sha256": "234bd02a88fe0b57a3d84c8e88d6e4d17a642e3d13ff8e31be1e3de5f0c91f66",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 2/p2.3.f.txt",
+      "topicc_input": "maps/chao/official/p2.3.f.json"
+    },
+    {
+      "id": "p2.4.a",
+      "family": "2",
+      "agents": 4,
+      "budget_to_diameter": 0.2724802056877615,
+      "instance_sha256": "e3eb2429d6b63c39e629b8db6820ec0326b3439ea1f82c4aaba806f748eb408c",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 2/p2.4.a.txt",
+      "topicc_input": "maps/chao/official/p2.4.a.json"
+    },
+    {
+      "id": "p3.2.t",
+      "family": "3",
+      "agents": 2,
+      "budget_to_diameter": 1.8613720248727772,
+      "instance_sha256": "f683e743a25fafdfb78d23f988b8b3fee34db2e429c907ed2ec3bbb078f09770",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 3/p3.2.t.txt",
+      "topicc_input": "maps/chao/official/p3.2.t.json"
+    },
+    {
+      "id": "p3.3.a",
+      "family": "3",
+      "agents": 3,
+      "budget_to_diameter": 0.1692156386247979,
+      "instance_sha256": "86831d777f527129e69c0b9a8d91ee6f55ae149a610702624f60d75da53c9119",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 3/p3.3.a.txt",
+      "topicc_input": "maps/chao/official/p3.3.a.json"
+    },
+    {
+      "id": "p3.4.k",
+      "family": "3",
+      "agents": 4,
+      "budget_to_diameter": 0.5482586691443452,
+      "instance_sha256": "bc286795f12f5978285825b0a1fdc6a2cebc2ca64ca608d96ac6bcee3ba07858",
+      "source": "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 3/p3.4.k.txt",
+      "topicc_input": "maps/chao/official/p3.4.k.json"
+    },
+    {
+      "id": "p4.2.k",
+      "family": "4",
+      "agents": 2,
+      "budget_to_diameter": 2.007569153255591,
+      "instance_sha256": "cdc2aa9f71053b80e2378facb048998651fc321e367e3000d18faa70879aa47f",
+      "source": "benchmarks/chao/official/ChaoTOP4.zip#p4.2.k.txt",
+      "topicc_input": "maps/chao/official/p4.2.k.json"
+    },
+    {
+      "id": "p4.3.k",
+      "family": "4",
+      "agents": 3,
+      "budget_to_diameter": 1.3383794355037273,
+      "instance_sha256": "5733515b716d83edd87aeb77061892191e201dca08e3235acf9cb2983a7a4c41",
+      "source": "benchmarks/chao/official/ChaoTOP4.zip#p4.3.k.txt",
+      "topicc_input": "maps/chao/official/p4.3.k.json"
+    },
+    {
+      "id": "p4.4.t",
+      "family": "4",
+      "agents": 4,
+      "budget_to_diameter": 1.6060553226044727,
+      "instance_sha256": "36aa4f861de5693b956bcea9130a2e957cbdb7f26af4371be2a0ad77aed485c7",
+      "source": "benchmarks/chao/official/ChaoTOP4.zip#p4.4.t.txt",
+      "topicc_input": "maps/chao/official/p4.4.t.json"
+    },
+    {
+      "id": "p5.2.n",
+      "family": "5",
+      "agents": 2,
+      "budget_to_diameter": 1.7677669529663689,
+      "instance_sha256": "22631d3591109ab91496a96d7f774952bc86501e0fdbdb3eb20bb1f6dd18c8e6",
+      "source": "benchmarks/chao/official/ChaoTOP5.zip#p5.2.n.txt",
+      "topicc_input": "maps/chao/official/p5.2.n.json"
+    },
+    {
+      "id": "p5.3.n",
+      "family": "5",
+      "agents": 3,
+      "budget_to_diameter": 1.1768277144033255,
+      "instance_sha256": "59319b2e5e8da480d1cb379c751a3f20d4024af566af096a449d0a99b6ec5576",
+      "source": "benchmarks/chao/official/ChaoTOP5.zip#p5.3.n.txt",
+      "topicc_input": "maps/chao/official/p5.3.n.json"
+    },
+    {
+      "id": "p6.2.n",
+      "family": "6",
+      "agents": 2,
+      "budget_to_diameter": 2.857142857142857,
+      "instance_sha256": "5b36a7e5c6a2158904d024d921ee30d15d13279b548780801b3a93fee811b165",
+      "source": "benchmarks/chao/official/ChaoTOP6.zip#p6.2.n.txt",
+      "topicc_input": "maps/chao/official/p6.2.n.json"
+    },
+    {
+      "id": "p6.4.h",
+      "family": "6",
+      "agents": 4,
+      "budget_to_diameter": 0.8928571428571429,
+      "instance_sha256": "8dbb65caf0bcd0f92b034eeba91059a295398c9a19f125568793634838b4f982",
+      "source": "benchmarks/chao/official/ChaoTOP6.zip#p6.4.h.txt",
+      "topicc_input": "maps/chao/official/p6.4.h.json"
+    },
+    {
+      "id": "p7.2.k",
+      "family": "7",
+      "agents": 2,
+      "budget_to_diameter": 1.1978477873721356,
+      "instance_sha256": "145317e46ea6412927a00687f5e31dcd03f875baee85ee1c485f4793bcd43e79",
+      "source": "benchmarks/chao/official/ChaoTOP7.zip#p7.2.k.txt",
+      "topicc_input": "maps/chao/official/p7.2.k.json"
+    },
+    {
+      "id": "p7.3.k",
+      "family": "7",
+      "agents": 3,
+      "budget_to_diameter": 0.7982022074034321,
+      "instance_sha256": "3e15c4459021237b959291473b9006cbd1fe2fd5585b67c546f43a84f6d2d774",
+      "source": "benchmarks/chao/official/ChaoTOP7.zip#p7.3.k.txt",
+      "topicc_input": "maps/chao/official/p7.3.k.json"
+    }
+  ]
+}

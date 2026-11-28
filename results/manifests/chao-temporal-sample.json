@@ -1,0 +1,71 @@
+{
+  "count": 5,
+  "selection": "First five authored temporal scenarios in stable ID order, all with explicit seconds budgets.",
+  "instances": [
+    {
+      "id": "01_post_disaster",
+      "path": "maps/scenarios/01_post_disaster.json",
+      "sha256": "ac6cfb21b48474a6d2e4c5eb17d3a0c7a82ed995821ba8c1f6ce6098a9fb1020",
+      "budget_unit": "seconds",
+      "agents": 3,
+      "time_budgets": [
+        120.0,
+        120.0,
+        120.0
+      ],
+      "provenance": "Existing TOP-ICC application scenario; time limits retained as authored; no conversion from Chao tmax."
+    },
+    {
+      "id": "02_wildfire_front",
+      "path": "maps/scenarios/02_wildfire_front.json",
+      "sha256": "8391ebc1493a60123e9f3fc21e0bc254bae35feab676d80f7f91396727a0a950",
+      "budget_unit": "seconds",
+      "agents": 3,
+      "time_budgets": [
+        150.0,
+        150.0,
+        150.0
+      ],
+      "provenance": "Existing TOP-ICC application scenario; time limits retained as authored; no conversion from Chao tmax."
+    },
+    {
+      "id": "03_pipeline_corridor",
+      "path": "maps/scenarios/03_pipeline_corridor.json",
+      "sha256": "c6ad1e7139e410f5cc304965f5f8e35801b62ae9b0d44dab7112fe84472b34d7",
+      "budget_unit": "seconds",
+      "agents": 3,
+      "time_budgets": [
+        160.0,
+        160.0,
+        160.0
+      ],
+      "provenance": "Existing TOP-ICC application scenario; time limits retained as authored; no conversion from Chao tmax."
+    },
+    {
+      "id": "04_energy_farm",
+      "path": "maps/scenarios/04_energy_farm.json",
+      "sha256": "617230d7f78ad13c18d6309cdffb3aae52c7324409cb117310b62b87e1b4245e",
+      "budget_unit": "seconds",
+      "agents": 3,
+      "time_budgets": [
+        125.0,
+        125.0,
+        125.0
+      ],
+      "provenance": "Existing TOP-ICC application scenario; time limits retained as authored; no conversion from Chao tmax."
+    },
+    {
+      "id": "05_agriculture",
+      "path": "maps/scenarios/05_agriculture.json",
+      "sha256": "a95c88a2e49291682e84128cab9e2c1f71aa89a30d9eeedf0565916ba7e30367",
+      "budget_unit": "seconds",
+      "agents": 3,
+      "time_budgets": [
+        155.0,
+        155.0,
+        155.0
+      ],
+      "provenance": "Existing TOP-ICC application scenario; time limits retained as authored; no conversion from Chao tmax."
+    }
+  ]
+}

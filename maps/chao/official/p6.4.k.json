@@ -1,0 +1,586 @@
+{
+  "schema_version": 2,
+  "budget_unit": "distance",
+  "coordinate_unit": "source unit; interpreted as metres for TOP-ICC campaign",
+  "name": "chao-p6.4.k",
+  "start": [
+    0.0,
+    -7.0
+  ],
+  "end": [
+    0.0,
+    7.0
+  ],
+  "tasks": [
+    {
+      "id": "chao-001",
+      "position": [
+        -1.0,
+        -6.0
+      ],
+      "reward": 6.0
+    },
+    {
+      "id": "chao-002",
+      "position": [
+        1.0,
+        -6.0
+      ],
+      "reward": 6.0
+    },
+    {
+      "id": "chao-003",
+      "position": [
+        -2.0,
+        -5.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-004",
+      "position": [
+        0.0,
+        -5.0
+      ],
+      "reward": 6.0
+    },
+    {
+      "id": "chao-005",
+      "position": [
+        2.0,
+        -5.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-006",
+      "position": [
+        -3.0,
+        -4.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-007",
+      "position": [
+        -1.0,
+        -4.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-008",
+      "position": [
+        1.0,
+        -4.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-009",
+      "position": [
+        3.0,
+        -4.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-010",
+      "position": [
+        -4.0,
+        -3.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-011",
+      "position": [
+        -2.0,
+        -3.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-012",
+      "position": [
+        0.0,
+        -3.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-013",
+      "position": [
+        2.0,
+        -3.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-014",
+      "position": [
+        4.0,
+        -3.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-015",
+      "position": [
+        -5.0,
+        -2.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-016",
+      "position": [
+        -3.0,
+        -2.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-017",
+      "position": [
+        -1.0,
+        -2.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-018",
+      "position": [
+        1.0,
+        -2.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-019",
+      "position": [
+        3.0,
+        -2.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-020",
+      "position": [
+        5.0,
+        -2.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-021",
+      "position": [
+        -6.0,
+        -1.0
+      ],
+      "reward": 36.0
+    },
+    {
+      "id": "chao-022",
+      "position": [
+        -4.0,
+        -1.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-023",
+      "position": [
+        -2.0,
+        -1.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-024",
+      "position": [
+        0.0,
+        -1.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-025",
+      "position": [
+        2.0,
+        -1.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-026",
+      "position": [
+        4.0,
+        -1.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-027",
+      "position": [
+        6.0,
+        -1.0
+      ],
+      "reward": 36.0
+    },
+    {
+      "id": "chao-028",
+      "position": [
+        -7.0,
+        0.0
+      ],
+      "reward": 42.0
+    },
+    {
+      "id": "chao-029",
+      "position": [
+        -5.0,
+        0.0
+      ],
+      "reward": 36.0
+    },
+    {
+      "id": "chao-030",
+      "position": [
+        -3.0,
+        0.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-031",
+      "position": [
+        -1.0,
+        0.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-032",
+      "position": [
+        1.0,
+        0.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-033",
+      "position": [
+        3.0,
+        0.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-034",
+      "position": [
+        5.0,
+        0.0
+      ],
+      "reward": 36.0
+    },
+    {
+      "id": "chao-035",
+      "position": [
+        7.0,
+        0.0
+      ],
+      "reward": 42.0
+    },
+    {
+      "id": "chao-036",
+      "position": [
+        -6.0,
+        1.0
+      ],
+      "reward": 36.0
+    },
+    {
+      "id": "chao-037",
+      "position": [
+        -4.0,
+        1.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-038",
+      "position": [
+        -2.0,
+        1.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-039",
+      "position": [
+        0.0,
+        1.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-040",
+      "position": [
+        2.0,
+        1.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-041",
+      "position": [
+        4.0,
+        1.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-042",
+      "position": [
+        6.0,
+        1.0
+      ],
+      "reward": 36.0
+    },
+    {
+      "id": "chao-043",
+      "position": [
+        -5.0,
+        2.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-044",
+      "position": [
+        -3.0,
+        2.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-045",
+      "position": [
+        -1.0,
+        2.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-046",
+      "position": [
+        1.0,
+        2.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-047",
+      "position": [
+        3.0,
+        2.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-048",
+      "position": [
+        5.0,
+        2.0
+      ],
+      "reward": 30.0
+    },
+    {
+      "id": "chao-049",
+      "position": [
+        -4.0,
+        3.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-050",
+      "position": [
+        -2.0,
+        3.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-051",
+      "position": [
+        0.0,
+        3.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-052",
+      "position": [
+        2.0,
+        3.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-053",
+      "position": [
+        4.0,
+        3.0
+      ],
+      "reward": 24.0
+    },
+    {
+      "id": "chao-054",
+      "position": [
+        -3.0,
+        4.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-055",
+      "position": [
+        -1.0,
+        4.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-056",
+      "position": [
+        1.0,
+        4.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-057",
+      "position": [
+        3.0,
+        4.0
+      ],
+      "reward": 18.0
+    },
+    {
+      "id": "chao-058",
+      "position": [
+        -2.0,
+        5.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-059",
+      "position": [
+        0.0,
+        5.0
+      ],
+      "reward": 6.0
+    },
+    {
+      "id": "chao-060",
+      "position": [
+        2.0,
+        5.0
+      ],
+      "reward": 12.0
+    },
+    {
+      "id": "chao-061",
+      "position": [
+        -1.0,
+        6.0
+      ],
+      "reward": 6.0
+    },
+    {
+      "id": "chao-062",
+      "position": [
+        1.0,
+        6.0
+      ],
+      "reward": 6.0
+    }
+  ],
+  "agents": [
+    {
+      "distance_budget": 16.2,
+      "velocity_axis_limit": [
+        3.0,
+        3.0
+      ],
+      "acceleration_axis_limit": [
+        1.5,
+        1.5
+      ],
+      "initial_velocity": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "distance_budget": 16.2,
+      "velocity_axis_limit": [
+        3.0,
+        3.0
+      ],
+      "acceleration_axis_limit": [
+        1.5,
+        1.5
+      ],
+      "initial_velocity": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "distance_budget": 16.2,
+      "velocity_axis_limit": [
+        3.0,
+        3.0
+      ],
+      "acceleration_axis_limit": [
+        1.5,
+        1.5
+      ],
+      "initial_velocity": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "distance_budget": 16.2,
+      "velocity_axis_limit": [
+        3.0,
+        3.0
+      ],
+      "acceleration_axis_limit": [
+        1.5,
+        1.5
+      ],
+      "initial_velocity": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "source_metadata": {
+    "format": "Chao TOP n/N, m/P, tmax/Tmax",
+    "source_files": [
+      "benchmarks/chao/official/ChaoTOP6.zip#p6.4.k.txt",
+      "benchmarks/chao/secondary/TOP-Instances-and-Solutions_Final.zip#TOP Instances and Solutions/Chao et al., (1996)/Set 6/p6.4.k.txt"
+    ],
+    "source_file_sha256": [
+      "89687b31da1cacadfde4378decd09af6feaa2655bdc29717ff69b4fbc2e482cb",
+      "89687b31da1cacadfde4378decd09af6feaa2655bdc29717ff69b4fbc2e482cb"
+    ],
+    "velocity_acceleration_status": "provisional common defaults; freeze after pilot"
+  }
+}
