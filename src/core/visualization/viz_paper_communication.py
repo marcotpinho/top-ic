@@ -217,6 +217,7 @@ def plot_tc_sweep(result_paths, destination):
         _draw_routes(ax, result, solution)
         _draw_contact_on_routes(ax, solution)
         tc = result["config"]["recurrence_bound"]
+        tc = float("inf") if tc in ("inf", "infinity") else float(tc)
         delta = solution["peak_staleness"]
         ax.set_title(
             rf"{label} $T_c={tc:g}$ s; $Q={solution['reward']:g}$; $\Delta={delta:.2f}$ s"
