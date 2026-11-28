@@ -244,6 +244,7 @@ def integrate_candidate(
         and scored.evaluation.comm_violation <= runner.config.numerical_tolerance
     ):
         scored = runner.evaluator.verify(scored)
+    runner.observe_solution(scored)
     if not scored.evaluation.valid:
         runner.counts["invalid"] += 1
         evaluation_row["invalid"] += 1

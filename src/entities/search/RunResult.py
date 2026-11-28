@@ -11,3 +11,4 @@ class RunResult:
     status: str
     candidate_bank: tuple = ()
     dominated_archive: tuple = ()
+    best_feasible: object | None = None

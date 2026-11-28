@@ -29,6 +29,9 @@ from .RunResult import RunResult
 from .SearchProfile import SearchProfile
 
 
+TIME_CHECKPOINTS = (1, 10, 30, 60, 120, 300, 600, 1800, 3600)
+
+
 class Runner:
     """Own one RNG and pass it through all stochastic search components."""
 
@@ -55,6 +58,11 @@ class Runner:
         self.repair_history: list[dict] = []
         self.metrics_history: list[dict] = []
         self.initialization_history: list[dict] = []
+        self.first_feasible: dict | None = None
+        self.best_feasible: Solution | None = None
+        self.best_feasible_history: list[dict] = []
+        self.time_checkpoints: list[dict] = []
+        self.next_time_checkpoint = 0
         self.started = 0.0
         self.iterations = 0
         self.reserved_evaluations = 0
@@ -81,11 +89,77 @@ class Runner:
     ) -> Solution | None:
         """Evaluate one complete decision and update archive/pool (eqs. 1–16)."""
         with profiling(self.profile, "evaluation_seconds"):
-            return evaluate_candidate(self, solution, family, parent)
+            scored = evaluate_candidate(self, solution, family, parent)
+        self.record_time_checkpoints()
+        return scored
 
     def evaluate_batch(self, candidates, family: str, parent: Solution):
         with profiling(self.profile, "evaluation_seconds"):
-            return self.parallel_evaluation.evaluate_batch(candidates, family, parent)
+            scored = self.parallel_evaluation.evaluate_batch(candidates, family, parent)
+        self.record_time_checkpoints()
+        return scored
+
+    def observe_solution(self, solution: Solution) -> None:
+        evaluation = solution.evaluation
+        if (
+            evaluation is not None
+            and evaluation.valid
+            and evaluation.comm_violation <= self.config.numerical_tolerance
+        ):
+            elapsed = perf_counter() - self.started
+            record = {
+                "elapsed_seconds": elapsed,
+                "exact_evaluations": self.counts["exact_evaluations"],
+                "evaluated_candidates": self.counts["evaluated"],
+                "reward": evaluation.reward,
+                "mean_completion_time": sum(evaluation.completion_times)
+                / len(evaluation.completion_times),
+            }
+            if self.first_feasible is None:
+                self.first_feasible = dict(record)
+            if (
+                self.best_feasible is None
+                or evaluation.reward > self.best_feasible.evaluation.reward
+            ):
+                self.best_feasible = solution
+                self.best_feasible_history.append(dict(record))
+        self.record_time_checkpoints()
+
+    def record_time_checkpoints(self, final: bool = False) -> None:
+        if self.started <= 0:
+            return
+        elapsed = perf_counter() - self.started
+        while self.next_time_checkpoint < len(TIME_CHECKPOINTS):
+            target = TIME_CHECKPOINTS[self.next_time_checkpoint]
+            if target > self.config.max_seconds or target > elapsed:
+                break
+            self.time_checkpoints.append(self._time_checkpoint(target, elapsed, "time"))
+            self.next_time_checkpoint += 1
+        if final:
+            self.time_checkpoints.append(self._time_checkpoint(None, elapsed, "final"))
+
+    def _time_checkpoint(self, target: float | None, observed: float, kind: str) -> dict:
+        best = self.best_feasible
+        return {
+            "kind": kind,
+            "target_elapsed_seconds": target,
+            "observed_elapsed_seconds": observed,
+            "exact_evaluations": self.counts["exact_evaluations"],
+            "evaluated_candidates": self.counts["evaluated"],
+            "best_feasible_reward": (
+                best.evaluation.reward if best is not None else None
+            ),
+            "best_feasible_elapsed_seconds": (
+                self.best_feasible_history[-1]["elapsed_seconds"]
+                if self.best_feasible_history
+                else None
+            ),
+            "first_feasible_elapsed_seconds": (
+                self.first_feasible["elapsed_seconds"]
+                if self.first_feasible is not None
+                else None
+            ),
+        }
 
     def run(self) -> RunResult:
         try:
@@ -97,6 +171,7 @@ class Runner:
     def _run_search(self) -> str:
         """Construct seeds, then run independent sampled family searches."""
         self.started = perf_counter()
+        self.time_checkpoints.append(self._time_checkpoint(0.0, 0.0, "initial"))
         direct = self.evaluate(direct_solution(self.problem), "initialization")
         if direct is None:
             return "no_known_feasible_seed"

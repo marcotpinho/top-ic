@@ -28,6 +28,7 @@ def _mean_task_jaccard(runner: "Runner") -> float:
 
 def finish(runner: "Runner", status: str) -> RunResult:
     """Package the current archive, pool, and counters for serialization."""
+    runner.record_time_checkpoints(final=True)
     statistics = dict(runner.counts)
     front_entries = sum(
         row.get("accepted_front", 0) for row in runner.by_family.values()
@@ -72,6 +73,15 @@ def finish(runner: "Runner", status: str) -> RunResult:
             "selection_source_stats": runner.archive.selection_source_stats,
             "communication_repair_history": runner.repair_history,
             "initialization_history": runner.initialization_history,
+            "first_feasible": runner.first_feasible,
+            "best_feasible_history": runner.best_feasible_history,
+            "time_checkpoints": runner.time_checkpoints,
+            "stopping_limits": {
+                "max_seconds": runner.config.max_seconds,
+                "max_evaluations": runner.config.max_evaluations,
+                "elapsed_seconds": perf_counter() - runner.started,
+                "exact_evaluations": runner.counts["exact_evaluations"],
+            },
             "neighborhood_execution_count": len(runner.neighborhood.executions),
             "neighborhood_executions": list(runner.neighborhood.executions),
             "budget_repairs": list(runner.budget_repairs),
@@ -145,4 +155,5 @@ def finish(runner: "Runner", status: str) -> RunResult:
         status,
         (),
         (),
+        runner.best_feasible,
     )

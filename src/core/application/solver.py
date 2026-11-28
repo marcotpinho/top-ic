@@ -155,6 +155,11 @@ def result_to_dict(result: RunResult) -> dict:
         "elapsed_seconds": result.elapsed_seconds,
         "statistics": result.statistics,
         "front": [solution_to_dict(s, result.problem, result.config) for s in front],
+        "best_feasible_incumbent": (
+            solution_to_dict(result.best_feasible, result.problem, result.config)
+            if result.best_feasible is not None
+            else None
+        ),
         "tc_slices": [{**slice_at_tc, "tc": serialized_bound}],
         "feasible_front_indices": slice_at_tc["front_indices"],
         "candidate_bank": [solution_to_dict(s, result.problem, result.config) for s in result.candidate_bank],
