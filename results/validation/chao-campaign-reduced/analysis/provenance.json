@@ -1,0 +1,144 @@
+{
+  "completed_count": 12,
+  "created_utc": "2026-11-28T20:29:09.103280+00:00",
+  "failed_or_missing_count": 1,
+  "feasible_count": 11,
+  "job_count": 13,
+  "metric_contract": {
+    "a": "observed directed peak age / job tref; NA when age or denominator unavailable",
+    "c": "mean completion time / job tref; NA where not modeled",
+    "ell": "max per-agent polygonal route length / corresponding budget",
+    "failures": "not imputed; reported in coverage.csv",
+    "q": "unique reward / total task reward; NA for zero denominator"
+  },
+  "mode": "reduced",
+  "outputs": {
+    "E1": "results/validation/chao-campaign-reduced/E1",
+    "E2": "results/validation/chao-campaign-reduced/E2",
+    "E3": "results/validation/chao-campaign-reduced/E3",
+    "E4": "results/validation/chao-campaign-reduced/E4",
+    "E5": "results/validation/chao-campaign-reduced/E5",
+    "E6": "results/validation/chao-campaign-reduced/E6",
+    "temporal": "results/validation/chao-campaign-reduced/temporal"
+  },
+  "schema_version": 1,
+  "source_artifacts": [
+    {
+      "job_id": "e50d1e54cb0b2bb3d52a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/e50d1e54cb0b2bb3d52a/result.json",
+      "sha256": "c161ce525dbc34aaf0e18c3b4c13af40c3af4d74a9903a17796c13f24cbe5671"
+    },
+    {
+      "job_id": "e3d9f1364527116b2cf1",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/e3d9f1364527116b2cf1/result.json",
+      "sha256": "b962ff722f9702453fb2a55a9bac6f981ebe9570ad602bb50d24164dce5ad2a0"
+    },
+    {
+      "job_id": "58e80077ae1e18609d41",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/58e80077ae1e18609d41/result.json",
+      "sha256": "70c15eef038146c30d680d3682174da1074ecb14dca29dd7a08cd77204f63903"
+    },
+    {
+      "job_id": "4a6c4a61e2f2b9ea2699",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/4a6c4a61e2f2b9ea2699/result.json",
+      "sha256": "68370cdd296b788772b4a2992db3ae70340b8aea5e829c17b34830f3d5972b5e"
+    },
+    {
+      "job_id": "3c131e9214dc1e9690de",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/3c131e9214dc1e9690de/result.json",
+      "sha256": "8ff649bf27692105c255b0445523746184912edab5cae8f5bc49d792df96b13b"
+    },
+    {
+      "job_id": "a19edf474f5c54684541",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/a19edf474f5c54684541/result.json",
+      "sha256": "0047ee58cb14f404389ac04449346eb8ed50554286554653fd3f2ae9cfa19549"
+    },
+    {
+      "job_id": "1c0515de59ddaa9c4e09",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/1c0515de59ddaa9c4e09/result.json",
+      "sha256": "65cc5070f9d6011288bcf448b64306f4a2848b747cfbc2e230c507fce5b070f4"
+    },
+    {
+      "job_id": "ac8c5ed2ab6608df12c1",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/ac8c5ed2ab6608df12c1/result.json",
+      "sha256": "67e8ffd4f7a487a6a414cd8a0a84ee15687b7e84a4fd1793e8cbccfe8af1d1fa"
+    },
+    {
+      "job_id": "a265035624fc2441ae26",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/a265035624fc2441ae26/result.json",
+      "sha256": "f6c5bef75655aed805363766a45ae066f5d80af4a3fe65c1e6ae49d939805cdf"
+    },
+    {
+      "job_id": "419c973745516bf4813f",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/419c973745516bf4813f/result.json",
+      "sha256": "5967efa84eae07cc1f83aeaaf56fed0fa2a7600b0e533a17ea5af6dfb290acb0"
+    },
+    {
+      "job_id": "b0e90437deefe45994ab",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/b0e90437deefe45994ab/result.json",
+      "sha256": "5c5d5b8c95b2e89ea1064e298f9507c20528b97ba4f19e3df209c7207c47fe1e"
+    },
+    {
+      "job_id": "949e2739a3d70fed7950",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/949e2739a3d70fed7950/result.json",
+      "sha256": "88c58475aaaf138fd7435a6436310656e885850608b5bd7134ec8a6887bbafdd"
+    },
+    {
+      "job_id": "4344de0733c112bb2630",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced/raw/4344de0733c112bb2630/attempt-002/result.json",
+      "sha256": "57151519349e675d366500137e3c91f89af13411723a666e1b2dd4a05faa019a"
+    }
+  ],
+  "source_inputs": [
+    {
+      "path": "results/manifests/chao-inventory.csv",
+      "sha256": "0ff432350d9783ee165de63507ed920604e58a4fe2ac2db60dd15dfa9fe0416a"
+    },
+    {
+      "path": "results/manifests/chao-dataset.json",
+      "sha256": "31dddf5f3d09e1957e80c37eea81f5ba9d3274cea6c6a2940115a7746d846cb2"
+    },
+    {
+      "path": "results/manifests/chao-temporal-sample.json",
+      "sha256": "69ae928aa917860c75152e15458f68ee81508ac52effdd9dc96cc3415eb0cef5"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced/frozen-parameters.json",
+      "sha256": "95afb2cc3ad7ade5e6bd7ab925cd3ad4141f4db40a161f2f43402e0ec84f1dae"
+    },
+    {
+      "path": "scripts/e4_relay_fixtures.py",
+      "sha256": "768c4064de3fbb6b1a35212a5e0ebad1fa0969560443c0a1a5b401be3fdbad13"
+    }
+  ],
+  "source_manifests": [
+    {
+      "path": "results/validation/chao-campaign-reduced/manifests/chao-pilot.json",
+      "sha256": "0370207d40336fcea87fc1e58ae5927a6c7f5f470bd8946ddc14b2e149ddd604"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced/manifests/chao-wide.json",
+      "sha256": "da797e4f09e3b6a1e092471e411755c41ab6f3d51b023d5f8ceedcadc164592d"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced/manifests/chao-baselines.json",
+      "sha256": "0dddfd03c6b01c59e99bd21a031b0d59526d5c5b61ab7ba443a98e84b4aa5582"
+    }
+  ],
+  "stages_found": [
+    "baselines",
+    "pilot",
+    "wide"
+  ],
+  "stages_requested": [
+    "pilot",
+    "wide",
+    "baselines",
+    "confirmatory",
+    "controlled",
+    "e4",
+    "e6",
+    "temporal"
+  ],
+  "validation_label": "chao-campaign-reduced"
+}

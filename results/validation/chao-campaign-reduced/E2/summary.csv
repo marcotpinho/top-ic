@@ -1,0 +1,3 @@
+variant,jobs,valid_pairs,median_gap_pct,median_relative_reward_pct,fixed_reference_600s_pairs,fallback_reference_pairs
+SISR-TOP,1,1,0.0,100.0,0,1
+TOPICC-full,1,1,35.483870967741936,64.51612903225806,0,1
