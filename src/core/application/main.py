@@ -165,6 +165,12 @@ def _parser() -> argparse.ArgumentParser:
         help="maximum allowed information staleness T_c in seconds; use inf for no finite bound",
     )
     parser.add_argument(
+        "--relay-policy",
+        choices=("direct", "simultaneous", "full"),
+        default="full",
+        help="information relay semantics used during search and evaluation",
+    )
+    parser.add_argument(
         "--dominated-archive-size",
         type=int,
         default=100,
@@ -279,6 +285,7 @@ def _config(args: argparse.Namespace) -> Config:
         comm_range=args.comm_range,
         rssi_threshold=args.rssi_threshold,
         recurrence_bound=args.recurrence_bound,
+        relay_policy=args.relay_policy,
         dominated_archive_size=args.dominated_archive_size,
         communication_repair_rounds=args.communication_repair_rounds,
         ruin_recreate_enabled=not args.disable_ruin_recreate,

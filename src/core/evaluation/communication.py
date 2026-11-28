@@ -35,14 +35,36 @@ def propagate(clock: np.ndarray, time: float, edges: list[tuple[int, int]]) -> N
         clock[group, :] = np.max(clock[group, :], axis=0)
 
 
+def update_information(
+    clock: np.ndarray,
+    time: float,
+    edges: list[tuple[int, int]],
+    relay_policy: str,
+) -> None:
+    np.fill_diagonal(clock, time)
+    if relay_policy == "full":
+        for group in components(len(clock), edges):
+            clock[group, :] = np.max(clock[group, :], axis=0)
+    elif relay_policy == "direct":
+        for first, second in edges:
+            clock[first, second] = time
+            clock[second, first] = time
+    else:
+        for group in components(len(clock), edges):
+            clock[np.ix_(group, group)] = time
+
+
 def sweep(
     num_agents: int,
     horizon: float,
     records: list[ContactRecord],
     recurrence_bound: float | None = None,
+    relay_policy: str = "full",
 ) -> CommunicationResult:
     if num_agents < 1 or horizon < 0:
         raise ValueError("Invalid mission dimensions")
+    if relay_policy not in ("direct", "simultaneous", "full"):
+        raise ValueError("Unknown relay policy")
     links = [
         (m, n, s, e)
         for record in records
@@ -81,7 +103,12 @@ def sweep(
     for t in breakpoints:
         if t > previous:
             middle = (previous + t) / 2
-            propagate(clock, t, [(m, n) for m, n, s, e in links if s < middle < e])
+            update_information(
+                clock,
+                t,
+                [(m, n) for m, n, s, e in links if s < middle < e],
+                relay_policy,
+            )
         left_ages = np.where(mask, t - clock, 0.0)
         if recurrence_bound is not None and t > previous:
             # Ages are affine between contact events. Integrate the positive
@@ -106,7 +133,12 @@ def sweep(
                 )
             )
         left = age(t, "left")
-        propagate(clock, t, [(m, n) for m, n, s, e in links if s <= t <= e])
+        update_information(
+            clock,
+            t,
+            [(m, n) for m, n, s, e in links if s <= t <= e],
+            relay_policy,
+        )
         exact = age(t, "event")
         history.append((float(t), left, exact))
         active = tuple(
@@ -132,6 +164,7 @@ def sweep(
         integrated_excess=excess,
         index=index,
         checkpoints=tuple(checkpoints),
+        relay_policy=relay_policy,
     )
 
 
@@ -140,6 +173,7 @@ def evaluate_communication(
     rssi_threshold: float,
     recurrence_bound: float | None = None,
     *,
+    relay_policy: str = "full",
     parent_communication: CommunicationResult | None = None,
     reusable_agents: set[int] | None = None,
     parent_horizon: float | None = None,
@@ -200,4 +234,6 @@ def evaluate_communication(
                 records.append(ContactRecord((m, n), raw, raw))
                 if metrics is not None:
                     metrics["pairs_rebuilt"] += 1
-    return sweep(len(trajectories), horizon, records, recurrence_bound)
+    return sweep(
+        len(trajectories), horizon, records, recurrence_bound, relay_policy
+    )

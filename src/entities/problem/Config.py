@@ -33,6 +33,7 @@ class Config:
     rssi_path_loss_exponent: float = 2.0
     rssi_min_distance: float = 0.1
     recurrence_bound: float = 5.0
+    relay_policy: str = "full"
     dominated_archive_size: int = 100
     pool_max_age: int = 5
     communication_repair_rounds: int = 3
@@ -77,6 +78,8 @@ class Config:
     def __post_init__(self):
         if self.objective_mode not in ("reward_time", "reward_length"):
             raise ValueError("Unsupported objective mode")
+        if self.relay_policy not in ("direct", "simultaneous", "full"):
+            raise ValueError("Relay policy must be direct, simultaneous, or full")
         # JSON arrays must not leave mutable containers inside a frozen config.
         for name in (
             "speed_fractions",

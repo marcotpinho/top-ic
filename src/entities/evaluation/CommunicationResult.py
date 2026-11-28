@@ -17,3 +17,4 @@ class CommunicationResult:
     integrated_excess: float = 0.0
     index: PairContactIndex | None = None
     checkpoints: tuple[ClockCheckpoint, ...] = ()
+    relay_policy: str = "full"

@@ -44,6 +44,7 @@ class Evaluator:
             repr(problem),
             config.communication_rssi_threshold,
             config.recurrence_bound,
+            config.relay_policy,
             config.budget_tolerance,
         )
 
@@ -370,6 +371,7 @@ class Evaluator:
             trajectories,
             self.config.contact_rssi_threshold,
             self.config.recurrence_bound,
+            relay_policy=self.config.relay_policy,
             parent_communication=parent.evaluation.communication if parent else None,
             reusable_agents=reusable_agents,
             parent_horizon=max(parent.evaluation.completion_times) if parent else None,

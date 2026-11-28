@@ -171,7 +171,8 @@ class BatchEvaluator:
                 feasible_batch,
                 self.config.contact_rssi_threshold,
                 self.config.recurrence_bound,
-                self.batch_metrics,
+                metrics=self.batch_metrics,
+                relay_policy=self.config.relay_policy,
             )
             self.batch_metrics["communication_seconds"] += perf_counter() - started
             for position, local_index in enumerate(feasible_local):

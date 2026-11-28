@@ -35,7 +35,9 @@ def connected(count, edges):
         reached = updated
 
 
-def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance=0.1, allow_velocity_jumps=False):
+def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance=0.1, allow_velocity_jumps=False, relay_policy="full"):
+    if relay_policy not in ("direct", "simultaneous", "full"):
+        raise ValueError("Unknown relay policy")
     trajectories = solution["trajectories"]
     motion_valid = True
     for agent, trajectory in enumerate(trajectories):
@@ -101,16 +103,28 @@ def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance
     continuous, intervals = graph_intervals(radius)
     clocks = np.zeros((len(trajectories), len(trajectories)))
     peaks = np.zeros_like(clocks)
-    for left, right, edges in intervals:
+
+    def update_clock(time, edges):
+        np.fill_diagonal(clocks, time)
+        if relay_policy == "direct":
+            for first, second in edges:
+                clocks[first, second] = time
+                clocks[second, first] = time
+            return
         groups = [{agent} for agent in range(len(trajectories))]
-        for a, b in edges:
-            merged = groups[a] | groups[b]
+        for first, second in edges:
+            merged = groups[first] | groups[second]
             for agent in merged:
                 groups[agent] = merged
-        for time in (left, right):
-            np.fill_diagonal(clocks, time)
-            for group in {tuple(sorted(group)) for group in groups}:
+        for group in {tuple(sorted(group)) for group in groups}:
+            if relay_policy == "full":
                 clocks[list(group), :] = np.max(clocks[list(group), :], axis=0)
+            else:
+                clocks[np.ix_(group, group)] = time
+
+    for left, right, edges in intervals:
+        for time in (left, right):
+            update_clock(time, edges)
             peaks = np.maximum(peaks, time - clocks)
         next_ages = right - clocks
         np.fill_diagonal(next_ages, 0)
@@ -140,4 +154,4 @@ def audit(solution, problem, gamma, tc=0, tx_power=-30, exponent=2, min_distance
     budgets = [a.get("distance_budget", a.get("time_budget")) for a in problem["agents"]]
     usage = lengths if problem["budget_unit"] == "distance" else [t["completion_time"] for t in trajectories]
     cv = float(np.maximum(peaks - tc, 0).sum())
-    return {"motion_valid": bool(motion_valid), "reward": sum(t["reward"] for t in problem["tasks"] if t["id"] in visited), "route_lengths": lengths, "actual_flown_lengths": flown, "completion_times": [t["completion_time"] for t in trajectories], "budget_valid": all(x <= y + 1e-7 for x, y in zip(usage, budgets)), "continuous_network_connected": continuous, "peak_staleness": float(peaks.max()), "cv": cv, "minimum_pair_rssi": tx_power - 10 * exponent * log10(max(maximum_distance, min_distance)), "minimum_network_rssi": tx_power - 10 * exponent * log10(max(high, min_distance)), "contact_intervals": intervals, "recurrence_bound": tc}
+    return {"motion_valid": bool(motion_valid), "reward": sum(t["reward"] for t in problem["tasks"] if t["id"] in visited), "route_lengths": lengths, "actual_flown_lengths": flown, "completion_times": [t["completion_time"] for t in trajectories], "budget_valid": all(x <= y + 1e-7 for x, y in zip(usage, budgets)), "continuous_network_connected": continuous, "peak_staleness": float(peaks.max()), "cv": cv, "minimum_pair_rssi": tx_power - 10 * exponent * log10(max(maximum_distance, min_distance)), "minimum_network_rssi": tx_power - 10 * exponent * log10(max(high, min_distance)), "contact_intervals": intervals, "recurrence_bound": tc, "relay_policy": relay_policy}

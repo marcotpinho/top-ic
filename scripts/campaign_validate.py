@@ -40,14 +40,15 @@ def validate(path):
     tc = data.get("config", {}).get("recurrence_bound", 0)
     if tc in ("inf", "infinity"):
         tc = math.inf
+    relay_policy = data.get("config", {}).get("relay_policy", "full")
     reports = []
     for index, solution in enumerate(solutions):
-        row = audit(native_solution(solution, problem) if native else solution, problem, gamma, tc, allow_velocity_jumps=native)
+        row = audit(native_solution(solution, problem) if native else solution, problem, gamma, tc, allow_velocity_jumps=native, relay_policy=relay_policy)
         if tc == math.inf:
             row["recurrence_bound"] = "inf"
         row.update(index=index, feasible=row["motion_valid"] and row["budget_valid"] and row["cv"] <= 1e-7)
         reports.append(row)
-    output = {"algorithm": algorithm, "reports": reports, "validated_count": len(reports), "feasible_count": sum(row["feasible"] for row in reports)}
+    output = {"algorithm": algorithm, "relay_policy": relay_policy, "reports": reports, "validated_count": len(reports), "feasible_count": sum(row["feasible"] for row in reports)}
     (path.parent / "independent-validation.json").write_text(json.dumps(output, indent=2))
     return output
 

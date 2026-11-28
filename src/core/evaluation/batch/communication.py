@@ -25,7 +25,13 @@ def _closure(adjacency: np.ndarray) -> np.ndarray:
     return reachable
 
 
-def _propagate(clock: np.ndarray, time: np.ndarray, adjacency: np.ndarray, active):
+def _propagate(
+    clock: np.ndarray,
+    time: np.ndarray,
+    adjacency: np.ndarray,
+    active,
+    relay_policy: str,
+):
     if not np.any(active):
         return
     indices = np.flatnonzero(active)
@@ -33,9 +39,25 @@ def _propagate(clock: np.ndarray, time: np.ndarray, adjacency: np.ndarray, activ
     agents = selected.shape[1]
     diagonal = np.arange(agents)
     selected[:, diagonal, diagonal] = time[indices, None]
-    reachable = _closure(adjacency[indices])
-    expanded = np.where(reachable[:, :, :, None], selected[:, None, :, :], -np.inf)
-    clock[indices] = np.max(expanded, axis=2)
+    if relay_policy == "full":
+        reachable = _closure(adjacency[indices])
+        expanded = np.where(reachable[:, :, :, None], selected[:, None, :, :], -np.inf)
+        selected = np.max(expanded, axis=2)
+    elif relay_policy == "simultaneous":
+        reachable = _closure(adjacency[indices])
+        selected = np.where(reachable, time[indices, None, None], selected)
+    else:
+        for first, second in contacts_pairs(adjacency.shape[1]):
+            present = adjacency[indices, first, second]
+            selected[present, first, second] = time[indices][present]
+            selected[present, second, first] = time[indices][present]
+    clock[indices] = selected
+
+
+def contacts_pairs(agents: int):
+    for first in range(agents):
+        for second in range(first + 1, agents):
+            yield first, second
 
 
 def _adjacency(
@@ -65,7 +87,10 @@ def batch_sweep(
     trajectories: TrajectoryBatch,
     contacts: ContactBatch,
     recurrence_bound: float,
+    relay_policy: str = "full",
 ) -> SweepBatch:
+    if relay_policy not in ("direct", "simultaneous", "full"):
+        raise ValueError("Unknown relay policy")
     batch = trajectories.size
     agents = trajectories.comp.shape[1]
     horizons = np.max(trajectories.comp, axis=1)
@@ -98,7 +123,7 @@ def batch_sweep(
         advanced = active & (time > previous)
         middle = (previous + time) / 2
         open_adjacency = _adjacency(contacts, middle, agents, True)
-        _propagate(clock, time, open_adjacency, advanced)
+        _propagate(clock, time, open_adjacency, advanced, relay_policy)
         left_ages = np.where(off_diagonal[None, :, :], time[:, None, None] - clock, 0.0)
         if np.any(advanced):
             start = previous_ages - recurrence_bound
@@ -144,7 +169,7 @@ def batch_sweep(
             )
         delta = np.where(improved, left_values, delta)
         event_adjacency = _adjacency(contacts, time, agents, False)
-        _propagate(clock, time, event_adjacency, active)
+        _propagate(clock, time, event_adjacency, active, relay_policy)
         exact_ages = np.where(
             off_diagonal[None, :, :], time[:, None, None] - clock, 0.0
         )
@@ -198,6 +223,7 @@ def batch_sweep(
                     tuple(float(value) for value in row) for row in peaks[batch_index]
                 ),
                 integrated_excess=float(integrated[batch_index]),
+                relay_policy=relay_policy,
             )
         )
     return SweepBatch(
@@ -210,6 +236,7 @@ def batch_evaluate_communication(
     rssi_threshold: float,
     recurrence_bound: float,
     metrics=None,
+    relay_policy: str = "full",
 ) -> SweepBatch:
     from .contacts import batch_pair_contacts
 
@@ -218,7 +245,7 @@ def batch_evaluate_communication(
     if metrics is not None:
         metrics["contact_seconds"] += perf_counter() - started
     started = perf_counter()
-    result = batch_sweep(trajectories, contacts, recurrence_bound)
+    result = batch_sweep(trajectories, contacts, recurrence_bound, relay_policy)
     if metrics is not None:
         metrics["sweep_seconds"] += perf_counter() - started
     return result
