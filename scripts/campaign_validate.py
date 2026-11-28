@@ -38,9 +38,13 @@ def validate(path):
     solutions = data.get("kinematic_solutions", []) if matched else data.get("solutions", []) if native else data.get("front", [])
     gamma = data.get("communication_rssi_threshold", -30 - 20 * math.log10(data.get("communication_range", 18)))
     tc = data.get("config", {}).get("recurrence_bound", 0)
+    if tc in ("inf", "infinity"):
+        tc = math.inf
     reports = []
     for index, solution in enumerate(solutions):
         row = audit(native_solution(solution, problem) if native else solution, problem, gamma, tc, allow_velocity_jumps=native)
+        if tc == math.inf:
+            row["recurrence_bound"] = "inf"
         row.update(index=index, feasible=row["motion_valid"] and row["budget_valid"] and row["cv"] <= 1e-7)
         reports.append(row)
     output = {"algorithm": algorithm, "reports": reports, "validated_count": len(reports), "feasible_count": sum(row["feasible"] for row in reports)}
