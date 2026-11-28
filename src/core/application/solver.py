@@ -144,7 +144,11 @@ def result_to_dict(result: RunResult) -> dict:
     return {
         "schema_version": 7,
         "reward_policy": "explicit_task_visits",
-        "objective_policy": "reward_time_feasible_archive",
+        "objective_policy": (
+            "reward_only_feasible_archive"
+            if result.config.objective_mode == "reward_only"
+            else "reward_time_feasible_archive"
+        ),
         "model": "box_double_integrator",
         "communication_policy": "topcc_log_distance_rssi_threshold",
         "communication_rssi_threshold": result.config.communication_rssi_threshold,

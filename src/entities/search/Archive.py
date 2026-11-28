@@ -19,7 +19,8 @@ class Archive:
     ) -> None:
         self.profile = profile if profile is not None else SearchProfile()
         self.rng = rng
-        self.pool_selection_enabled = config.pool_selection_enabled
+        self.pool_enabled = config.pool_enabled
+        self.pool_selection_enabled = config.pool_enabled and config.pool_selection_enabled
         self.selection_policy = config.selection_policy
         self.elite_selection_probability = config.elite_selection_probability
         self.pool_selection_probability = config.pool_selection_probability
@@ -34,7 +35,10 @@ class Archive:
             config.eps_time,
         )
         self.pareto_pool = ParetoPool(
-            config.dominated_archive_size, config.pool_max_age, self.profile
+            config.dominated_archive_size,
+            config.pool_max_age,
+            self.profile,
+            config.objective_mode,
         )
         self.selection_history: list[dict] = []
         self.selection_source_stats = {
@@ -83,7 +87,8 @@ class Archive:
             if not retained:
                 pool_candidates.append(solution)
             before_pool = {item.key for item in self.pool}
-            self.pareto_pool.update(pool_candidates, self.front)
+            if self.pool_enabled:
+                self.pareto_pool.update(pool_candidates, self.front)
             after_pool = {item.key for item in self.pool}
             self.last_addition = {
                 "front": retained,
@@ -107,6 +112,7 @@ class Archive:
                 probabilities["elite"],
                 probabilities["pool"],
                 elite_enabled,
+                self.pareto_pool.objective_mode,
             )
         with profiling(self.profile, "recording_seconds"):
             record["iteration"] = iteration + 1

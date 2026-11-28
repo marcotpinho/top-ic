@@ -26,7 +26,12 @@ class Neighborhood:
         self.batch_rng = np.random.default_rng(
             np.random.SeedSequence([config.seed, 0xB47C])
         )
-        self.names = tuple(name for name in self.ICC if name not in config.disabled)
+        disabled = set(config.disabled)
+        if not config.free_moves_enabled:
+            disabled.add("free_segment")
+        if not config.optimize_velocities:
+            disabled.add("velocity_change")
+        self.names = tuple(name for name in self.ICC if name not in disabled)
         self.executions: list[dict] = []
 
     def generate(

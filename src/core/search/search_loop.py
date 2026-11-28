@@ -100,8 +100,11 @@ def run_iterations(runner: "Runner") -> None:
             runner.active_base_source = runner.archive.selection_history[-1]["source"]
             initial_front_keys = {solution.key for solution in runner.archive.front}
             initial_pool_vectors = {
-                pool_vector(solution)
-                for solution in nondominated(runner.archive.pool, pool_vector)
+                pool_vector(solution, runner.config.objective_mode)
+                for solution in nondominated(
+                    runner.archive.pool,
+                    lambda item: pool_vector(item, runner.config.objective_mode),
+                )
             }
             if runner.config.ruin_recreate_enabled:
                 strength = 1 if stagnation < 2 else 2 if stagnation < 5 else 3
@@ -114,6 +117,8 @@ def run_iterations(runner: "Runner") -> None:
             else:
                 working = base
             if (
+                runner.config.communication_repair_enabled
+                and
                 working.evaluation.valid
                 and working.evaluation.comm_violation
                 > runner.config.numerical_tolerance
@@ -157,8 +162,11 @@ def run_iterations(runner: "Runner") -> None:
                     for previous in initial_pool_vectors
                 )
                 for vector in (
-                    pool_vector(solution)
-                    for solution in nondominated(runner.archive.pool, pool_vector)
+                    pool_vector(solution, runner.config.objective_mode)
+                    for solution in nondominated(
+                        runner.archive.pool,
+                        lambda item: pool_vector(item, runner.config.objective_mode),
+                    )
                 )
             )
             selection["exact_evaluations_spent"] = (

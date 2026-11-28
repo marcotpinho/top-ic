@@ -182,6 +182,7 @@ def _parser() -> argparse.ArgumentParser:
         default=3,
         help="maximum communication-repair rounds; 0 disables repair",
     )
+    parser.add_argument("--disable-communication-repair", action="store_true")
     parser.add_argument(
         "--disable-ruin-recreate",
         action="store_true",
@@ -192,6 +193,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ablation: update the Pareto pool but select search bases only from F",
     )
+    parser.add_argument("--disable-pool", action="store_true")
     parser.add_argument(
         "--selection-policy",
         choices=["elite_mixture", "nd_count", "legacy_fraction"],
@@ -248,8 +250,15 @@ def _parser() -> argparse.ArgumentParser:
         type=float,
         help="maximum lateral FREE offset from a route segment; defaults to communication range",
     )
+    parser.add_argument("--disable-free-moves", action="store_true")
+    parser.add_argument("--route-only", action="store_true")
+    parser.add_argument("--fixed-velocities", action="store_true")
     parser.add_argument("--structural-decoder", action="store_true")
-    parser.add_argument("--objective-mode", choices=("reward_time", "reward_length"), default="reward_time")
+    parser.add_argument(
+        "--objective-mode",
+        choices=("reward_time", "reward_length", "reward_only"),
+        default="reward_time",
+    )
     return parser
 
 
@@ -286,10 +295,14 @@ def _config(args: argparse.Namespace) -> Config:
         rssi_threshold=args.rssi_threshold,
         recurrence_bound=args.recurrence_bound,
         relay_policy=args.relay_policy,
+        free_moves_enabled=not (args.disable_free_moves or args.route_only),
+        optimize_velocities=not args.fixed_velocities,
         dominated_archive_size=args.dominated_archive_size,
         communication_repair_rounds=args.communication_repair_rounds,
+        communication_repair_enabled=not args.disable_communication_repair,
         ruin_recreate_enabled=not args.disable_ruin_recreate,
-        pool_selection_enabled=not args.disable_pool_selection,
+        pool_enabled=not args.disable_pool,
+        pool_selection_enabled=not (args.disable_pool_selection or args.disable_pool),
         selection_policy=args.selection_policy,
         elite_selection_probability=args.elite_selection_probability,
         pool_selection_probability=args.pool_selection_probability,

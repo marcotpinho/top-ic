@@ -7,12 +7,14 @@ from random import Random
 from ...entities.routing.Solution import Solution
 
 
-def pool_vector(solution: Solution) -> tuple[float, float, float]:
+def pool_vector(
+    solution: Solution, objective_mode: str = "reward_time"
+) -> tuple[float, float, float]:
     """Return the three minimized coordinates used to construct ND_P."""
     return (
         solution.evaluation.comm_violation,
         -solution.evaluation.reward,
-        solution.objectives[1],
+        0.0 if objective_mode == "reward_only" else solution.objectives[1],
     )
 
 
@@ -65,16 +67,18 @@ def crowding_distances(source: list[Solution], vector=None) -> dict[object, floa
     return distances
 
 
-def _stable_key(solution: Solution) -> tuple:
+def _stable_key(solution: Solution, objective_mode: str = "reward_time") -> tuple:
     return (
         solution.evaluation.comm_violation,
         -solution.evaluation.reward,
-        solution.objectives[1],
+        0.0 if objective_mode == "reward_only" else solution.objectives[1],
         repr(solution.key),
     )
 
 
-def _front_tournament(source: list[Solution], rng: Random) -> Solution:
+def _front_tournament(
+    source: list[Solution], rng: Random, objective_mode: str
+) -> Solution:
     if len(source) == 1:
         return source[0]
     crowding = crowding_distances(source)
@@ -83,27 +87,31 @@ def _front_tournament(source: list[Solution], rng: Random) -> Solution:
     second_distance = crowding[second.key]
     if first_distance != second_distance:
         return first if first_distance > second_distance else second
-    return min(first, second, key=_stable_key)
+    return min(first, second, key=lambda solution: _stable_key(solution, objective_mode))
 
 
-def _pool_tournament(source: list[Solution], rng: Random) -> Solution:
+def _pool_tournament(
+    source: list[Solution], rng: Random, objective_mode: str
+) -> Solution:
     if len(source) == 1:
         return source[0]
-    crowding = crowding_distances(source, pool_vector)
+    crowding = crowding_distances(
+        source, lambda solution: pool_vector(solution, objective_mode)
+    )
     first, second = rng.sample(source, 2)
     if rng.random() < 0.75:
-        return min(first, second, key=_stable_key)
+        return min(first, second, key=lambda solution: _stable_key(solution, objective_mode))
     if crowding[first.key] == crowding[second.key]:
         return rng.choice((first, second))
     return first if crowding[first.key] > crowding[second.key] else second
 
 
-def _elite(source: list[Solution]) -> Solution:
+def _elite(source: list[Solution], objective_mode: str) -> Solution:
     return min(
         source,
         key=lambda solution: (
             -solution.evaluation.reward,
-            solution.objectives[1],
+            0.0 if objective_mode == "reward_only" else solution.objectives[1],
             repr(solution.key),
         ),
     )
@@ -137,12 +145,13 @@ def select_base(
     elite_probability: float = 0.3,
     fixed_pool_probability: float = 0.3,
     elite_enabled: bool = True,
+    objective_mode: str = "reward_time",
 ) -> tuple[Solution, dict]:
     """Choose an archive and run its configured two-member tournament."""
     if not (front or pool):
         raise ValueError("Cannot select from empty archives")
     nd_front = nondominated(front, lambda solution: solution.objectives[:2])
-    nd_pool = nondominated(pool, pool_vector)
+    nd_pool = nondominated(pool, lambda solution: pool_vector(solution, objective_mode))
     if policy == "elite_mixture" and front:
         pool_probability = fixed_pool_probability if pool else 0.0
         if not pool_selection_enabled:
@@ -150,7 +159,7 @@ def select_base(
         effective_elite_probability = elite_probability if elite_enabled else 0.0
         front_probability = 1.0 - pool_probability - effective_elite_probability
         draw = rng.random()
-        elite = _elite(nd_front)
+        elite = _elite(nd_front, objective_mode)
         diverse = [candidate for candidate in nd_front if candidate.key != elite.key]
         if draw < effective_elite_probability:
             source_name = "elite"
@@ -158,13 +167,13 @@ def select_base(
         elif draw < effective_elite_probability + front_probability:
             if diverse:
                 source_name = "front"
-                solution = _front_tournament(diverse, rng)
+                solution = _front_tournament(diverse, rng, objective_mode)
             else:
                 source_name = "elite"
                 solution = elite
         else:
             source_name = "pool"
-            solution = _pool_tournament(nd_pool, rng)
+            solution = _pool_tournament(nd_pool, rng, objective_mode)
     else:
         effective_elite_probability = 0.0
         pool_probability = _selection_probability(
@@ -179,9 +188,9 @@ def select_base(
         front_probability = 1.0 - pool_probability
         source_name = "pool" if rng.random() < pool_probability else "front"
         solution = (
-            _pool_tournament(nd_pool, rng)
+            _pool_tournament(nd_pool, rng, objective_mode)
             if source_name == "pool"
-            else _front_tournament(nd_front, rng)
+            else _front_tournament(nd_front, rng, objective_mode)
         )
     return solution, {
         "source": source_name,

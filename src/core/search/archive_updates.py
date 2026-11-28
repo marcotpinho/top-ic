@@ -95,8 +95,24 @@ def _prepare_candidate(
             from ..routing.benchmark import decode_structural
 
             solution = decode_structural(solution, runner.problem)
-        else:
+        elif runner.config.optimize_velocities:
             solution = align_headings(solution, runner.problem)
+        if not runner.config.free_moves_enabled and any(
+            visit.kind == "FREE" for route in solution.routes for visit in route
+        ):
+            return None
+        if not runner.config.optimize_velocities and parent is not None:
+            fixed_by_id = {
+                visit.id: visit.velocity
+                for route in parent.routes
+                for visit in route
+            }
+            if any(
+                visit.id in fixed_by_id and visit.velocity != fixed_by_id[visit.id]
+                for route in solution.routes
+                for visit in route
+            ):
+                return None
         if parent is not None:
             solution = with_impact(parent, solution)
         runner.counts["generated"] += 1

@@ -207,6 +207,8 @@ class BatchEvaluator:
                 communication,
                 violation,
             )
+            if self.config.objective_mode == "reward_only":
+                evaluation = replace(evaluation, objectives=(-reward, 0.0))
             results[valid_indices[local_index]] = replace(
                 solution, evaluation=evaluation
             )

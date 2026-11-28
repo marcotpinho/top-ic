@@ -1,6 +1,7 @@
 """TOP-CC-shaped orchestration of the rebuilt seeded MOVNS search."""
 
 from collections import Counter
+from dataclasses import asdict
 from random import Random
 from statistics import median
 from time import perf_counter
@@ -61,6 +62,8 @@ class Runner:
         self.first_feasible: dict | None = None
         self.best_feasible: Solution | None = None
         self.best_feasible_history: list[dict] = []
+        self.incumbent_route_snapshots: list[dict] = []
+        self.incumbent_snapshot_ids: dict[object, str] = {}
         self.evaluation_history: list[dict] = []
         self.time_checkpoints: list[dict] = []
         self.next_time_checkpoint = 0
@@ -141,7 +144,36 @@ class Runner:
             )
             if best_quality is None or current_quality < best_quality:
                 self.best_feasible = solution
-                self.best_feasible_history.append(dict(record))
+                snapshot_id = self._snapshot_incumbent(solution, record)
+                if (
+                    self.first_feasible is not None
+                    and self.first_feasible["elapsed_seconds"] == elapsed
+                ):
+                    self.first_feasible["route_snapshot_id"] = snapshot_id
+                self.best_feasible_history.append(
+                    {**record, "route_snapshot_id": snapshot_id}
+                )
+
+    def _snapshot_incumbent(self, solution: Solution, record: dict) -> str:
+        existing = self.incumbent_snapshot_ids.get(solution.key)
+        if existing is not None:
+            return existing
+        snapshot_id = f"incumbent-{len(self.incumbent_route_snapshots) + 1:06d}"
+        self.incumbent_snapshot_ids[solution.key] = snapshot_id
+        self.incumbent_route_snapshots.append(
+            {
+                "snapshot_id": snapshot_id,
+                "elapsed_seconds": record["elapsed_seconds"],
+                "exact_evaluations": record["exact_evaluations"],
+                "reward": record["reward"],
+                "mean_completion_time": record["mean_completion_time"],
+                "maximum_route_length": record["maximum_route_length"],
+                "routes": [
+                    [asdict(visit) for visit in route] for route in solution.routes
+                ],
+            }
+        )
+        return snapshot_id
 
     def record_evaluation_event(self, solution: Solution, elapsed: float) -> None:
         evaluation = solution.evaluation
@@ -227,8 +259,14 @@ class Runner:
             "best_feasible_elapsed_seconds": (
                 best["elapsed_seconds"] if best else None
             ),
+            "best_feasible_route_snapshot_id": (
+                best["route_snapshot_id"] if best else None
+            ),
             "first_feasible_elapsed_seconds": (
                 first_feasible["elapsed_seconds"] if first_feasible else None
+            ),
+            "first_feasible_route_snapshot_id": (
+                first_feasible.get("route_snapshot_id") if first_feasible else None
             ),
         }
 
@@ -289,10 +327,7 @@ class Runner:
                     "objectives": [
                         list(objectives) for objectives in objective_vectors
                     ],
-                    "hypervolume": hypervolume_2d(
-                        self._normalize_objectives(objectives, scales)
-                        for objectives in objective_vectors
-                    ),
+                    "hypervolume": self.archive_hypervolume(),
                 }
             )
 
@@ -342,6 +377,12 @@ class Runner:
 
     def archive_hypervolume(self) -> float:
         """Return normalized feasible-front hypervolume against reference (1, 1)."""
+        if self.config.objective_mode == "reward_only":
+            reward_scale = self.hypervolume_scales()[0]
+            return max(
+                (solution.evaluation.reward / reward_scale for solution in self.archive.front),
+                default=0.0,
+            )
         scales = self.hypervolume_scales()
         objective_vectors = []
         for solution in self.archive.front:

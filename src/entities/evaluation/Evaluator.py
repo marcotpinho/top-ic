@@ -45,6 +45,7 @@ class Evaluator:
             config.communication_rssi_threshold,
             config.recurrence_bound,
             config.relay_policy,
+            config.objective_mode,
             config.budget_tolerance,
         )
 
@@ -242,6 +243,8 @@ class Evaluator:
                 evaluation,
                 objectives=(-reward, max(self.problem.route_lengths(solution.routes))),
             )
+        elif self.config.objective_mode == "reward_only":
+            evaluation = replace(evaluation, objectives=(-reward, 0.0))
         return evaluation
 
     def schedule_solution(self, solution: Solution) -> tuple:

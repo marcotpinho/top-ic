@@ -150,5 +150,13 @@ def construct_reward_seed(runner: "Runner", base: Solution) -> None:
         eligible = [
             item for item in candidates if item.evaluation.reward == best_reward
         ]
-        ranked = sorted(eligible, key=lambda item: (item.objectives[1], repr(item.key)))
+        ranked = sorted(
+            eligible,
+            key=lambda item: (
+                0.0
+                if runner.config.objective_mode == "reward_only"
+                else item.objectives[1],
+                repr(item.key),
+            ),
+        )
         current = runner.rng.choice(ranked[: min(3, len(ranked))])

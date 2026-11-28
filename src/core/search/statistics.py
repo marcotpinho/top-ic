@@ -59,7 +59,11 @@ def finish(runner: "Runner", status: str) -> RunResult:
             "effective_epsilon": runner.archive.epsilon.epsilon,
             "epsilon_coarsenings": runner.archive.epsilon.coarsenings,
             "archive_hypervolume": runner.archive_hypervolume(),
-            "hypervolume_reference_point": [1.0, 1.0],
+            "hypervolume_reference_point": (
+                [1.0]
+                if runner.config.objective_mode == "reward_only"
+                else [1.0, 1.0]
+            ),
             "hypervolume_scales": {
                 "total_task_reward": runner.hypervolume_scales()[0],
                 "maximum_time_budget_seconds": runner.hypervolume_scales()[1],
@@ -75,6 +79,7 @@ def finish(runner: "Runner", status: str) -> RunResult:
             "initialization_history": runner.initialization_history,
             "first_feasible": runner.first_feasible,
             "best_feasible_history": runner.best_feasible_history,
+            "incumbent_route_snapshots": runner.incumbent_route_snapshots,
             "evaluation_history": runner.evaluation_history,
             "time_checkpoints": runner.time_checkpoints,
             "stopping_limits": {

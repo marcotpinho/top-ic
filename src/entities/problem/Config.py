@@ -34,9 +34,13 @@ class Config:
     rssi_min_distance: float = 0.1
     recurrence_bound: float = 5.0
     relay_policy: str = "full"
+    free_moves_enabled: bool = True
+    optimize_velocities: bool = True
     dominated_archive_size: int = 100
     pool_max_age: int = 5
     communication_repair_rounds: int = 3
+    communication_repair_enabled: bool = True
+    pool_enabled: bool = True
     pool_selection_enabled: bool = True
     selection_policy: str = "elite_mixture"
     elite_selection_probability: float = 0.3
@@ -76,7 +80,7 @@ class Config:
         return rssi(self.comm_range)
 
     def __post_init__(self):
-        if self.objective_mode not in ("reward_time", "reward_length"):
+        if self.objective_mode not in ("reward_time", "reward_length", "reward_only"):
             raise ValueError("Unsupported objective mode")
         if self.relay_policy not in ("direct", "simultaneous", "full"):
             raise ValueError("Relay policy must be direct, simultaneous, or full")

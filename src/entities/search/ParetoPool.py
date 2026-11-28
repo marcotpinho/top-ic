@@ -9,11 +9,16 @@ from .SearchProfile import SearchProfile
 
 class ParetoPool:
     def __init__(
-        self, capacity: int, max_age: int, profile: SearchProfile | None = None
+        self,
+        capacity: int,
+        max_age: int,
+        profile: SearchProfile | None = None,
+        objective_mode: str = "reward_time",
     ):
         self.profile = profile if profile is not None else SearchProfile()
         self.capacity = capacity
         self.max_age = max_age
+        self.objective_mode = objective_mode
         self.members: list[PoolMember] = []
         self.entries = 0
         self.discards = 0
@@ -46,12 +51,15 @@ class ParetoPool:
                 for member in eligible
                 if member.solution.key in existing
             ]
-            vectors = {solution.key: pool_vector(solution) for solution in survivors}
+            vectors = {
+                solution.key: pool_vector(solution, self.objective_mode)
+                for solution in survivors
+            }
             for member in eligible:
                 candidate = member.solution
                 if candidate.key in existing:
                     continue
-                point = pool_vector(candidate)
+                point = pool_vector(candidate, self.objective_mode)
                 if any(vector_dominates(other, point) for other in vectors.values()):
                     continue
                 survivors = [
@@ -68,7 +76,10 @@ class ParetoPool:
         with profiling(self.profile, "pool_crowding_seconds"):
             capacity_discards = max(0, len(survivors) - self.capacity)
             if capacity_discards:
-                crowding = crowding_distances(survivors, pool_vector)
+                crowding = crowding_distances(
+                    survivors,
+                    lambda solution: pool_vector(solution, self.objective_mode),
+                )
                 survivors.sort(
                     key=lambda solution: (-crowding[solution.key], repr(solution.key))
                 )
@@ -98,7 +109,11 @@ class ParetoPool:
         fingerprint = sha256(
             repr(
                 tuple(
-                    (member.solution.key, pool_vector(member.solution), member.age)
+                    (
+                        member.solution.key,
+                        pool_vector(member.solution, self.objective_mode),
+                        member.age,
+                    )
                     for member in self.members
                 )
             ).encode()
@@ -107,7 +122,8 @@ class ParetoPool:
             "size": len(self.members),
             "fingerprint": fingerprint,
             "objective_vectors": [
-                pool_vector(member.solution) for member in self.members
+                pool_vector(member.solution, self.objective_mode)
+                for member in self.members
             ],
             "entries": self.entries,
             "discards": self.discards,
