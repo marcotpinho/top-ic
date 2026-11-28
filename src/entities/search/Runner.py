@@ -61,6 +61,7 @@ class Runner:
         self.first_feasible: dict | None = None
         self.best_feasible: Solution | None = None
         self.best_feasible_history: list[dict] = []
+        self.evaluation_history: list[dict] = []
         self.time_checkpoints: list[dict] = []
         self.next_time_checkpoint = 0
         self.started = 0.0
@@ -99,14 +100,14 @@ class Runner:
         self.record_time_checkpoints()
         return scored
 
-    def observe_solution(self, solution: Solution) -> None:
+    def observe_solution(self, solution: Solution, elapsed: float) -> None:
         evaluation = solution.evaluation
         if (
-            evaluation is not None
+            elapsed <= self.config.max_seconds
+            and evaluation is not None
             and evaluation.valid
             and evaluation.comm_violation <= self.config.numerical_tolerance
         ):
-            elapsed = perf_counter() - self.started
             record = {
                 "elapsed_seconds": elapsed,
                 "exact_evaluations": self.counts["exact_evaluations"],
@@ -114,18 +115,57 @@ class Runner:
                 "reward": evaluation.reward,
                 "mean_completion_time": sum(evaluation.completion_times)
                 / len(evaluation.completion_times),
+                "maximum_route_length": max(
+                    self.problem.route_lengths(solution.routes), default=0.0
+                ),
             }
             if self.first_feasible is None:
                 self.first_feasible = dict(record)
-            if (
-                self.best_feasible is None
-                or evaluation.reward > self.best_feasible.evaluation.reward
-            ):
+            current_quality = (
+                -record["reward"],
+                record["mean_completion_time"],
+                record["maximum_route_length"],
+            )
+            best_quality = (
+                (
+                    -self.best_feasible.evaluation.reward,
+                    sum(self.best_feasible.evaluation.completion_times)
+                    / len(self.best_feasible.evaluation.completion_times),
+                    max(
+                        self.problem.route_lengths(self.best_feasible.routes),
+                        default=0.0,
+                    ),
+                )
+                if self.best_feasible is not None
+                else None
+            )
+            if best_quality is None or current_quality < best_quality:
                 self.best_feasible = solution
                 self.best_feasible_history.append(dict(record))
+
+    def record_evaluation_event(self, solution: Solution, elapsed: float) -> None:
+        evaluation = solution.evaluation
+        self.evaluation_history.append(
+            {
+                "elapsed_seconds": elapsed,
+                "within_runtime_limit": elapsed <= self.config.max_seconds,
+                "exact_evaluations": self.counts["exact_evaluations"],
+                "evaluated_candidates": self.counts["evaluated"],
+                "candidate_reward": evaluation.reward if evaluation.valid else None,
+                "candidate_feasible": bool(
+                    evaluation.valid
+                    and evaluation.comm_violation <= self.config.numerical_tolerance
+                ),
+                "archive_front_size": len(self.archive.front),
+                "archive_best_reward": max(
+                    (item.evaluation.reward for item in self.archive.front),
+                    default=None,
+                ),
+            }
+        )
         self.record_time_checkpoints()
 
-    def record_time_checkpoints(self, final: bool = False) -> None:
+    def record_time_checkpoints(self, final: bool = False, status: str = "") -> None:
         if self.started <= 0:
             return
         elapsed = perf_counter() - self.started
@@ -136,28 +176,59 @@ class Runner:
             self.time_checkpoints.append(self._time_checkpoint(target, elapsed, "time"))
             self.next_time_checkpoint += 1
         if final:
-            self.time_checkpoints.append(self._time_checkpoint(None, elapsed, "final"))
+            if elapsed >= self.config.max_seconds:
+                kind = "runtime_limit"
+                target = self.config.max_seconds
+            elif self.counts["exact_evaluations"] >= self.config.max_evaluations:
+                kind = "evaluation_limit"
+                target = elapsed
+            elif self.iterations >= self.config.max_iterations:
+                kind = "iteration_limit"
+                target = elapsed
+            else:
+                kind = "natural_completion"
+                target = elapsed
+            self.time_checkpoints.append(
+                self._time_checkpoint(target, elapsed, kind, status)
+            )
 
-    def _time_checkpoint(self, target: float | None, observed: float, kind: str) -> dict:
-        best = self.best_feasible
+    def _time_checkpoint(
+        self, target: float | None, observed: float, kind: str, status: str = ""
+    ) -> dict:
+        events = [
+            row
+            for row in self.evaluation_history
+            if target is not None and row["elapsed_seconds"] <= target
+        ]
+        incumbents = [
+            row
+            for row in self.best_feasible_history
+            if target is not None and row["elapsed_seconds"] <= target
+        ]
+        first_feasible = (
+            self.first_feasible
+            if self.first_feasible is not None
+            and target is not None
+            and self.first_feasible["elapsed_seconds"] <= target
+            else None
+        )
+        last_event = events[-1] if events else None
+        best = incumbents[-1] if incumbents else None
         return {
             "kind": kind,
+            "status": status or None,
             "target_elapsed_seconds": target,
             "observed_elapsed_seconds": observed,
-            "exact_evaluations": self.counts["exact_evaluations"],
-            "evaluated_candidates": self.counts["evaluated"],
-            "best_feasible_reward": (
-                best.evaluation.reward if best is not None else None
-            ),
+            "exact_evaluations": last_event["exact_evaluations"] if last_event else 0,
+            "evaluated_candidates": last_event["evaluated_candidates"] if last_event else 0,
+            "archive_front_size": last_event["archive_front_size"] if last_event else 0,
+            "archive_best_reward": last_event["archive_best_reward"] if last_event else None,
+            "best_feasible_reward": best["reward"] if best else None,
             "best_feasible_elapsed_seconds": (
-                self.best_feasible_history[-1]["elapsed_seconds"]
-                if self.best_feasible_history
-                else None
+                best["elapsed_seconds"] if best else None
             ),
             "first_feasible_elapsed_seconds": (
-                self.first_feasible["elapsed_seconds"]
-                if self.first_feasible is not None
-                else None
+                first_feasible["elapsed_seconds"] if first_feasible else None
             ),
         }
 
@@ -237,6 +308,7 @@ class Runner:
             self.metrics_history.append(
                 {
                     "iteration": iteration,
+                    "elapsed_seconds": perf_counter() - self.started,
                     "exact_evaluations": self.counts["exact_evaluations"],
                     "front_size": len(self.archive.front),
                     "pool_size": len(self.archive.pool),

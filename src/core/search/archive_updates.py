@@ -244,15 +244,22 @@ def integrate_candidate(
         and scored.evaluation.comm_violation <= runner.config.numerical_tolerance
     ):
         scored = runner.evaluator.verify(scored)
-    runner.observe_solution(scored)
+    elapsed = perf_counter() - runner.started
+    runner.observe_solution(scored, elapsed)
+    if elapsed > runner.config.max_seconds:
+        runner.record_evaluation_event(scored, elapsed)
+        return None
     if not scored.evaluation.valid:
+        runner.record_evaluation_event(scored, elapsed)
         runner.counts["invalid"] += 1
         evaluation_row["invalid"] += 1
         reason = scored.evaluation.reason or scored.evaluation.validation_status
         evaluation_row[f"invalid_reason:{reason}"] += 1
         _record_initialization(runner, family, scored, "invalid")
         return None
-    return _update_archives(runner, scored, family, row, repair_row)
+    retained = _update_archives(runner, scored, family, row, repair_row)
+    runner.record_evaluation_event(scored, elapsed)
+    return retained
 
 
 def evaluate_candidate(
