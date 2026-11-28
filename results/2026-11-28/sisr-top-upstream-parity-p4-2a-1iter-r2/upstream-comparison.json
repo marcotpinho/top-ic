@@ -1,0 +1,16 @@
+{
+  "upstream_commit": "90e1f7d8a2cb45447a8ad82f33515cc339f523e2",
+  "source_configuration": "results/2026-11-28/sisr-top-upstream-parity-p4-2a-1iter-r2/config.json",
+  "configuration_sha256": "1a8d808629ab44a69bd4e1263c2cb5680ed8e98c0140f0f2b9d56485ee26504a",
+  "seed": 42,
+  "iteration_limit": 1,
+  "upstream_seed_change_only": "std::minstd_rand seeded with 42; no algorithm edits",
+  "instrumented_reward": 194,
+  "unpatched_reward": 194,
+  "same_reward": true,
+  "same_routes": true,
+  "upstream_seed_patch": "baselines/sisr-top/upstream-seed-only.patch",
+  "upstream_build_command": "clang++ -O3 -std=c++20 src/main.cpp src/ProblemInstance.cpp src/Solution.cpp src/Sisrs.cpp -o solver",
+  "upstream_execution_command": "/tmp/sisr_top_upstream_parity/solver --instance results/2026-11-28/sisr-top-upstream-parity-p4-2a-1iter-r2/input.txt --configuration results/2026-11-28/sisr-top-upstream-parity-p4-2a-1iter-r2/config.json --output-json results/2026-11-28/sisr-top-upstream-parity-p4-2a-1iter-r2/upstream-uninstrumented.json",
+  "instrumented_execution_command": "see reproduce.sh"
+}

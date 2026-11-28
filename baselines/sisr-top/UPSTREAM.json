@@ -1,0 +1,34 @@
+{
+  "repository": "https://github.com/hankarudova/open-source-sisr-routing",
+  "branch": "top",
+  "commit": "90e1f7d8a2cb45447a8ad82f33515cc339f523e2",
+  "license": "Apache-2.0",
+  "paper": "Pajersk\u00fd, Sobotka, Rudov\u00e1, Open-Source Implementation of Slack Induction by String Removals for Routing and Orienteering Problems, CPAIOR 2026, DOI 10.1007/978-3-032-27242-3_22",
+  "distance_type": "double",
+  "patch": "campaign.patch",
+  "patch_scope": [
+    "Add a seed option, monotonic wall-clock limit, incumbent events, route snapshots, and checkpoint events.",
+    "Stop before accepting a neighbor when recreation reaches the wall limit; preserve the original iteration-based cooling schedule and natural iteration-limit stop.",
+    "Reorder an existing absent-customer guard to prevent indexing routes[-1].",
+    "Clamp float-rounded selection/removal cardinalities to their intended valid range; no KNN formula, score, weight, or ordering changes."
+  ],
+  "preprocessing": {
+    "minimum_supported_retained_tasks": 4,
+    "infeasible_direct_depot_route": "reported separately; no solver run",
+    "zero_reachable_tasks": "certified zero-reward optimum if direct depot route is feasible",
+    "one_to_three_reachable_tasks": "unsupported because upstream KNN_2/KNN_5 assume six nodes; not repaired by a new heuristic"
+  },
+  "coverage": {
+    "total_chao_instances": 387,
+    "supported": 338,
+    "unsupported_postfilter_small_instance": 15,
+    "trivial_optimum_reward_zero": 12,
+    "infeasible_direct_depot_path": 22
+  },
+  "limitations": [
+    "Upstream does not expose evaluation counts or complete search-state checkpoints; event snapshots cannot resume the search.",
+    "SISR-TOP remains geometric. No KOP, communication, kinematics, or route post-processing is applied.",
+    "Checkpoint event timestamps record the first completed iteration observed at or after a scheduled checkpoint; downstream time-limited analyses must ignore events after the requested cutoff."
+  ],
+  "patch_sha256": "b4949488ecbd43b524ecb4c2927891c1116aa6a486133bd03dc664d52164d970"
+}

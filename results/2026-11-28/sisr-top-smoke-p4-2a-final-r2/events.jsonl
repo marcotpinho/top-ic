@@ -1,0 +1,7 @@
+{"distance":39.62421986613743,"elapsed_seconds":0.000152083,"iteration":0,"iterations_completed":0,"kind":"initial","reward":0,"routes":[[],[]],"seed":42}
+{"distance":49.77922446908736,"elapsed_seconds":0.000251833,"iteration":1,"iterations_completed":0,"kind":"incumbent","reward":194,"routes":[[14,52,55,78,24],[7,87,84,98,6,76,82]],"seed":42}
+{"distance":49.831648881943124,"elapsed_seconds":0.000296083,"iteration":5,"iterations_completed":4,"kind":"incumbent","reward":197,"routes":[[14,52,55,78,24],[96,23,7,43,76,82]],"seed":42}
+{"distance":49.584383661383086,"elapsed_seconds":0.000325167,"iteration":6,"iterations_completed":5,"kind":"incumbent","reward":199,"routes":[[14,52,55,78,24],[96,23,7,43,34,97,82]],"seed":42}
+{"distance":49.62527483598225,"elapsed_seconds":0.000569083,"iteration":79,"iterations_completed":78,"kind":"incumbent","reward":206,"routes":[[14,52,55,78,24],[96,23,7,34,76]],"seed":42}
+{"distance":49.62527483598225,"elapsed_seconds":1.000003292,"iteration":428031,"iterations_completed":428031,"kind":"checkpoint","reward":206,"routes":[[14,52,55,78,24],[96,23,7,34,76]],"seed":42}
+{"distance":49.62527483598225,"elapsed_seconds":3.883882583,"iteration":-1,"iterations_completed":1650000,"kind":"final","reward":206,"routes":[[14,52,55,78,24],[96,23,7,34,76]],"seed":42}

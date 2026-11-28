@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "budget_unit": "distance",
-  "coordinate_unit": "source unit; interpreted as metres for TOP-ICC campaign",
+  "coordinate_unit": "source Euclidean units mapped to metres by TOP-ICC convention; source states no physical unit",
   "name": "chao-p5.2.r",
   "start": [
     -0.5,

@@ -164,7 +164,17 @@ def main():
     records, archives = read_official_instances()
     discrepancies = [{"id": r["id"], "sources": r.get("sources", []), "differing_source_values": r["source_discrepancies"]} for r in records if r.get("source_discrepancies")]
     for rec in records:
-        input_data = {"schema_version": 2, "budget_unit": "distance", "coordinate_unit": "source unit; interpreted as metres for TOP-ICC campaign", "name": f"chao-{rec['id']}", "start": rec["start"], "end": rec["destination"], "tasks": [{"id": f"chao-{i:03d}", "position": [x, y], "reward": reward} for i, (x, y, reward) in enumerate(rec["points"][1:-1], 1)], "agents": [{"distance_budget": rec["distance_budget"], "velocity_axis_limit": [3.0, 3.0], "acceleration_axis_limit": [1.5, 1.5], "initial_velocity": [0.0, 0.0]} for _ in range(rec["agents"])]}
+        direct_distance = math.dist(rec["start"], rec["destination"])
+        retained = [point for point in rec["points"][1:-1] if math.dist(rec["start"], point[:2]) + math.dist(point[:2], rec["destination"]) <= rec["distance_budget"] + 1e-9]
+        if direct_distance > rec["distance_budget"] + 1e-9:
+            rec["sisr_compatibility"] = {"status": "infeasible_direct_depot_path", "reason": "direct start-to-end Euclidean distance exceeds Tmax", "retained_tasks": len(retained)}
+        elif not retained:
+            rec["sisr_compatibility"] = {"status": "trivial_optimum_reward_zero", "reason": "no task is individually reachable; zero reward is certifiable", "retained_tasks": 0}
+        elif len(retained) < 4:
+            rec["sisr_compatibility"] = {"status": "unsupported_postfilter_small_instance", "reason": "upstream KNN preprocessing requires at least four retained tasks", "retained_tasks": len(retained)}
+        else:
+            rec["sisr_compatibility"] = {"status": "supported", "retained_tasks": len(retained)}
+        input_data = {"schema_version": 2, "budget_unit": "distance", "coordinate_unit": "source Euclidean units mapped to metres by TOP-ICC convention; source states no physical unit", "name": f"chao-{rec['id']}", "start": rec["start"], "end": rec["destination"], "tasks": [{"id": f"chao-{i:03d}", "position": [x, y], "reward": reward} for i, (x, y, reward) in enumerate(rec["points"][1:-1], 1)], "agents": [{"distance_budget": rec["distance_budget"], "velocity_axis_limit": [3.0, 3.0], "acceleration_axis_limit": [1.5, 1.5], "initial_velocity": [0.0, 0.0]} for _ in range(rec["agents"])]}
         input_data["source_metadata"] = {"format": "Chao TOP n/N, m/P, tmax/Tmax", "source_files": [s["source"] for s in rec["sources"]], "source_file_sha256": [s["instance_sha256"] for s in rec["sources"]], "velocity_acceleration_status": "provisional common defaults; freeze after pilot"}
         input_path = ROOT / "maps/chao/official" / f"{rec['id']}.json"
         input_path.parent.mkdir(parents=True, exist_ok=True)
@@ -177,11 +187,13 @@ def main():
         "source_url": SOURCE_URL,
         "format_url": FORMAT_URL,
         "format_convention": "n N / m P / tmax Tmax, followed by x y score; first and last rows are start/end; Euclidean distance; no rounding",
+        "coordinate_unit": "Chao publishes Euclidean coordinates and route-distance Tmax but no physical unit; converted schema maps source units to metres by explicit TOP-ICC modelling convention.",
         "secondary_source_url": SECONDARY_URL,
         "license_status": "No dataset license/redistribution terms located for either data source; retain source attribution and archive provenance, and verify terms before redistribution.",
         "archives": archives,
         "instance_count": len(records),
         "families": {family: sum(row["family"] == family for row in records) for family in sorted({row["family"] for row in records})},
+        "sisr_compatibility": {status: sum(row["sisr_compatibility"]["status"] == status for row in records) for status in ("supported", "unsupported_postfilter_small_instance", "trivial_optimum_reward_zero", "infeasible_direct_depot_path")},
         "source_audit": {"duplicate_id_count": sum(len(r["sources"]) > 1 for r in records), "semantic_discrepancy_count": len(discrepancies), "semantic_discrepancies": discrepancies, "independent_archive_sha256": next((a["sha256"] for a in archives if "TOP-Instances-and-Solutions_Final" in a["path"]), None)},
         "records": records,
         "sisr_top": {"repository": SISR_URL, "branch_commit": SISR_COMMIT, "license": "Apache-2.0 per upstream repository metadata", "paper": "Pajerský, Sobotka, Rudová, Open-Source Implementation of Slack Induction by String Removals for Routing and Orienteering Problems, CPAIOR 2026, DOI 10.1007/978-3-032-27242-3_22", "status": "source identified; not present in local project checkouts; build, input/output compatibility, and anytime logging remain unverified"},
