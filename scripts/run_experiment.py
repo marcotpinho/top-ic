@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import shlex
@@ -135,6 +136,8 @@ def _generate_plots(
     plot_execution_time(data, output_dir, elapsed_seconds)
     plot_result(data, output_dir)
     recurrence_bound = data["config"]["recurrence_bound"]
+    if recurrence_bound == "inf":
+        recurrence_bound = math.inf
     slice_row = next(
         (row for row in data.get("tc_slices", []) if row["tc"] == recurrence_bound),
         None,

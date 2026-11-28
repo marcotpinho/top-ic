@@ -16,8 +16,6 @@ from ..problem.environment import problem_to_dict
 def run_optimization(problem: Problem, config: Config | None = None):
     """Run only the team ICC search with a bounded waypoint workspace."""
     config = config or Config()
-    if problem.num_agents < 2:
-        raise ValueError("team_kop_icc requires at least two agents")
     if config.waypoint_workspace is None:
         points = [
             problem.start,
@@ -85,6 +83,8 @@ def solution_to_dict(s: Solution, problem=None, config=None) -> dict:
         from ..evaluation.physical_audit import audit
 
         physical = audit(result, problem_to_dict(problem), config.communication_rssi_threshold, config.recurrence_bound, config.rssi_tx_power, config.rssi_path_loss_exponent, config.rssi_min_distance)
+        if config.recurrence_bound == float("inf"):
+            physical["recurrence_bound"] = "inf"
         result["physical_metrics"] = physical
         result["minimum_pair_rssi"] = physical["minimum_pair_rssi"]
         result["minimum_network_rssi"] = physical["minimum_network_rssi"]
@@ -137,6 +137,10 @@ def result_to_dict(result: RunResult) -> dict:
     front = list(result.front)
     # Violation is defined for this run's Tc; other Tc values need independent searches.
     slice_at_tc = _tc_slice(front, result.config.recurrence_bound)
+    recurrence_bound = result.config.recurrence_bound
+    serialized_bound = "inf" if recurrence_bound == float("inf") else recurrence_bound
+    config = asdict(result.config)
+    config["recurrence_bound"] = serialized_bound
     return {
         "schema_version": 7,
         "reward_policy": "explicit_task_visits",
@@ -146,12 +150,12 @@ def result_to_dict(result: RunResult) -> dict:
         "communication_rssi_threshold": result.config.communication_rssi_threshold,
         "connector_version": VERSION,
         "problem": problem_to_dict(result.problem),
-        "config": asdict(result.config),
+        "config": config,
         "status": result.status,
         "elapsed_seconds": result.elapsed_seconds,
         "statistics": result.statistics,
         "front": [solution_to_dict(s, result.problem, result.config) for s in front],
-        "tc_slices": [slice_at_tc],
+        "tc_slices": [{**slice_at_tc, "tc": serialized_bound}],
         "feasible_front_indices": slice_at_tc["front_indices"],
         "candidate_bank": [solution_to_dict(s, result.problem, result.config) for s in result.candidate_bank],
         "dominated_archive": [solution_to_dict(s, result.problem, result.config) for s in result.dominated_archive],

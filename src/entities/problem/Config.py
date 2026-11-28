@@ -171,8 +171,8 @@ class Config:
         if (
             not isfinite(self.comm_range)
             or self.comm_range <= 0
-            or not isfinite(self.recurrence_bound)
             or self.recurrence_bound < 0
+            or self.recurrence_bound != self.recurrence_bound
         ):
             raise ValueError("Communication range must be positive and window nonnegative")
         if self.rssi_threshold is not None and not isfinite(self.rssi_threshold):

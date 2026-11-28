@@ -162,7 +162,7 @@ def _parser() -> argparse.ArgumentParser:
         "--recurrence-bound",
         type=float,
         default=5.0,
-        help="maximum allowed information staleness T_c in seconds",
+        help="maximum allowed information staleness T_c in seconds; use inf for no finite bound",
     )
     parser.add_argument(
         "--dominated-archive-size",
