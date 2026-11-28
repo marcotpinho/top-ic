@@ -36,7 +36,7 @@ def plot_tc_sweep(data, output_dir):
                 [s["objectives"][1] for s in points],
                 [s["reward"] for s in points],
                 marker=".",
-                label=f"Tc={row['tc']} s" if row["tc"] != "infinity" else "Tc=∞",
+                label=("Tc=∞" if row["tc"] in ("inf", "infinity") else f"Tc={row['tc']} s"),
             )
     ax.set(
         xlabel="Mean completion time (s; minimize)",
@@ -100,7 +100,7 @@ def plot_tc_sweep(data, output_dir):
         cmap="viridis",
     )
     for row in slices:
-        if row["tc"] != "infinity":
+        if row["tc"] not in ("inf", "infinity"):
             ax.axvline(row["tc"], color="grey", alpha=0.15)
     fig.colorbar(scatter, ax=ax, label="Mean completion time (s)")
     ax.set(

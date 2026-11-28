@@ -135,11 +135,10 @@ def _generate_plots(
     data = json.loads(result_path.read_text())
     plot_execution_time(data, output_dir, elapsed_seconds)
     plot_result(data, output_dir)
-    recurrence_bound = data["config"]["recurrence_bound"]
-    if recurrence_bound == "inf":
-        recurrence_bound = math.inf
+    serialized_bound = data["config"]["recurrence_bound"]
+    recurrence_bound = math.inf if serialized_bound == "inf" else serialized_bound
     slice_row = next(
-        (row for row in data.get("tc_slices", []) if row["tc"] == recurrence_bound),
+        (row for row in data.get("tc_slices", []) if row["tc"] == serialized_bound),
         None,
     )
     if slice_row is not None and slice_row["front_indices"]:

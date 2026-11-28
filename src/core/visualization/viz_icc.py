@@ -35,7 +35,9 @@ def plot_communication(data,directory,prefix='full'):
     trace=chosen['communication']['history'];times=[];ages=[]
     for t,left,event in trace:times.extend([t,t]);ages.extend([left,event])
     axes[1].plot(times,ages,label='Peak instantaneous information age')
-    axes[1].axhline(data['config']['recurrence_bound'],color='tab:red',linestyle='--',label='Tc')
+    tc = data['config']['recurrence_bound']
+    if tc not in ('inf', 'infinity'):
+        axes[1].axhline(float(tc),color='tab:red',linestyle='--',label='Tc')
     for m,c in enumerate(chosen['completion_times']):axes[1].axvline(c,color='gray',alpha=.3)
     axes[1].set(xlabel='Mission time (s)',ylabel='Information staleness (s)',title=f"Supremum Δ={chosen['peak_staleness']:.4g}s; arrival markers include free terminal presence")
     axes[1].legend();axes[1].grid(alpha=.25);fig.tight_layout();fig.savefig(directory/f'{prefix}-communication.png',dpi=160);plt.close(fig)
