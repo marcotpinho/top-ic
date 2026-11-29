@@ -58,7 +58,9 @@ def draw_task_markers(ax, tasks, reached_tasks, color_by_reward=False):
             ax.scatter(
                 [task["position"][0] for task in collected],
                 [task["position"][1] for task in collected],
-                color="#58508d",
+                c=[task["reward"] for task in collected],
+                cmap="viridis",
+                norm=norm,
                 marker="o",
                 s=110,
                 edgecolors="black",

@@ -116,6 +116,9 @@ def choose(ledger):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    if (OUT / "final_5h/analysis/paper-ready/report.md").exists():
+        print("Campaign report already exists; refusing to overwrite completed runs", flush=True)
+        return 0
     pilot = [job("pilot_1h", "E3_matched", label, method, 7, 300, True) for label in ("C2", "C3") for method in ("TOPICC-route-only", "TOPCC-matched")]
     pilot += [job("pilot_1h", "E2_native", "C2", method, 42, 300) for method in ("TOPICC-full", "TOPCC-native")]
     pilot += [job("pilot_1h", "E6_ablation", "kinematic-probe", method, 42, 300) for method in ("TOPICC-full", "TOPICC-route-only")]

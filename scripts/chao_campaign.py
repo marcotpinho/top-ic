@@ -517,7 +517,8 @@ def real_gates(stage):
                     for job in json.loads(stage_file.read_text()).get("jobs", []):
                         normalized = {**job, "mode": "reduced", "validation_label": REDUCED_GATE_LABEL}
                         job_id = job_runner.stable_job_id(normalized)
-                        if ledger.get(job_id, {}).get("status") != "completed":
+                        record = ledger.get(job_id, {})
+                        if record.get("status") != "completed" and not scientific_exclusion_certificate(job_id, job, record):
                             incomplete.append(job_id)
                 if incomplete:
                     blockers.append(f"reduced campaign has {len(incomplete)} unvalidated or failed jobs in current manifests")
@@ -824,6 +825,10 @@ def retry_selection(mode, label, stage):
         record = ledger.get(job_id, {})
         if record.get("status") == "completed":
             continue
+        certificate = scientific_exclusion_certificate(job_id, job, record)
+        if certificate:
+            terminal.append({"job_id": job_id, "status": "certified_scientific_infeasibility", "reason": "depot lower bound exceeds every agent distance budget", "certificate": certificate})
+            continue
         artifact = Path(record.get("artifact_dir", ""))
         result_path = artifact / "result.json"
         result = json.loads(result_path.read_text()) if result_path.is_file() else {}
@@ -833,6 +838,49 @@ def retry_selection(mode, label, stage):
             continue
         retry.append(job)
     return manifest, retry, terminal, ledger
+
+
+def scientific_exclusion_certificate(job_id, job, record):
+    if record.get("status") != "failed":
+        return None
+    certificates = ROOT / "results/validation/chao-campaign-real-certificates"
+    for path in certificates.glob("*/certificate.json"):
+        try:
+            certificate = json.loads(path.read_text())
+            if certificate.get("classification") != "certified_scientific_infeasibility" or certificate.get("job_id") != job_id:
+                continue
+            instance = Path(job["instance"])
+            if not instance.is_absolute():
+                instance = ROOT / instance
+            if certificate.get("instance_sha256") != sha256(instance):
+                continue
+            data = json.loads(instance.read_text())
+            direct_distance = math.dist(data["start"], data["end"])
+            budgets = [float(agent["distance_budget"]) for agent in data["agents"]]
+            if not all(direct_distance > budget for budget in budgets):
+                continue
+            attempts = record.get("attempts", [])
+            certified_attempts = {row.get("attempt"): row for row in certificate.get("attempts", [])}
+            if len(attempts) != len(certified_attempts):
+                continue
+            valid = True
+            for attempt in attempts:
+                certified = certified_attempts.get(attempt.get("attempt"))
+                if not certified or attempt.get("status") != "failed" or certified.get("result_status") != "no_known_feasible_seed":
+                    valid = False
+                    break
+                result = Path(attempt.get("artifact_dir", "")) / "result.json"
+                if not result.is_file() or sha256(result) != certified.get("result_sha256"):
+                    valid = False
+                    break
+                if json.loads(result.read_text()).get("status") != "no_known_feasible_seed":
+                    valid = False
+                    break
+            if valid:
+                return str(path.relative_to(ROOT))
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            continue
+    return None
 
 
 def available_workers(requested=None, mode="real", label=""):

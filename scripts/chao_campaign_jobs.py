@@ -177,6 +177,12 @@ def validate_complete(job, output):
     expected = {key: value for key, value in expected.items() if value is not None}
     if not check_subset(result.get("config"), expected):
         return False, "result configuration does not match manifest"
+    checkpoint_targets = job.get("expected_checkpoints", [])
+    if checkpoint_targets:
+        recorded = {row.get("target_elapsed_seconds") for row in result.get("statistics", {}).get("time_checkpoints", [])}
+        missing_checkpoints = [target for target in checkpoint_targets if target not in recorded]
+        if missing_checkpoints:
+            return False, f"missing metric checkpoints: {missing_checkpoints}"
     for name in info.get("plot_files", []):
         path = output / name
         if not path.is_file() or path.stat().st_size == 0:

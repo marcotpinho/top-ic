@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "budget_unit": "seconds",
+  "coordinate_unit": "meters",
+  "name": "bridge3_industrial_inspection",
+  "start": [0.0, -11.0],
+  "end": [0.0, -11.0],
+  "tasks": [
+    {
+      "id": "west-abutment",
+      "position": [-10.8, -0.2],
+      "reward": 16.0,
+      "attributes": {"corridor": "west", "asset": "abutment"}
+    },
+    {
+      "id": "west-bearing-south",
+      "position": [-15.7, 4.8],
+      "reward": 20.0,
+      "attributes": {"corridor": "west", "asset": "bearing"}
+    },
+    {
+      "id": "west-deck-sensor",
+      "position": [-12.6, 8.3],
+      "reward": 13.0,
+      "attributes": {"corridor": "west", "asset": "sensor"}
+    },
+    {
+      "id": "west-pier-1",
+      "position": [-17.4, 14.9],
+      "reward": 29.0,
+      "attributes": {"corridor": "west", "asset": "pier"}
+    },
+    {
+      "id": "west-drainage",
+      "position": [-14.2, 19.6],
+      "reward": 18.0,
+      "attributes": {"corridor": "west", "asset": "drainage"}
+    },
+    {
+      "id": "west-pier-2",
+      "position": [-18.0, 24.2],
+      "reward": 27.0,
+      "attributes": {"corridor": "west", "asset": "pier"}
+    },
+    {
+      "id": "west-expansion-joint",
+      "position": [-15.5, 29.4],
+      "reward": 22.0,
+      "attributes": {"corridor": "west", "asset": "expansion_joint"}
+    },
+    {
+      "id": "center-deck-south",
+      "position": [-0.9, -1.0],
+      "reward": 14.0,
+      "attributes": {"corridor": "center", "asset": "deck"}
+    },
+    {
+      "id": "center-joint-south",
+      "position": [1.3, 5.2],
+      "reward": 24.0,
+      "attributes": {"corridor": "center", "asset": "deck_joint"}
+    },
+    {
+      "id": "center-monitoring-station",
+      "position": [-1.6, 10.4],
+      "reward": 30.0,
+      "attributes": {"corridor": "center", "asset": "monitoring_station"}
+    },
+    {
+      "id": "center-structural-gauge",
+      "position": [1.0, 17.3],
+      "reward": 26.0,
+      "attributes": {"corridor": "center", "asset": "structural_gauge"}
+    },
+    {
+      "id": "center-joint-north",
+      "position": [-0.8, 23.8],
+      "reward": 28.0,
+      "attributes": {"corridor": "center", "asset": "deck_joint"}
+    },
+    {
+      "id": "center-deck-north",
+      "position": [1.1, 29.1],
+      "reward": 23.0,
+      "attributes": {"corridor": "center", "asset": "deck"}
+    },
+    {
+      "id": "east-abutment",
+      "position": [11.4, 0.7],
+      "reward": 15.0,
+      "attributes": {"corridor": "east", "asset": "abutment"}
+    },
+    {
+      "id": "east-bearing-south",
+      "position": [15.8, 6.5],
+      "reward": 21.0,
+      "attributes": {"corridor": "east", "asset": "bearing"}
+    },
+    {
+      "id": "east-deck-sensor",
+      "position": [13.2, 10.1],
+      "reward": 14.0,
+      "attributes": {"corridor": "east", "asset": "sensor"}
+    },
+    {
+      "id": "east-pier-1",
+      "position": [17.2, 15.7],
+      "reward": 31.0,
+      "attributes": {"corridor": "east", "asset": "pier"}
+    },
+    {
+      "id": "east-drainage",
+      "position": [14.1, 20.9],
+      "reward": 19.0,
+      "attributes": {"corridor": "east", "asset": "drainage"}
+    },
+    {
+      "id": "east-pier-2",
+      "position": [17.0, 25.6],
+      "reward": 26.0,
+      "attributes": {"corridor": "east", "asset": "pier"}
+    },
+    {
+      "id": "east-expansion-joint",
+      "position": [14.6, 30.0],
+      "reward": 24.0,
+      "attributes": {"corridor": "east", "asset": "expansion_joint"}
+    }
+  ],
+  "agents": [
+    {
+      "time_budget": 34.0,
+      "velocity_axis_limit": [4.0, 4.0],
+      "acceleration_axis_limit": [2.0, 2.0],
+      "initial_velocity": [0.0, 0.4]
+    },
+    {
+      "time_budget": 34.0,
+      "velocity_axis_limit": [4.0, 4.0],
+      "acceleration_axis_limit": [2.0, 2.0],
+      "initial_velocity": [0.0, 0.4]
+    },
+    {
+      "time_budget": 34.0,
+      "velocity_axis_limit": [4.0, 4.0],
+      "acceleration_axis_limit": [2.0, 2.0],
+      "initial_velocity": [0.0, 0.4]
+    }
+  ]
+}

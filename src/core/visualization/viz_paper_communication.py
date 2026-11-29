@@ -16,6 +16,9 @@ from .viz_paths import (
     ARTICLE_COLORS,
     COMMUNICATION_COLORS,
     agent_colors_at_times,
+    communication_rssi_history,
+    draw_speed_paths,
+    draw_task_markers,
     maximum_trajectory_speed,
 )
 
@@ -211,45 +214,66 @@ def _draw_contact_on_routes(ax, solution, pair=(0, 1)):
 def plot_tc_sweep(result_paths, destination):
     data = [_load(path) for path in result_paths]
     solutions = [_representative(result) for result in data]
-    figure, axes = plt.subplots(1, 3, figsize=(7.16, 2.42), sharex=True, sharey=True)
+    if any(result["problem"] != data[0]["problem"] for result in data[1:]):
+        raise ValueError("The Tc panels must use the same physical instance")
+    figure = plt.figure(figsize=(11, 7.8), facecolor="white")
+    grid = figure.add_gridspec(2, 3, height_ratios=(3.2, 1.3), left=0.065, right=0.91, bottom=0.18, top=0.91, hspace=0.36, wspace=0.25)
+    axes = [figure.add_subplot(grid[0, index]) for index in range(3)]
+    radio_axes = [figure.add_subplot(grid[1, index]) for index in range(3)]
+    points = np.vstack([np.asarray([task["position"] for task in data[0]["problem"]["tasks"]] + [data[0]["problem"]["start"], data[0]["problem"]["end"]]), *[_sample(trajectory)[1] for solution in solutions for trajectory in solution["trajectories"]]])
+    minima, maxima = points.min(axis=0), points.max(axis=0)
+    margins = np.maximum(0.5, (maxima - minima) * 0.06)
     labels = ("(a)", "(b)", "(c)")
-    for label, ax, result, solution in zip(labels, axes, data, solutions):
-        _draw_routes(ax, result, solution)
-        _draw_contact_on_routes(ax, solution)
+    task_colors = None
+    for label, ax, radio, result, solution in zip(labels, axes, radio_axes, data, solutions):
+        problem = result["problem"]
+        reached = set().union(*(set(tasks) for tasks in solution["reached_tasks"]))
+        task_colors = draw_task_markers(ax, problem["tasks"], reached, color_by_reward=True)
+        draw_speed_paths(ax, solution["trajectories"], communication=solution.get("communication"))
+        ax.scatter(*problem["start"], marker="s", color="#ff6361", edgecolors="black", s=110, zorder=5)
+        ax.scatter(*problem["end"], marker="X", color="#58508d", edgecolors="black", s=110, zorder=5)
         tc = result["config"]["recurrence_bound"]
         tc = float("inf") if tc in ("inf", "infinity") else float(tc)
         delta = solution["peak_staleness"]
-        ax.set_title(
-            rf"{label} $T_c={tc:g}$ s; $Q={solution['reward']:g}$; $\Delta={delta:.2f}$ s"
-        )
-        ax.set_xlabel("$x$ (m)")
-    axes[0].set_ylabel("$y$ (m)")
+        ax.set_title(rf"{label} $T_c={tc:g}$ s; $Q={solution['reward']:g}$" + "\n" + rf"$\bar c={np.mean(solution['completion_times']):.2f}$ s; $\Delta={delta:.2f}$ s", fontsize=12)
+        ax.set(xlabel="$x$ (m)", xlim=(minima[0] - margins[0], maxima[0] + margins[0]), ylim=(minima[1] - margins[1], maxima[1] + margins[1]))
+        ax.set_aspect("equal", adjustable="box")
+        ax.set_facecolor("white")
+        ax.grid(alpha=0.25)
+        ax.tick_params(labelsize=11)
+        ax.xaxis.label.set_size(12)
+        horizon = max(solution["completion_times"])
+        times = np.linspace(0, horizon, 600)
+        _, pair_rssi = communication_rssi_history(solution["trajectories"], times)
+        gamma = result.get("communication_rssi_threshold", -30 - 20 * np.log10(result["config"]["comm_range"]))
+        radio.plot(times, pair_rssi, color="#1f77b4", linewidth=5)
+        radio.axhline(gamma, color="#d55e00", linestyle="--", linewidth=1.8)
+        radio.set(xlabel="Mission time (s)", xlim=(0, horizon))
+        radio.set_ylim(min(float(pair_rssi.min()), gamma) - 1.5, -7)
+        radio.grid(alpha=0.2)
+        radio.tick_params(labelsize=11)
+        radio.xaxis.label.set_size(12)
+    radio_lower = min(axis.get_ylim()[0] for axis in radio_axes)
+    radio_horizon = max(max(solution["completion_times"]) for solution in solutions)
+    for radio in radio_axes:
+        radio.set(ylim=(radio_lower, -7), xlim=(0, radio_horizon))
+    axes[0].set_ylabel("$y$ (m)", fontsize=12)
+    radio_axes[0].set_ylabel("RSSI (dBm)", fontsize=12)
+    if task_colors is not None:
+        bar = figure.colorbar(task_colors, cax=figure.add_axes((0.94, 0.435, 0.015, 0.43)))
+        bar.set_label("Task reward", fontsize=12)
+        bar.ax.tick_params(labelsize=11)
     handles = [
-        Line2D([], [], color=AGENT_COLORS[0], label="Agent 1"),
-        Line2D([], [], color=AGENT_COLORS[1], label="Agent 2"),
-        Line2D(
-            [],
-            [],
-            marker="o",
-            linestyle="none",
-            markersize=4,
-            markerfacecolor=CONTACT_COLOR,
-            markeredgecolor="white",
-            label="In-range path portion",
-        ),
-        Line2D(
-            [],
-            [],
-            marker="D",
-            linestyle="none",
-            markersize=4,
-            markerfacecolor="#E69F00",
-            markeredgecolor="black",
-            label="Collected task",
-        ),
+        Line2D([], [], color=AGENT_COLORS[0], linewidth=5, label="Agent 1"),
+        Line2D([], [], color=AGENT_COLORS[1], linewidth=5, label="Agent 2"),
+        Line2D([], [], color=CONTACT_COLOR, linewidth=5, label="In-contact path"),
+        Line2D([], [], color="#d55e00", linestyle="--", linewidth=1.8, label="RSSI threshold"),
+        Line2D([], [], marker="D", linestyle="none", color="0.5", markeredgecolor="black", label="Unvisited task"),
+        Line2D([], [], marker="o", linestyle="none", color="0.5", markeredgecolor="black", label="Visited task"),
+        Line2D([], [], marker="s", linestyle="none", color="#ff6361", markeredgecolor="black", label="Start"),
+        Line2D([], [], marker="X", linestyle="none", color="#58508d", markeredgecolor="black", label="Goal"),
     ]
-    figure.legend(handles=handles, loc="lower center", ncol=4, frameon=False)
-    figure.subplots_adjust(left=0.065, right=0.995, top=0.88, bottom=0.23, wspace=0.12)
+    figure.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.015), ncol=4, frameon=False, fontsize=11)
     _save(figure, destination)
 
 
