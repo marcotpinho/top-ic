@@ -14,7 +14,7 @@ Mode: `reduced`; validation label: `chao-campaign-reduced-p4`. Source manifests 
 
 ## Reproduce
 
-- **Repository revision:** commit `e06bac8ba9cfde4de7cb6e5add62e27426f59571`; local changes or patches: `none; raw results are immutable`.
+- **Repository revision:** commit `8e3569780f038ed550fb76c6f9873bb22f32ab78`; local changes or patches: `none; raw results are immutable`.
 - **Environment:** Python `3.12.15`; dependencies `repository environment`; operating system `macOS-26.6-arm64-arm-64bit`.
 - **Reproduction script:** [`scripts/chao_campaign_analysis.py`](../../../../scripts/chao_campaign_analysis.py). Run from the repository root:
 
