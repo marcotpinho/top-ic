@@ -627,14 +627,14 @@ def build_real_stage(stage):
                         variant = "TOPICC-full" if not flags else f"TOPICC-E6A-fixed-{int(fixed)}-free-{int(free)}"
                         for regime in names_a:
                             expected = {"free_moves_enabled": free, "optimize_velocities": not fixed}
-                            jobs.append(topicc_job(row, regime, frozen["alpha"], seed, 600, variant=variant, extra_flags=flags, expected_checkpoints=CHECKPOINTS_600, expected_overrides=expected))
+                            jobs.append(topicc_job(row, regime, frozen["alpha"], seed, 600, variant=variant, extra_flags=flags, expected_checkpoints=CHECKPOINTS_600, expected_overrides=expected if flags else None))
                 for repair in (True, False):
                     for pool in (True, False):
                         flags = [flag for on, flag in ((not repair, "--disable-communication-repair"), (not pool, "--disable-pool")) if on]
                         variant = "TOPICC-full" if repair and pool else f"TOPICC-E6B-repair-{int(repair)}-pool-{int(pool)}"
                         for regime in names_b:
                             expected = {"communication_repair_enabled": repair, "pool_enabled": pool, "pool_selection_enabled": pool}
-                            jobs.append(topicc_job(row, regime, frozen["alpha"], seed, 600, variant=variant, extra_flags=flags, expected_checkpoints=CHECKPOINTS_600, expected_overrides=expected))
+                            jobs.append(topicc_job(row, regime, frozen["alpha"], seed, 600, variant=variant, extra_flags=flags, expected_checkpoints=CHECKPOINTS_600, expected_overrides=expected if flags else None))
         return {"schema_version": 1, "mode": "real", "stage": "e6", "selection": selection, "jobs": dedupe(jobs)}
     if stage == "temporal":
         sample = json.loads(TEMPORAL_SELECTION.read_text())
@@ -749,14 +749,14 @@ def build_reduced_stage(stage, label):
                     variant = f"TOPICC-E6A-fixed-{int(fixed)}-free-{int(free)}"
                     for regime in ("C0", "C2", "Off"):
                         expected = {"free_moves_enabled": free, "optimize_velocities": not fixed}
-                        jobs.append(topicc_job(row, regime, alpha, 42, 2, variant="TOPICC-full" if not flags else variant, extra_flags=flags, expected_checkpoints=(1,), expected_overrides=expected))
+                        jobs.append(topicc_job(row, regime, alpha, 42, 2, variant="TOPICC-full" if not flags else variant, extra_flags=flags, expected_checkpoints=(1,), expected_overrides=expected if flags else None))
             for repair in (True, False):
                 for pool in (True, False):
                     flags = tuple(flag for enabled, flag in ((not repair, "--disable-communication-repair"), (not pool, "--disable-pool")) if enabled)
                     variant = f"TOPICC-E6B-repair-{int(repair)}-pool-{int(pool)}"
                     for regime in ("C0", "C2"):
                         expected = {"communication_repair_enabled": repair, "pool_enabled": pool, "pool_selection_enabled": pool}
-                        jobs.append(topicc_job(row, regime, alpha, 42, 2, variant="TOPICC-full" if not flags else variant, extra_flags=flags, expected_checkpoints=(1,), expected_overrides=expected))
+                        jobs.append(topicc_job(row, regime, alpha, 42, 2, variant="TOPICC-full" if not flags else variant, extra_flags=flags, expected_checkpoints=(1,), expected_overrides=expected if flags else None))
         return {"schema_version": 1, "mode": "reduced", "validation_label": label, "stage": stage, "jobs": dedupe(jobs)}
     if stage == "temporal":
         sample = json.loads(TEMPORAL_SELECTION.read_text())
@@ -1055,23 +1055,43 @@ def run_all(mode, label, workers):
 
 def estimate():
     rows = read_inventory()
-    wide_jobs = len(rows) * 8
+    topicc_wide_jobs = len(rows) * len(TC_RATIOS)
+    baseline_jobs = len(rows) * 3
+    wide_jobs = topicc_wide_jobs + baseline_jobs
     pilot_jobs = 18 * len(ALPHAS) * len(TC_RATIOS) + len(TC_RATIOS)
     pilot_seconds = 18 * len(ALPHAS) * len(TC_RATIOS) * 60 + len(TC_RATIOS) * 600
     wide_seconds = wide_jobs * 600
     confirmatory_jobs = 5 * 4 * (5 + 1 + 2)
     extended_jobs = 5 * 4
     e4_jobs = 5 * 5 * 3
-    e6_jobs = 5 * 5 * (4 * 3 + 4 * 2)
+    e6_jobs = 5 * 5 * (4 * 3 + 4 * 2) - 5 * 5 * 2
+    controlled_jobs = 5 * 5 * 4
     temporal_jobs = 5 * 5
-    extras_seconds = (confirmatory_jobs + e4_jobs + e6_jobs + temporal_jobs) * 600 + extended_jobs * 3600
-    total = pilot_seconds + wide_seconds + extras_seconds
+    stage_jobs = {"pilot": pilot_jobs, "topicc_wide": topicc_wide_jobs, "baselines": baseline_jobs, "confirmatory": confirmatory_jobs, "extended": extended_jobs, "controlled": controlled_jobs, "e4": e4_jobs, "e6": e6_jobs, "temporal": temporal_jobs}
+    stage_seconds = {"pilot": pilot_seconds, "topicc_wide": topicc_wide_jobs * 600, "baselines": baseline_jobs * 600, "confirmatory": confirmatory_jobs * 600, "extended": extended_jobs * 3600, "controlled": controlled_jobs * 600, "e4": e4_jobs * 600, "e6": e6_jobs * 600, "temporal": temporal_jobs * 600}
+    gross_jobs = sum(stage_jobs.values())
+    gross_seconds = sum(stage_seconds.values())
+    known_reused_jobs = 5 * 5 + 5 * 5 * 3
+    known_reused_seconds = 5 * 5 * 600 + 5 * 5 * 3 * 600
+    possible_pilot_reuse_jobs = len(TC_RATIOS)
+    possible_pilot_reuse_seconds = possible_pilot_reuse_jobs * 600
+    unique_job_range = [gross_jobs - known_reused_jobs - possible_pilot_reuse_jobs, gross_jobs - known_reused_jobs]
+    unique_seconds_range = [gross_seconds - known_reused_seconds - possible_pilot_reuse_seconds, gross_seconds - known_reused_seconds]
+    profile_path = ROOT / "results/validation" / REDUCED_GATE_LABEL / "resource-profile.json"
+    recommended_workers = int(json.loads(profile_path.read_text())["recommended_workers"]) if profile_path.is_file() else 10
     return {
-        "dataset_instances": len(rows), "pilot": {"jobs": pilot_jobs, "solver_seconds": pilot_seconds, "cpu_hours": pilot_seconds / 3600},
-        "wide": {"jobs": wide_jobs, "solver_seconds": wide_seconds, "cpu_hours": wide_seconds / 3600},
-        "projected_complements": {"confirmatory_unique_before_reuse": confirmatory_jobs, "extended": extended_jobs, "e4": e4_jobs, "e6": e6_jobs, "temporal": temporal_jobs, "solver_seconds": extras_seconds, "cpu_hours": extras_seconds / 3600},
-        "total_projected_unique_upper_bound": {"solver_seconds": total, "cpu_hours": total / 3600, "ideal_wall_hours_at_4_workers": total / 3600 / 4, "wall_hours_with_20_percent_margin_at_4_workers": total / 3600 / 4 * 1.2},
-        "caveat": "Upper bound before identical-job reuse, preparation, independent validation, exports, failures, and measured throughput. Four workers is a planning assumption, not a measured sustainable setting.",
+        "dataset_instances": len(rows), "jobs_by_stage_before_cross_stage_reuse": stage_jobs, "wide_plus_baselines_jobs": wide_jobs,
+        "jobs_before_cross_stage_reuse": gross_jobs, "known_cross_stage_reuse_jobs": known_reused_jobs,
+        "possible_additional_pilot_sample_reuse_jobs": possible_pilot_reuse_jobs,
+        "unique_job_range_after_known_reuse": unique_job_range,
+        "solver_seconds_by_stage_before_cross_stage_reuse": stage_seconds,
+        "cpu_hours_before_cross_stage_reuse": gross_seconds / 3600,
+        "known_reuse_solver_seconds": known_reused_seconds,
+        "possible_additional_pilot_reuse_solver_seconds": possible_pilot_reuse_seconds,
+        "unique_solver_cpu_hours_range": [value / 3600 for value in unique_seconds_range],
+        "recommended_workers_from_reduced_profile": recommended_workers,
+        "ideal_wall_hours_with_20_percent_margin_range": [value / 3600 / recommended_workers * 1.2 for value in unique_seconds_range],
+        "caveat": "Job limits form a conservative CPU-time bound. Cross-stage reuse is deducted only where stable job identity is guaranteed; the five 600-second pilot-validation jobs may be reused only if frozen alpha is 0.25. Reduced profile throughput measures 2-second bundles and is not extrapolated to full-limit export wall time.",
     }
 
 
