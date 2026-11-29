@@ -18,7 +18,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFESTS = ROOT / "results/manifests"
-STAGES = ("pilot", "wide", "baselines", "confirmatory", "controlled", "e4", "e6", "temporal")
+STAGES = ("pilot", "wide", "baselines", "confirmatory", "extended", "controlled", "e4", "e6", "temporal")
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def sha256(path):
@@ -46,6 +48,10 @@ def write_csv(path, rows, columns=None):
 
 def tabular(rows):
     return [{key: value for key, value in row.items() if key not in {"routes", "source_solution"}} for row in rows]
+
+
+def has_stage(row, stage):
+    return row.get("stage") == stage or stage in row.get("manifest_stages", [])
 
 
 def stage_manifest_path(mode, label, stage):
@@ -266,12 +272,22 @@ def pair_key(row):
     return (row.get("instance_id"), row.get("seed"))
 
 
-def write_e1(rows, out):
+def write_e1(rows, out, runs):
     valid = [row for row in rows if row.get("has_feasible")]
     write_csv(out / "instance_results.csv", tabular(rows))
-    primary = [row for row in valid if row.get("stage") == "wide"]
+    extended = []
+    run_by_id = {run["job_id"]: run for run in runs}
+    for row in rows:
+        if not has_stage(row, "extended"):
+            continue
+        run = run_by_id.get(row["job_id"])
+        if run:
+            for elapsed, reward in event_rows(run, None):
+                extended.append({"job_id": row["job_id"], "instance_id": row.get("instance_id"), "regime": row.get("regime"), "alpha": row.get("alpha"), "seed": row.get("seed"), "elapsed_seconds": elapsed, "best_reward": reward, "best_q": reward / row["total_reward"] if row.get("total_reward") else None})
+    write_csv(out / "extended_checkpoints.csv", extended)
+    primary = [row for row in valid if has_stage(row, "wide")]
     if not primary:
-        primary = [row for row in valid if row.get("stage") == "pilot"]
+        primary = [row for row in valid if has_stage(row, "pilot")]
     points = [row for row in primary if row.get("q") is not None]
     fig, ax = plt.subplots(figsize=(7.0, 4.5))
     regimes = ["C0", "C1", "C2", "C3", "Off"]
@@ -298,7 +314,10 @@ def write_e1(rows, out):
     fig.savefig(out / "normalized_reward_vs_tc.pdf")
     plt.close(fig)
     groups = defaultdict(dict)
-    for row in rows:
+    recovery_basis = [row for row in rows if has_stage(row, "wide")]
+    if not recovery_basis:
+        recovery_basis = [row for row in rows if has_stage(row, "pilot")]
+    for row in recovery_basis:
         if row.get("regime") in regimes and row.get("variant") == "TOPICC-full":
             groups[(row.get("instance_id"), row.get("seed"))][row["regime"]] = row
     recovery, missing = [], 0
@@ -341,7 +360,7 @@ def write_e1(rows, out):
     plt.close(fig)
     inventory_groups = defaultdict(lambda: defaultdict(list))
     for row in valid:
-        if row.get("stage") in {"wide", "pilot"} and row.get("regime") in {"C0", "Off"} and row.get("q") is not None:
+        if (has_stage(row, "wide") or has_stage(row, "pilot")) and row.get("regime") in {"C0", "Off"} and row.get("q") is not None:
             inventory_groups[(row.get("family"), row.get("agents"))][row["regime"]].append(row["q"])
     stratified = []
     for (family, agents), values in sorted(inventory_groups.items(), key=lambda item: str(item[0])):
@@ -404,9 +423,9 @@ def write_e2(rows, runs, out):
     for row in rows:
         if row.get("seed") != 42:
             continue
-        if row.get("stage") == "pilot" and any(candidate.get("instance_id") == row.get("instance_id") and candidate.get("seed") == 42 and candidate.get("stage") in primary_stages and candidate.get("variant", "").startswith("SISR") for candidate in rows):
+        if has_stage(row, "pilot") and any(candidate.get("instance_id") == row.get("instance_id") and candidate.get("seed") == 42 and any(has_stage(candidate, stage) for stage in primary_stages) and candidate.get("variant", "").startswith("SISR") for candidate in rows):
             continue
-        if row.get("stage") == "pilot" and any(candidate.get("instance_id") == row.get("instance_id") and candidate.get("seed") == 42 and candidate.get("stage") in primary_stages and candidate.get("regime") == "Off" and candidate.get("variant") == "TOPICC-full" for candidate in rows):
+        if has_stage(row, "pilot") and any(candidate.get("instance_id") == row.get("instance_id") and candidate.get("seed") == 42 and any(has_stage(candidate, stage) for stage in primary_stages) and candidate.get("regime") == "Off" and candidate.get("variant") == "TOPICC-full" for candidate in rows):
             continue
         if str(row.get("variant", "")).startswith("SISR"):
             sisr[row.get("instance_id")].append(row)
@@ -502,7 +521,7 @@ def write_e3(rows, runs, out):
     controlled = []
     controlled_runs = defaultdict(dict)
     for row in rows:
-        if "controlled" not in row.get("manifest_stages", []) and row.get("stage") != "controlled":
+        if not has_stage(row, "controlled"):
             continue
         if "reward" in str(row.get("variant", "")).lower() or row.get("variant") == "TOPCC-matched-reward-only":
             controlled_runs[pair_key(row)][row.get("variant")] = row
@@ -525,7 +544,7 @@ def write_e3(rows, runs, out):
             continue
         if variant == "TOPICC-full" and job.get("regime") != "C0":
             continue
-        if variant.startswith("TOPCC") and job.get("stage") not in {"baselines", "confirmatory", "controlled"} and "baselines" not in run.get("manifest_stages", []):
+        if variant.startswith("TOPCC") and not any(has_stage(run, stage) for stage in {"baselines", "confirmatory", "controlled"}):
             continue
         points = e3_hv_points(run)
         hv = hypervolume_min([(1.0 - point["q"], point["ell"]) for point in points], (1.0, 1.0))
@@ -638,12 +657,12 @@ def write_e4(runs, rows, out):
     offline, optimized = [], []
     for run in runs:
         job = run["job"]
-        if job.get("stage") == "e4" or job.get("experiment") == "E4" or run["stage"] == "e4":
+        if job.get("stage") == "e4" or job.get("experiment") == "E4" or has_stage(run, "e4"):
             row = next((item for item in rows if item["job_id"] == run["job_id"]), None)
             if row:
                 optimized.append({key: value for key, value in {**row, "policy": job.get("relay_policy") or job.get("config", {}).get("relay_policy")}.items() if key != "routes"})
-    sources = [run for run in runs if run["job"].get("kind", "topicc") == "topicc" and run["job"].get("variant", "").startswith("TOPICC") and run["job"].get("regime") not in ("Off", None)]
-    sample_ids = {row.get("instance_id") for row in sources if int(row.get("inventory", {}).get("agents") or 0) >= 3}
+    sources = [run for run in runs if has_stage(run, "confirmatory") and run["job"].get("kind", "topicc") == "topicc" and run["job"].get("variant") == "TOPICC-full" and run["job"].get("regime") == "C2"]
+    sample_ids = {run["job"].get("instance_id") for run in sources if int(run.get("inventory", {}).get("agents") or 0) >= 3}
     for run in sources:
         if run.get("result") is None or run["job"].get("instance_id") not in sample_ids:
             continue
@@ -661,7 +680,7 @@ def write_e4(runs, rows, out):
                 continue
             evidence = relay_evidence(policies)
             for policy, value in policies.items():
-                offline.append({"instance_id": job.get("instance_id"), "seed": job.get("seed"), "source_regime": job.get("regime"), "source_job_id": run["job_id"], "source_solution_index": solution_index, "source_solution_reward": solution.get("reward"), "policy": policy, "Amax": value.delta, "Tc": tc, "viable": value.delta <= tc + 1e-9, "directed_pairs_dependent_on_full_relay": evidence["dependent_directed_pairs"], "directed_pairs_dependent_on_temporal_relay": evidence["temporal_dependent_directed_pairs"], "indirect_clock_updates_full": evidence["indirect_clock_updates"], "max_contact_graph_hops_full": evidence["maximum_contact_graph_hops"], "mean_age_excess_integral": value.integrated_excess})
+                offline.append({"instance_id": job.get("instance_id"), "seed": job.get("seed"), "source_regime": job.get("regime"), "source_job_id": run["job_id"], "source_solution_index": solution_index, "source_solution_reward": solution.get("reward"), "policy": policy, "Amax": value.peak_staleness, "Tc": tc, "viable": value.peak_staleness <= tc + 1e-9, "directed_pairs_dependent_on_full_relay": evidence["dependent_directed_pairs"], "directed_pairs_dependent_on_temporal_relay": evidence["temporal_dependent_directed_pairs"], "indirect_clock_updates_full": evidence["indirect_clock_updates"], "max_contact_graph_hops_full": evidence["maximum_contact_graph_hops"], "mean_age_excess_integral": value.integrated_excess})
     write_csv(out / "offline_relay_revaluation.csv", offline)
     write_csv(out / "relay_reoptimization.csv", optimized)
     stats = []
@@ -748,7 +767,7 @@ def plot_relay_example(sources, path):
         axes[1].text(0, row + 0.12, f"{first}↔{second}", fontsize=7)
     axes[1].set_title("Contact windows used by the relay replay")
     axes[1].set(xlabel="Elapsed time (s)", ylabel="Agent pair")
-    policies_data = [(name, value.delta) for name, value in policies.items()]
+    policies_data = [(name, value.peak_staleness) for name, value in policies.items()]
     names, ages = zip(*policies_data)
     axes[2].bar(names, ages, color=["#D55E00", "#E69F00", "#009E73"])
     axes[2].axhline(float(selected["result"]["config"].get("recurrence_bound", 0)), color="black", linestyle="--", label="$T_c$")
@@ -876,7 +895,7 @@ def plot_representative_routes(runs, selected, path):
 def write_e6(rows, runs, out):
     grouped = defaultdict(dict)
     for row in rows:
-        if row.get("stage") != "e6":
+        if not has_stage(row, "e6"):
             continue
         grouped[(row.get("instance_id"), row.get("seed"), row.get("regime"))][row.get("variant")] = row
     pairs = []
@@ -889,7 +908,7 @@ def write_e6(rows, runs, out):
     write_csv(out / "paired_reward_differences.csv", pairs)
     instance_times = defaultdict(list)
     for run in runs:
-        if run["stage"] == "e6":
+        if has_stage(run, "e6"):
             instance_id = run["job"].get("instance_id")
             instance_times[instance_id].extend(point["c"] for point in points_for(run) if point.get("c") is not None)
     time_references = {instance_id: max(1.0, max(values) * 1.1) for instance_id, values in instance_times.items() if values}
@@ -897,7 +916,7 @@ def write_e6(rows, runs, out):
     hv_by_job = {}
     hv_by_job_sensitivity = {}
     for run in runs:
-        if run["stage"] != "e6":
+        if not has_stage(run, "e6"):
             continue
         points = [(1.0 - point["q"], point["c"]) for point in points_for(run) if point.get("q") is not None and point.get("c") is not None]
         ref = (1.0, time_references.get(run["job"].get("instance_id"), 1.0))
@@ -914,14 +933,14 @@ def write_e6(rows, runs, out):
     write_csv(out / "factor_contrasts.csv", factor_rows)
     repair_rows = []
     for run in runs:
-        if run["stage"] != "e6":
+        if not has_stage(run, "e6"):
             continue
         statistics = run.get("result", {}).get("statistics", {})
         repair_rows.append({"job_id": run["job_id"], "instance_id": run["job"].get("instance_id"), "seed": run["job"].get("seed"), "regime": run["job"].get("regime"), "variant": run["job"].get("variant"), "status": run["status"], "repair_calls": statistics.get("communication_repair_calls"), "repair_reduced_cv": statistics.get("communication_repair_reduced"), "repair_zeroed_cv": statistics.get("communication_repair_zeroed"), "repair_front_entries": statistics.get("communication_repair_front_entries"), "repair_success_rate": statistics.get("communication_repair_success_rate"), "repair_history_count": len(statistics.get("communication_repair_history", []))})
     write_csv(out / "repair_statistics.csv", repair_rows)
     curve_rows = []
     for run in runs:
-        if run["stage"] != "e6":
+        if not has_stage(run, "e6"):
             continue
         for event in event_rows(run, None):
             curve_rows.append({"job_id": run["job_id"], "instance_id": run["job"].get("instance_id"), "seed": run["job"].get("seed"), "regime": run["job"].get("regime"), "variant": run["job"].get("variant"), "elapsed_seconds": event[0], "best_reward": event[1]})
@@ -949,7 +968,7 @@ def summarize_factorials(pairs):
 def factorial_contrasts(rows):
     groups = defaultdict(dict)
     for row in rows:
-        if row.get("stage") != "e6":
+        if not has_stage(row, "e6"):
             continue
         groups[(row.get("instance_id"), row.get("seed"), row.get("regime"))][row.get("variant")] = row
     output = []
@@ -1027,7 +1046,7 @@ def plot_e6(pairs, curves, out):
 
 
 def write_temporal(rows, out):
-    temporal = [row for row in rows if row.get("stage") == "temporal" or row.get("variant") == "TOPICC-temporal-full"]
+    temporal = [row for row in rows if has_stage(row, "temporal") or row.get("variant") == "TOPICC-temporal-full"]
     write_csv(out / "instance_results.csv", temporal)
     by_instance = defaultdict(list)
     for row in temporal:
@@ -1090,7 +1109,7 @@ def analysis(mode, label, selected_stages=None):
     }
     confirmatory_path = MANIFESTS / "chao-confirmatory-selection.json" if mode == "real" else ROOT / "results/validation" / label / "manifests/chao-confirmatory-selection.json"
     confirmatory = json.loads(confirmatory_path.read_text()) if confirmatory_path.is_file() else {}
-    write_e1([row for row in rows if row["stage"] in {"wide", "confirmatory", "controlled", "pilot"}], outputs["E1"])
+    write_e1([row for row in rows if any(has_stage(row, stage) for stage in {"wide", "confirmatory", "extended", "controlled", "pilot"})], outputs["E1"], runs)
     write_e2(rows, runs, outputs["E2"])
     write_e3(rows, runs, outputs["E3"])
     write_e4(runs, rows, outputs["E4"])
@@ -1102,16 +1121,18 @@ def analysis(mode, label, selected_stages=None):
         write_analysis_readme(folder, experiment, mode, label, files, len(runs))
     coverage = []
     for run, row in zip(runs, rows):
-        coverage.append({"job_id": run["job_id"], "stage": run["stage"], "instance_id": row.get("instance_id"), "variant": row.get("variant"), "regime": row.get("regime"), "seed": row.get("seed"), "status": row.get("status"), "has_feasible": row.get("has_feasible"), "error": row.get("error"), "result_path": str(run["result_path"]), "result_sha256": run.get("artifact_sha256")})
+        coverage.append({"job_id": run["job_id"], "stage": run["stage"], "manifest_stages": run.get("manifest_stages", [run["stage"]]), "instance_id": row.get("instance_id"), "variant": row.get("variant"), "regime": row.get("regime"), "seed": row.get("seed"), "status": row.get("status"), "has_feasible": row.get("has_feasible"), "error": row.get("error"), "result_path": str(run["result_path"]), "result_sha256": run.get("artifact_sha256")})
     analysis_dir = root / "analysis"
     write_csv(analysis_dir / "coverage.csv", coverage)
     source_inputs = [MANIFESTS / "chao-inventory.csv", MANIFESTS / "chao-dataset.json", MANIFESTS / "chao-temporal-sample.json"]
-    source_inputs.extend((MANIFESTS / name for name in ("chao-confirmatory-selection.json", "chao-frozen-parameters.json")))
     if mode == "reduced":
+        source_inputs.append(ROOT / "results/validation" / label / "manifests/chao-confirmatory-selection.json")
         source_inputs.append(ROOT / "results/validation" / label / "frozen-parameters.json")
+    else:
+        source_inputs.extend((MANIFESTS / name for name in ("chao-confirmatory-selection.json", "chao-frozen-parameters.json")))
     source_inputs.append(ROOT / "scripts/e4_relay_fixtures.py")
     input_hashes = [{"path": str(path.relative_to(ROOT)), "sha256": sha256(path)} for path in source_inputs if path.is_file()]
-    provenances = {"schema_version": 1, "mode": mode, "validation_label": label if mode != "real" else None, "created_utc": datetime.now(UTC).isoformat(), "stages_requested": list(stages), "stages_found": sorted({run["stage"] for run in runs}), "job_count": len(runs), "completed_count": sum(run["status"] == "completed" for run in runs), "feasible_count": sum(row["has_feasible"] for row in rows), "failed_or_missing_count": sum(run["status"] != "completed" for run in runs), "source_manifests": sources, "source_inputs": input_hashes, "source_artifacts": [{"job_id": run["job_id"], "path": str(run["result_path"]), "sha256": run.get("artifact_sha256")} for run in runs if run.get("artifact_sha256")], "metric_contract": {"q": "unique reward / total task reward; NA for zero denominator", "a": "observed directed peak age / job tref; NA when age or denominator unavailable", "ell": "max per-agent polygonal route length / corresponding budget", "c": "mean completion time / job tref; NA where not modeled", "failures": "not imputed; reported in coverage.csv"}, "outputs": {key: str(path.relative_to(ROOT)) for key, path in outputs.items()}}
+    provenances = {"schema_version": 1, "mode": mode, "validation_label": label if mode != "real" else None, "created_utc": datetime.now(UTC).isoformat(), "stages_requested": list(stages), "stages_found": sorted({stage for run in runs for stage in run.get("manifest_stages", [run["stage"]])}), "job_count": len(runs), "completed_count": sum(run["status"] == "completed" for run in runs), "feasible_count": sum(row["has_feasible"] for row in rows), "failed_or_missing_count": sum(run["status"] != "completed" for run in runs), "source_manifests": sources, "source_inputs": input_hashes, "source_artifacts": [{"job_id": run["job_id"], "path": str(run["result_path"]), "sha256": run.get("artifact_sha256")} for run in runs if run.get("artifact_sha256")], "metric_contract": {"q": "unique reward / total task reward; NA for zero denominator", "a": "observed directed peak age / job tref; NA when age or denominator unavailable", "ell": "max per-agent polygonal route length / corresponding budget", "c": "mean completion time / job tref; NA where not modeled", "failures": "not imputed; reported in coverage.csv"}, "outputs": {key: str(path.relative_to(ROOT)) for key, path in outputs.items()}}
     atomic_json(analysis_dir / "provenance.json", provenances)
     write_analysis_readme(analysis_dir, "campaign provenance", mode, label, ["coverage.csv", "provenance.json"], len(runs))
     return provenances
