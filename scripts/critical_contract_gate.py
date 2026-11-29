@@ -37,12 +37,12 @@ TEMPORAL_MANIFEST = ROOT / "results/manifests/chao-temporal-sample.json"
 PARITY_INSTANCE = ROOT / "maps/chao/official/p4.2.a.json"
 FORMAL_ROOT = ROOT / "results/validation/formal-contracts/2026-11-29"
 FORMAL_SUITES = {
-    "A": FORMAL_ROOT / "A-contacts-rerun4",
-    "B": FORMAL_ROOT / "B-propagation",
-    "F": FORMAL_ROOT / "F-batch",
-    "G": FORMAL_ROOT / "G-properties-with-determinism-rerun2",
+    "A": FORMAL_ROOT / "A-contacts-final",
+    "B": FORMAL_ROOT / "B-propagation-final",
+    "F": FORMAL_ROOT / "F-batch-final",
+    "G": FORMAL_ROOT / "G-properties-with-determinism-final",
 }
-G6_RUNS = (FORMAL_ROOT / "G6/determinism-1", FORMAL_ROOT / "G6/determinism-2")
+G6_RUNS = (FORMAL_ROOT / "G6/determinism-final1", FORMAL_ROOT / "G6/determinism-final2")
 POLICIES = ("direct", "simultaneous", "full")
 
 
