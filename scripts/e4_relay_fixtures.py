@@ -3,6 +3,7 @@ import json
 import platform
 import re
 import shlex
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -265,6 +266,9 @@ def main() -> int:
     finished = datetime.now(UTC).isoformat()
     run_info = {
         "schema_version": 1,
+        "repository_revision": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[1], text=True
+        ).strip(),
         "started_utc": started,
         "finished_utc": finished,
         "command": command,
