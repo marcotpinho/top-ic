@@ -1,0 +1,10 @@
+{
+  "G_values_preserved_outside_unit_interval": 1,
+  "coverage": 0.6,
+  "defined_G_count": 15,
+  "eligible_instance_seed_pairs": 5,
+  "missing_C0_or_Off_count": 0,
+  "missing_regime_or_feasible_count": 0,
+  "nonpositive_denominator_count": 10,
+  "total_G_slots": 25
+}

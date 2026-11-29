@@ -1,0 +1,1339 @@
+{
+  "completed_count": 245,
+  "created_utc": "2026-11-29T06:36:17.151439+00:00",
+  "failed_or_missing_count": 0,
+  "feasible_count": 245,
+  "job_count": 245,
+  "metric_contract": {
+    "a": "observed directed peak age / job tref; NA when age or denominator unavailable",
+    "c": "mean completion time / job tref; NA where not modeled",
+    "ell": "max per-agent polygonal route length / corresponding budget",
+    "failures": "not imputed; reported in coverage.csv",
+    "q": "unique reward / total task reward; NA for zero denominator"
+  },
+  "mode": "reduced",
+  "outputs": {
+    "E1": "results/validation/chao-campaign-reduced-p4/E1",
+    "E2": "results/validation/chao-campaign-reduced-p4/E2",
+    "E3": "results/validation/chao-campaign-reduced-p4/E3",
+    "E4": "results/validation/chao-campaign-reduced-p4/E4",
+    "E5": "results/validation/chao-campaign-reduced-p4/E5",
+    "E6": "results/validation/chao-campaign-reduced-p4/E6",
+    "temporal": "results/validation/chao-campaign-reduced-p4/temporal"
+  },
+  "schema_version": 1,
+  "source_artifacts": [
+    {
+      "job_id": "77dea69cdfe35302f1e5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/77dea69cdfe35302f1e5/result.json",
+      "sha256": "35ec9df6b0a92b5d65a6fd763b9dcd8a9ac440bbbe18460bef11d253b835eafd"
+    },
+    {
+      "job_id": "47d5dc7a6e2c84830382",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/47d5dc7a6e2c84830382/result.json",
+      "sha256": "02fc47923f8ec6304245669e977c14058b645e3aff26372dade529067d76cac7"
+    },
+    {
+      "job_id": "07af98a27420b2bcecbb",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/07af98a27420b2bcecbb/result.json",
+      "sha256": "331e244b3ba8975f1b8dc7cf0d0574e91dcddf402a5acb2b8e52fab07bfebd1b"
+    },
+    {
+      "job_id": "894fae347247d8b37512",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/894fae347247d8b37512/result.json",
+      "sha256": "4d31e8f5816b72434e1a604d4c80fd1d246327a5d889b8eef1cd0f8c08f45cd2"
+    },
+    {
+      "job_id": "df61d2fca499bd8868d7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/df61d2fca499bd8868d7/result.json",
+      "sha256": "195bf3cbe332a5cbb697e1121f2be8f1a0a1822cc5f6a9762b313d268f4e9350"
+    },
+    {
+      "job_id": "7ee35cbfdb1c67f3eb0a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7ee35cbfdb1c67f3eb0a/result.json",
+      "sha256": "662e599c1658bf86bbb8b7e6b54671dc546a76917c7652713438f889ff4bf9f7"
+    },
+    {
+      "job_id": "ae796f40a77dc952c024",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ae796f40a77dc952c024/result.json",
+      "sha256": "2b936a617869c7a9eed22b3a5e77e0983225554fc085c8c9921f878dfc7ad8f2"
+    },
+    {
+      "job_id": "260d5ac2fcf7e2fe11fa",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/260d5ac2fcf7e2fe11fa/result.json",
+      "sha256": "0ce313448417a5621cabade2dcba5ef959feb6af630520be509c0ef48d0ff35b"
+    },
+    {
+      "job_id": "5f174a9000351202a3d6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5f174a9000351202a3d6/result.json",
+      "sha256": "8bcd2a8ec2eaf9bd388b0b27806098552a8ca89f8ea150fe33d93cf5822932b9"
+    },
+    {
+      "job_id": "e735d8458769ea1d99e5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e735d8458769ea1d99e5/result.json",
+      "sha256": "ba2df30a895a7f888e02e79dc3ad94df9cf62d74c1f52b544806f5f64ba3e0a7"
+    },
+    {
+      "job_id": "ec446d8865abf25f4a65",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ec446d8865abf25f4a65/result.json",
+      "sha256": "1cf2d3c5238da12f03fbb8e95df880e5206d07a421bb0a0a50e32523b11081f8"
+    },
+    {
+      "job_id": "0f1a7f3775ef773440d6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0f1a7f3775ef773440d6/result.json",
+      "sha256": "af153a1d168cb96d8f7fd00c412a23db9170f0d8ed710aaed13be4614a642658"
+    },
+    {
+      "job_id": "65ae2b2411b335f60e00",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/65ae2b2411b335f60e00/result.json",
+      "sha256": "ed5e2125e0d985ca76b745204941ff35e7fe4296c21ac0e97bb002633df73f47"
+    },
+    {
+      "job_id": "5fed2ad25e52ee9985c4",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5fed2ad25e52ee9985c4/result.json",
+      "sha256": "9d8afb078697ae1d89172f26e763cdbc7f62a29bbb594ac703c4c2ee66660e70"
+    },
+    {
+      "job_id": "40627e428d79cc517204",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/40627e428d79cc517204/result.json",
+      "sha256": "88cc2cb63e4999e7f5251128e21a35811679dc159fc0d893083ae9984829c16c"
+    },
+    {
+      "job_id": "191d1c142747374b5089",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/191d1c142747374b5089/result.json",
+      "sha256": "534c80514f33dc76105f32225dce93c2f004ebc1cdc82f304f53f977a4fa489c"
+    },
+    {
+      "job_id": "367afe318198abd9226b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/367afe318198abd9226b/result.json",
+      "sha256": "6867ff4289526cf3ab0675266f613218e338145fd3abbc2a88e5d2a7c3356afe"
+    },
+    {
+      "job_id": "da093169cbfbaba25244",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/da093169cbfbaba25244/result.json",
+      "sha256": "3d84f7a17d3409d1704982a38a59220f823f59a19ac0443c3346ca9d95bd7c1f"
+    },
+    {
+      "job_id": "084fe583d706a0cbe2f4",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/084fe583d706a0cbe2f4/result.json",
+      "sha256": "59c42834a0a01580f1dd2deb204612a63b95c18988e22ae76627279d02cbb9a5"
+    },
+    {
+      "job_id": "5e586db1a6c0e494ceb0",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5e586db1a6c0e494ceb0/result.json",
+      "sha256": "bb907d7680c7f2fae38e26a1acaa0cd60d30167f89bb9a91943884e81ef45ae6"
+    },
+    {
+      "job_id": "615539c7994888c5b4ef",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/615539c7994888c5b4ef/result.json",
+      "sha256": "5495e2bd16f00e7c47127ec0824e32489f1c469ce138a8b5f8876b6294ab6cd0"
+    },
+    {
+      "job_id": "acae4751664d5a2817ee",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/acae4751664d5a2817ee/result.json",
+      "sha256": "641c7048c0b07a58a89c8eee744c106a5a3082f1d8c3a961eb04818ce9f6f05b"
+    },
+    {
+      "job_id": "f160a03c9454fa97fc62",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f160a03c9454fa97fc62/result.json",
+      "sha256": "280139f150b2ebf843f9e3ea015af3cd870407f7806d41e2fab97db15403c6aa"
+    },
+    {
+      "job_id": "f6189950bdc53b7e03a2",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f6189950bdc53b7e03a2/result.json",
+      "sha256": "9406fb050725a5d1d2001b795a2b4d08434feb7ceb5e099abf891356cf9d0470"
+    },
+    {
+      "job_id": "40f36ff0dfd21a8132d6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/40f36ff0dfd21a8132d6/result.json",
+      "sha256": "d29bcd2998d3e6a4585d25ae5024e2343a436228f8bcef0717a89b0ac48b4852"
+    },
+    {
+      "job_id": "3750f27d429e09bc7d3e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/3750f27d429e09bc7d3e/result.json",
+      "sha256": "25002f3708c50b6ce0c490e16567f36db77c4a7ab1a3dd0cfda030622699c650"
+    },
+    {
+      "job_id": "4fec35bfe1af92d68725",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4fec35bfe1af92d68725/result.json",
+      "sha256": "7ab4442350da213c19cdeb8fa2f335c075859a3de246896a8971e14836f285ff"
+    },
+    {
+      "job_id": "df77671af1463c706120",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/df77671af1463c706120/result.json",
+      "sha256": "e4c0c585952fc14f166bc0fb15949e1cdd5b505760e63ff4fd933e1da0be6a97"
+    },
+    {
+      "job_id": "b12d0b6b21aac4b690e4",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b12d0b6b21aac4b690e4/result.json",
+      "sha256": "cfb00f1103dd7c681ce9005e90a75b9d417a8747b1fd7e88ac1eb5d93c99d035"
+    },
+    {
+      "job_id": "f136d3e4a33b3dedafe5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f136d3e4a33b3dedafe5/result.json",
+      "sha256": "5950a2ad772013746849279f3687c506fdfa16c31c8e4644344d872b64b00164"
+    },
+    {
+      "job_id": "5f53329661fd0abd1339",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5f53329661fd0abd1339/result.json",
+      "sha256": "7b2088518574a3cf89dc5641ec4e7019301301e5f987039065462dc995b34a79"
+    },
+    {
+      "job_id": "7d9a275148218b27efc2",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7d9a275148218b27efc2/result.json",
+      "sha256": "cb73e45c78e63002411068d0d6e51d5a375d51ecec5a4664baf1f3cc58f7eb9e"
+    },
+    {
+      "job_id": "5a473727d00ab3273f1b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5a473727d00ab3273f1b/result.json",
+      "sha256": "ec92da29e2f72311edb107e3c4ef7b6578ea9765c5aa8bc3b5eaf648581f8613"
+    },
+    {
+      "job_id": "5c7aa5d3ed9e0427894e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5c7aa5d3ed9e0427894e/result.json",
+      "sha256": "633c2055583d0e1accfe9292cc20784f724ee7ed00d1eeab3a0c5fe93e760db8"
+    },
+    {
+      "job_id": "e29fce6482d6777591a3",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e29fce6482d6777591a3/result.json",
+      "sha256": "2ccfebcfc871b43dc38a5463fab4ea38945eb12c21957e9064ae5f2c30d123ff"
+    },
+    {
+      "job_id": "ca51122cd6bef7b9ea14",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ca51122cd6bef7b9ea14/result.json",
+      "sha256": "a96fd83cb50535e06f4f7dcb0e0481bfdfda08386980d3b9a15cfaee921a67b6"
+    },
+    {
+      "job_id": "101b90fe9e4f0640f2bc",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/101b90fe9e4f0640f2bc/attempt-002/result.json",
+      "sha256": "55366b6d43caaf90e2df4b273f8db01aee88f50529945039d4889e057b90a0d8"
+    },
+    {
+      "job_id": "49f5df2553018ca41f4e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/49f5df2553018ca41f4e/result.json",
+      "sha256": "6ecc77b366c1d563c43ec52f8c504219f35e23ee0d4737ddbfd3a03272a34e5f"
+    },
+    {
+      "job_id": "3df26a50103a653111ed",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/3df26a50103a653111ed/result.json",
+      "sha256": "f0a964aaeb43849e8dcabe24c61f098b56cb3206ba1ceeeaee5be9e46f062dc0"
+    },
+    {
+      "job_id": "fb642f4d89d798926783",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/fb642f4d89d798926783/result.json",
+      "sha256": "39bfcf4171c4658191a2c084f24ccf20dfef7276d336c4b7de6212ba31032878"
+    },
+    {
+      "job_id": "7dedb86c7e4fed353bc1",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7dedb86c7e4fed353bc1/result.json",
+      "sha256": "61b82d038190db57a353b2008833526c2bc40772d7fae795546e59b603f7fb2c"
+    },
+    {
+      "job_id": "4b4ccb35028fd4178237",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4b4ccb35028fd4178237/result.json",
+      "sha256": "d9af152f4139e61323664332e5c3be2c1a7a1dfba3005e3f47331c7dd376527f"
+    },
+    {
+      "job_id": "fc142a44c046c3ce9913",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/fc142a44c046c3ce9913/result.json",
+      "sha256": "e35a2edf8b1b24598daa73302032406f14da3fffc00ad28f86263a3ddfe697d9"
+    },
+    {
+      "job_id": "f554071499bbfaa3f5e7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f554071499bbfaa3f5e7/result.json",
+      "sha256": "006b0ffafaa07e004afebb7eb78020ec93c6c9f7f3057a3d94a461a713f87f39"
+    },
+    {
+      "job_id": "adb7aa3b0cd5930b9481",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/adb7aa3b0cd5930b9481/result.json",
+      "sha256": "1e4e6c6651c1aaa9462c65f70dfb4279b21ded061aaa7350fe6a6293987cbd75"
+    },
+    {
+      "job_id": "4e1f62a5a83704476033",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4e1f62a5a83704476033/result.json",
+      "sha256": "ca095507c21340d9650dcf7266d6cc5876e5f88414db4bc67a13056f42162d3f"
+    },
+    {
+      "job_id": "9e151675bcd22cdf24cf",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9e151675bcd22cdf24cf/result.json",
+      "sha256": "96d7bdeff2e45e0882a6808e52144340ed403aea88307b4bb7e400044719fc50"
+    },
+    {
+      "job_id": "b33221a7fb62d89c8bed",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b33221a7fb62d89c8bed/result.json",
+      "sha256": "754b098c663c1589e1c47d19ebfc86d9a9ae6cc8d04060d4a07a7d9198a28dab"
+    },
+    {
+      "job_id": "0abd0ef62e76bed28051",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0abd0ef62e76bed28051/result.json",
+      "sha256": "e6c567b320854d08f38e16e78c9bae7d155929aa6ffa5ad9cd7b077a04be8664"
+    },
+    {
+      "job_id": "cf50775d8290b2117271",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/cf50775d8290b2117271/result.json",
+      "sha256": "f47df0edf3b6f71bba8f150224582435ec916305d735922346ad3b681092c403"
+    },
+    {
+      "job_id": "c9caa2dbae4ab454cff0",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c9caa2dbae4ab454cff0/result.json",
+      "sha256": "61a8a8e68b95fe65bb39f8b04a2439f338e6ca6b3d3604502816e6b5cbfdfc01"
+    },
+    {
+      "job_id": "cc6b553aca1bde11f7f9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/cc6b553aca1bde11f7f9/result.json",
+      "sha256": "494b416e6ef437f41d2aa0b02e647e255e74364342e54505a73054ec1822c36b"
+    },
+    {
+      "job_id": "5bd15a1e3768ccbe3349",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5bd15a1e3768ccbe3349/result.json",
+      "sha256": "d98a5565c9d6dc80112f2008c7d140c67846b6be784b71b13e9bf30a99980046"
+    },
+    {
+      "job_id": "c93739eb9f37170058f3",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c93739eb9f37170058f3/result.json",
+      "sha256": "82cee86a769ccdfea0f298ca2b885d606041f89f3bfb6fe82fe2766b4fa6f187"
+    },
+    {
+      "job_id": "2902df0a4381201c8586",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/2902df0a4381201c8586/result.json",
+      "sha256": "d72b8a75c5e5eb8654a57ddd4ea3ad748b1895d20825cf94c29f99263b27158f"
+    },
+    {
+      "job_id": "167eb5b3ec0eeda25deb",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/167eb5b3ec0eeda25deb/result.json",
+      "sha256": "e78c1fdac3edebfd57d105fb91cfd279a21781f02cdc18ba3dcbccb9ae063d12"
+    },
+    {
+      "job_id": "db8761caaecab22ef962",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/db8761caaecab22ef962/result.json",
+      "sha256": "66865f7cdc9c6439cec8eca1489f37cfada15fc9c12cf30b51e49ccbb71f07dd"
+    },
+    {
+      "job_id": "ffe82b0e823878defad7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ffe82b0e823878defad7/result.json",
+      "sha256": "57f0d97f89b4500a805f64907f21a8d9c1565fd0d5ab41ba8de56799a0e7b8be"
+    },
+    {
+      "job_id": "f19c2b042a483b26f6f6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f19c2b042a483b26f6f6/result.json",
+      "sha256": "068c3586ecd8d93521f77976f9c72596337b4ade929f2d1e7d40f6e514b0dc0b"
+    },
+    {
+      "job_id": "64f0c3a02c531c42bb3c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/64f0c3a02c531c42bb3c/result.json",
+      "sha256": "74d440e7005121f3f2924ef8746b01d10a291571089e66be7222a432dbd33005"
+    },
+    {
+      "job_id": "0ffb189167bedab2a581",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0ffb189167bedab2a581/result.json",
+      "sha256": "85cc47a2035eb9536e389d789af0d361ed4861507520b88a1a57a89c8306a267"
+    },
+    {
+      "job_id": "54630adaae83706d8aef",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/54630adaae83706d8aef/result.json",
+      "sha256": "d27447607a70e1b4de3c90b2cf1e6328ce698bda7ca39fcf05473e21231470b5"
+    },
+    {
+      "job_id": "13a00e5c307c24ad6d84",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/13a00e5c307c24ad6d84/result.json",
+      "sha256": "e64c2c13e101717d726bef9d5ca1ea57e5b05365cb2b6abab8a44d3390fd4be6"
+    },
+    {
+      "job_id": "9b2572c68df1db3c6a4b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9b2572c68df1db3c6a4b/result.json",
+      "sha256": "4119e476de1108ea847d48d32dfcebb9bc0a119610c75d2c200fd4b3ad57ff58"
+    },
+    {
+      "job_id": "469d71ba941d2564da43",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/469d71ba941d2564da43/result.json",
+      "sha256": "f3cc7344481756049a4c6524df5fee137b1920ab664470324f555c99e967ac07"
+    },
+    {
+      "job_id": "959e36ea5177fc82ab94",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/959e36ea5177fc82ab94/result.json",
+      "sha256": "7e60f2a162468b479960b1da355f067b0bd130523368c39627f2515548046268"
+    },
+    {
+      "job_id": "d97244093e8ba40064d5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d97244093e8ba40064d5/result.json",
+      "sha256": "0d35d85b4c1288d294d58240d72bfb5991df6a96a1751aae1449790390825921"
+    },
+    {
+      "job_id": "afe516dc6ef2abf11ec8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/afe516dc6ef2abf11ec8/result.json",
+      "sha256": "f73543b3afd64008cbb4ee6e38ecb1ab0578f8434d1b4490bc84eee276f619cb"
+    },
+    {
+      "job_id": "e610fd773543c93d22aa",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e610fd773543c93d22aa/result.json",
+      "sha256": "e724c4880028fd029553b37823233151d302043e698eb6538ebcf63f19e7efb7"
+    },
+    {
+      "job_id": "6215dc8a77da3c17c453",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/6215dc8a77da3c17c453/result.json",
+      "sha256": "84704d5806afa0733b526eae709ebfbb48ebb4c2a736417c63362957b7a93824"
+    },
+    {
+      "job_id": "7641a28a46ca8f6dd10f",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7641a28a46ca8f6dd10f/result.json",
+      "sha256": "7b19287c13d0e27874fadf821c95f3c5e37347f7732ddd9e553bee3f215e8c29"
+    },
+    {
+      "job_id": "d5b6ba8def8fbd95c98c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d5b6ba8def8fbd95c98c/result.json",
+      "sha256": "515ed2cfa713324ae660971817ce1dccf728cc67988e69150286643b3479fc32"
+    },
+    {
+      "job_id": "3a2cd4099049c4b55a3d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/3a2cd4099049c4b55a3d/result.json",
+      "sha256": "485a5afbe9a93292aae3b9b632259f309da8daf59e8e32495cb701a344e07ef0"
+    },
+    {
+      "job_id": "0a5e87997ad89385488f",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0a5e87997ad89385488f/result.json",
+      "sha256": "2f520599e9f1f637dd9a64359e1b68dc90c594106b8187b0a8eceac0d833a7be"
+    },
+    {
+      "job_id": "2810e8740a73071eb345",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/2810e8740a73071eb345/result.json",
+      "sha256": "4725ebd5309a78e88a303797f4c9a15dd1aed56da841dc2fac27a8e151153ea2"
+    },
+    {
+      "job_id": "7a3adf27ccaf212e3ca9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7a3adf27ccaf212e3ca9/result.json",
+      "sha256": "6bb97451a32e4be29294e3d4a0e141eadbf2ace9d89a92bab82917bbfa940eff"
+    },
+    {
+      "job_id": "d11baec056ecc28598af",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d11baec056ecc28598af/result.json",
+      "sha256": "5c19995371ac93feddbab2e932441d1aed737693db9dd2c1b5a4aa8bb2ad581d"
+    },
+    {
+      "job_id": "02248d83f6b524e649d9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/02248d83f6b524e649d9/result.json",
+      "sha256": "78234b4801cd0a123eb33954d60a7e1b9b98d30e09c29c1911f9190f054ad55a"
+    },
+    {
+      "job_id": "347d997d97cfdc8dfc0a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/347d997d97cfdc8dfc0a/result.json",
+      "sha256": "9afd6987e6bedf80ef96250ea00096f2aa14172c712bded5b0c5337593db9e2f"
+    },
+    {
+      "job_id": "a424aac28630e232e532",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/a424aac28630e232e532/result.json",
+      "sha256": "5236b967779e740ae68eca3dd05923a110eaf898e08d8aec737be1c73b241488"
+    },
+    {
+      "job_id": "0dd78aa6c30314c1134a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0dd78aa6c30314c1134a/result.json",
+      "sha256": "f50d3650fc1c95d47ed895ab07b78b4be0cee14740486d35aa8ccbfbda34ac97"
+    },
+    {
+      "job_id": "ea0458964ea6f5021488",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ea0458964ea6f5021488/result.json",
+      "sha256": "6aee0132963c10d1d77d2740e27661258741d6038a2081477b91784eeb2af84b"
+    },
+    {
+      "job_id": "19444c16240eec5276d0",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/19444c16240eec5276d0/result.json",
+      "sha256": "5fc5041f6030e0ac0e059d51bdfc96e1b0cb0ee673d42ccc6a0bf7ca901a62b8"
+    },
+    {
+      "job_id": "08db1f0b23867119e675",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/08db1f0b23867119e675/result.json",
+      "sha256": "bae24fb2103c4cd05a5d636ff66dfdf3adfd9a865015574825fdd5f9e06676cd"
+    },
+    {
+      "job_id": "af41e6d51452733c8e5a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/af41e6d51452733c8e5a/result.json",
+      "sha256": "14aed04a514e2c4a3f2d690138e52bb22c0c2184dee4fe9f396181ab16a8afe5"
+    },
+    {
+      "job_id": "e785014f037596989e55",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e785014f037596989e55/result.json",
+      "sha256": "00d48a2328d7ae034025bc206a7df4ea9270962301a9739dfadafc52201e2d2a"
+    },
+    {
+      "job_id": "809bdd6c136ebdd11eaf",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/809bdd6c136ebdd11eaf/result.json",
+      "sha256": "ee4fb5e2788dcac4d3fea4181888fa4f977897b8da804967cfdbaeabc2dada69"
+    },
+    {
+      "job_id": "76089a13c91a7150a53b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/76089a13c91a7150a53b/result.json",
+      "sha256": "e1ca97aa9d219b2324246e9d9ab43c70f738f2229c3210e7f2cac12bbf4bfb07"
+    },
+    {
+      "job_id": "42b59bc8603e26d9cdf8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/42b59bc8603e26d9cdf8/result.json",
+      "sha256": "d0a14cc11799b432e73d2d7334f0d21b7fcae47015cb281b300a263ae879cce4"
+    },
+    {
+      "job_id": "fe000c342a68c3e85631",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/fe000c342a68c3e85631/result.json",
+      "sha256": "5ed65f099a3d4ddb14cb996893b3505a74801036910eb24cde30c06b1ca26e09"
+    },
+    {
+      "job_id": "dd6eab0b1342377d6b40",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/dd6eab0b1342377d6b40/result.json",
+      "sha256": "4167b2ce3dc958d0e80d9b288dcabf17a418bb5dbbc8b7aa43773e9405c51ee1"
+    },
+    {
+      "job_id": "9096a05c9ae06adf979a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9096a05c9ae06adf979a/result.json",
+      "sha256": "88e5b53232b6f5d3241a65fb89662e7519ddf40df390253dda4fe14a6198b459"
+    },
+    {
+      "job_id": "431a14415b53195711f8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/431a14415b53195711f8/result.json",
+      "sha256": "1ab98975be9b00e7dfa7cfeb4c41bae545fce24ec470b5d58a2c4aaefa09e60d"
+    },
+    {
+      "job_id": "0a6683b14c21825b05d7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0a6683b14c21825b05d7/result.json",
+      "sha256": "33fbd5b1abc2850db53514bb56540ce7c844e938d1546ba6f0cf86a613e5777c"
+    },
+    {
+      "job_id": "a3337b673a2c34c279f5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/a3337b673a2c34c279f5/result.json",
+      "sha256": "0fe560f0e17df7ad1f48d216e5d6c9fa0762775dbc49274412baa2eb94fbfa2d"
+    },
+    {
+      "job_id": "71ec2d01bce31f315662",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/71ec2d01bce31f315662/result.json",
+      "sha256": "41f56af57815e6a45689443d955636926c4cf50fdf17b774452727c5c5879d67"
+    },
+    {
+      "job_id": "80d6f7348dd5b8c788d6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/80d6f7348dd5b8c788d6/result.json",
+      "sha256": "f23ed86d2c62cd5434e709f82c1f363b7b6c02dea9bf56ae7c81f4f0b10f542c"
+    },
+    {
+      "job_id": "04b6c2ff5fd6e6055781",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/04b6c2ff5fd6e6055781/result.json",
+      "sha256": "485b966c76eeaa334bbbfad90cb0f9a20fd627b7c97478989e241e0ff473ac46"
+    },
+    {
+      "job_id": "3eaf3381b5e58e17c8a7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/3eaf3381b5e58e17c8a7/result.json",
+      "sha256": "d2cdd9fe148b700303427ce1e98dcd03b38421504dcace232cbba49c7a924ff2"
+    },
+    {
+      "job_id": "b3244491c2d6a3dfe8e5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b3244491c2d6a3dfe8e5/result.json",
+      "sha256": "48676dcf9480f8823aae579593527d34dd107ed20260b8dc5427b6b0dc125487"
+    },
+    {
+      "job_id": "b9132c588e142f7d0a30",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b9132c588e142f7d0a30/result.json",
+      "sha256": "2dbcb10755c57b6a0edc856a7ef951cfbf78349274190ce5f69035b15c0f4c58"
+    },
+    {
+      "job_id": "7ea95b9b0b3803c49278",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7ea95b9b0b3803c49278/result.json",
+      "sha256": "f8a8d54d8e7dc4acafd7d11c7ef805579bcde0056ceeb6728becf41ae8760d9d"
+    },
+    {
+      "job_id": "350e66a4ec2f32ec5596",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/350e66a4ec2f32ec5596/result.json",
+      "sha256": "2582fdbe857d884618d6fbe95d86f03e0e983a141864c3249e4c2cf3f162df66"
+    },
+    {
+      "job_id": "3aa523f78001583f6f2b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/3aa523f78001583f6f2b/result.json",
+      "sha256": "93fdcf1aedcb9d4b66a4f7ec63ad790119158923b4245704e8e20e43c3146622"
+    },
+    {
+      "job_id": "59992a7b49b11db0e1f2",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/59992a7b49b11db0e1f2/result.json",
+      "sha256": "daecc34726bf49871aba266a560bd090e71736f3b3580373ecf7d2bd74b28893"
+    },
+    {
+      "job_id": "415f6afa33ff6690e5c7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/415f6afa33ff6690e5c7/result.json",
+      "sha256": "842ca277fc8f36084ed6f044895908b2d42ce00ab773eef44e8e0373786ff71f"
+    },
+    {
+      "job_id": "894d1d1c2830e6808884",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/894d1d1c2830e6808884/result.json",
+      "sha256": "53f6d979091212074204f160bc8b8e258cf9b2bfd0cd9ed1ca68819bd7dcfa5d"
+    },
+    {
+      "job_id": "7c3e9c26085698d792a6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7c3e9c26085698d792a6/result.json",
+      "sha256": "a97fbbf25edc38f03525f786c2762c13ce408e1063965afca46b5c4a3f354a4f"
+    },
+    {
+      "job_id": "8c84023b097d271c5cf2",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/8c84023b097d271c5cf2/result.json",
+      "sha256": "3c27fb9e52e998c8eaee63396dd16dc3d23c8a3e5970c980acc2cc3f4a54408b"
+    },
+    {
+      "job_id": "dffbd8fb715d9e5f2650",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/dffbd8fb715d9e5f2650/result.json",
+      "sha256": "34a51d317042fcba142d80c21de6cf951f3f0a09321dbe59aa9813f550b7138c"
+    },
+    {
+      "job_id": "d61e663b60955dc0dd22",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d61e663b60955dc0dd22/result.json",
+      "sha256": "2a6cf9c9f30d7806148cf611d426964b06c04e000c8037f6da91cd1aff2101c2"
+    },
+    {
+      "job_id": "50acddd4df5e58611730",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/50acddd4df5e58611730/result.json",
+      "sha256": "6e0dd829e0b650abd408aeac5a658d88db1f5b069cd39e2b8dd673757eb38986"
+    },
+    {
+      "job_id": "caa469bea17a2afb7d7e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/caa469bea17a2afb7d7e/result.json",
+      "sha256": "19c43f0a37f2d47df129936ce6d9a2668c541a78ca105bf34db8f60c180a0a9a"
+    },
+    {
+      "job_id": "db543e6232faf69538cc",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/db543e6232faf69538cc/result.json",
+      "sha256": "d671da64703b98a50eae7b6d285c987ef9f7aded2a5f90823fab244bdfdbd208"
+    },
+    {
+      "job_id": "3537039bf8b2c45df583",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/3537039bf8b2c45df583/result.json",
+      "sha256": "611992e03d4f488f183e17040ec4f67fb5d58f19fbc5c9b9e703a1e787c437e3"
+    },
+    {
+      "job_id": "63245a4a1bd08a263073",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/63245a4a1bd08a263073/result.json",
+      "sha256": "b532339586613ea08c2aa6ab51820c16dbe3e76a2392ad73c47f5473139a81d1"
+    },
+    {
+      "job_id": "f9ae90066dc06e756e12",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f9ae90066dc06e756e12/result.json",
+      "sha256": "4ab40caf10035c7ae5af90d8801939dc73afd52637c266f88d0b1a71799d1787"
+    },
+    {
+      "job_id": "f19723acba19e9be143a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f19723acba19e9be143a/result.json",
+      "sha256": "d327623efa01b4bc947ea385e62317f3ec3bf10e989b24cbe81a6bbc8f9fb752"
+    },
+    {
+      "job_id": "f06507129ad0be18b6e8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f06507129ad0be18b6e8/result.json",
+      "sha256": "9e6e3942c595a099040ca2dbbe43e5dca7a5754950d09b212b3005258ce4c90f"
+    },
+    {
+      "job_id": "a5df632b792991c00030",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/a5df632b792991c00030/result.json",
+      "sha256": "ea7ea606c8877fc9d66ea4b1dd53cc019d90ef2843e448e7b940264aaaa726a2"
+    },
+    {
+      "job_id": "9ee4b7db5582a44e7f0d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9ee4b7db5582a44e7f0d/result.json",
+      "sha256": "1df32e19080800834241a07e45395b979b8eb304fd6ef90aecb109a5e7dc83f4"
+    },
+    {
+      "job_id": "1b351fb69cd8947ebdbb",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/1b351fb69cd8947ebdbb/result.json",
+      "sha256": "959a410d20e5e0558d2987f010fb5330a00c187cf533936f379b6c763723885a"
+    },
+    {
+      "job_id": "c1a3e4a8c7daaf8f2900",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c1a3e4a8c7daaf8f2900/result.json",
+      "sha256": "8bde9561d757596359461239f5d29dcbb81ce126b0b43f05fcb7ba659ec09059"
+    },
+    {
+      "job_id": "43defc96a837b0491f0d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/43defc96a837b0491f0d/result.json",
+      "sha256": "1e1e7ba2e464b344a94b6651c1d68f797c1dfe0c6de0598d536632713d62cda6"
+    },
+    {
+      "job_id": "90b51e54b5e96390bf2f",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/90b51e54b5e96390bf2f/result.json",
+      "sha256": "9aad25ec5fbb43524970062de2b1103c9615051891be7cc598673ece2ef812ff"
+    },
+    {
+      "job_id": "b5d63048fe79fe78e0f4",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b5d63048fe79fe78e0f4/result.json",
+      "sha256": "063c369325a21df24227decc23bc1f9a59f6473e8dc82ba12b12afdb46811e15"
+    },
+    {
+      "job_id": "0486af2a955170c15d11",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0486af2a955170c15d11/result.json",
+      "sha256": "e86fd094cb5c6f1b95922c9cfa85686880be6b3a069a671f2cccfa232aac72c2"
+    },
+    {
+      "job_id": "8c438de9dbea93f02725",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/8c438de9dbea93f02725/result.json",
+      "sha256": "92a4d08baa75514eefd9849ae1e737a1316e5d9db3cff42aa21d10a7cf77201f"
+    },
+    {
+      "job_id": "9cf77679ec5201390eb6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9cf77679ec5201390eb6/result.json",
+      "sha256": "57c384cf156951049bbb8dff8c6b5a3b35d3acac1a2c2c34f75a088686ba3de1"
+    },
+    {
+      "job_id": "5b5af7fe3fa4b59a4188",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5b5af7fe3fa4b59a4188/result.json",
+      "sha256": "eec2c5107e0bb263a467c7f26efc6a3d182f081e41d17fe240f335a188c52ffb"
+    },
+    {
+      "job_id": "9a79646d0f650387fabc",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9a79646d0f650387fabc/result.json",
+      "sha256": "c7bd1e179a15863d92fe212accd9cd66922718ad24f33f5466772ed18c7566ee"
+    },
+    {
+      "job_id": "f319664bbdc64be90a2a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f319664bbdc64be90a2a/result.json",
+      "sha256": "2dc11803daf8f92dc60fd2e3f4ed22f9ffecfbd1cbb94b9d7bc13600f1e288c6"
+    },
+    {
+      "job_id": "bb1c12c318b0f3c86a27",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/bb1c12c318b0f3c86a27/result.json",
+      "sha256": "0e120776c9e11d9857e033794ff887d64d5404769031d3f896ece10d424ab4de"
+    },
+    {
+      "job_id": "90eccf91cdd49b1a3c1e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/90eccf91cdd49b1a3c1e/result.json",
+      "sha256": "dcf1f6e59b2c17221b772544e27d2f5e7a9d1b7c0500973a17bbeab06c522ba7"
+    },
+    {
+      "job_id": "dc83e4cc89ce7741005a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/dc83e4cc89ce7741005a/result.json",
+      "sha256": "8f327fa043445d6072042c51538c825b432697de2f2f2b7c14da4f3ea734afb8"
+    },
+    {
+      "job_id": "db1e48d168e302354965",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/db1e48d168e302354965/result.json",
+      "sha256": "6d5825e07afb7b2098361d96ef2f9c62b804932714b647ef35997f38c9e88647"
+    },
+    {
+      "job_id": "ab8a05c6570687b8428e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ab8a05c6570687b8428e/result.json",
+      "sha256": "9c97a387ab34784b364d282cef66ed4bcdc53744f39f009c911712a606d6ed9d"
+    },
+    {
+      "job_id": "19610763bf59f124fe68",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/19610763bf59f124fe68/result.json",
+      "sha256": "05d8749aff5d99e4597c01c348cff23bf3da525bacaf6f46ac5219c9c4ae9781"
+    },
+    {
+      "job_id": "abe0d3e0dc386b09cc55",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/abe0d3e0dc386b09cc55/result.json",
+      "sha256": "8d338c577d5b12d2439256a5c9601ead07434b02665a5f958a7b57544590cd14"
+    },
+    {
+      "job_id": "61696b3e7cdfc92358ab",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/61696b3e7cdfc92358ab/result.json",
+      "sha256": "7f2de76aa5382f38f21b2c37bd13f041d1a07d90b31c8e6d2d07b1b0ce28b406"
+    },
+    {
+      "job_id": "b7f4ac5d82754f4a7bbf",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b7f4ac5d82754f4a7bbf/result.json",
+      "sha256": "47fb9cb0d1c8de07894d826b65022fd73a8aa6b9d415ca0fcc0804dbfc43c7b1"
+    },
+    {
+      "job_id": "05006c51988b57d91dc7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/05006c51988b57d91dc7/result.json",
+      "sha256": "cf233fb1e2979433c0620ce082bd5d9fcfcf85d6ce60f68a64edc547f186e7a0"
+    },
+    {
+      "job_id": "8220f918c8a11d21ccf5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/8220f918c8a11d21ccf5/result.json",
+      "sha256": "1e19beb70423a2d23ba5a5f30847157c0bf5e71e062cb8ee353f4bf5905f6473"
+    },
+    {
+      "job_id": "c8212e26888cedb14f20",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c8212e26888cedb14f20/result.json",
+      "sha256": "32613b9127b3f758e7eaf1ea26b1929dd7a4574b51836b626a5e73b4851c75c8"
+    },
+    {
+      "job_id": "b5118ee0d8836963e6ec",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b5118ee0d8836963e6ec/result.json",
+      "sha256": "ea8cefaaa0276b3c524c3cd767dfede7f0cb57899f5a405f20e74c551db93279"
+    },
+    {
+      "job_id": "0c119a07289a401d9999",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/0c119a07289a401d9999/result.json",
+      "sha256": "92044f94168f31889ddffbf60c27c45506596e435100b1dc6c1b18c57242fff6"
+    },
+    {
+      "job_id": "4a739f819ebc081b186b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4a739f819ebc081b186b/result.json",
+      "sha256": "c2dfdc025fb4dc16b383d3defd3b25373666a25faae4454b6194217705bc2121"
+    },
+    {
+      "job_id": "7eabec797f04cc323b22",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7eabec797f04cc323b22/result.json",
+      "sha256": "6e81f4b800d65ae57a8f4138938849ff508e4d3f17caaa88f839df3cd5b9374a"
+    },
+    {
+      "job_id": "f5f90688b07de471d110",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f5f90688b07de471d110/result.json",
+      "sha256": "41735236663b66c6596dd41049059f7ab77e6f28512f7a14c7e58df75d47759a"
+    },
+    {
+      "job_id": "4e1e3558264e46897048",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4e1e3558264e46897048/result.json",
+      "sha256": "b46491875a9ee61b3e4cffc0b01dda8280e0be1da8bb352b160034204c36b696"
+    },
+    {
+      "job_id": "d0748c6305771b8c917d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d0748c6305771b8c917d/result.json",
+      "sha256": "947948fce040ca0aa9bf6647c8a827aaf5cf8cf7da2d56b0830e57d13b1b380b"
+    },
+    {
+      "job_id": "6ac855bfbc8a287937f7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/6ac855bfbc8a287937f7/result.json",
+      "sha256": "2b61c3772182537c4f5895a7c9eb5c1cbdc526cf8494bca557843c260b69e072"
+    },
+    {
+      "job_id": "e9cdc8c7fcc6b0ea0679",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e9cdc8c7fcc6b0ea0679/result.json",
+      "sha256": "59eacee424cf62827439b622c97bb1063e32200235367ad688ffe60e985c5856"
+    },
+    {
+      "job_id": "f6d9c2eba20e3621dde8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f6d9c2eba20e3621dde8/result.json",
+      "sha256": "5fa59daa9851b79a0ae820b7123c7213b79502c268921b3f61e95a4de8164987"
+    },
+    {
+      "job_id": "cd37a0e226e6bddf9808",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/cd37a0e226e6bddf9808/result.json",
+      "sha256": "78584d901c79208a5e10f1215a1adb89f49e70fd853a9664e4427381aabd3146"
+    },
+    {
+      "job_id": "695a422e5b2d1de4c4f4",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/695a422e5b2d1de4c4f4/result.json",
+      "sha256": "580f31db65186567c927b18b8d2fe680fd480ecb40776ac50386da6aa9332399"
+    },
+    {
+      "job_id": "f74c53e03b79c4c72a8c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/f74c53e03b79c4c72a8c/result.json",
+      "sha256": "9a283c0b958eba18ca72eecd20880c5dd02cb4cb04d711fb0b16b7e92e94962e"
+    },
+    {
+      "job_id": "49a458b9aa85ef279c4c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/49a458b9aa85ef279c4c/result.json",
+      "sha256": "0d0c610c9899bd6d3503971db2b0688f2934e1d8bca4ebcd681881c80179d8d0"
+    },
+    {
+      "job_id": "717bb75fb8de3a56e1f0",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/717bb75fb8de3a56e1f0/result.json",
+      "sha256": "022bbc760849ba6ee0e3b4b70c3bb052c10ae035d441ad9615421e0d70533c44"
+    },
+    {
+      "job_id": "911cae5b28094b58075c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/911cae5b28094b58075c/result.json",
+      "sha256": "8d014c2b2646bac419abceedcfbd3d9020142eace28d3399ab9cef72825da409"
+    },
+    {
+      "job_id": "cce082126ac8070f20a9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/cce082126ac8070f20a9/result.json",
+      "sha256": "95c4f2c95f35e08a5a8c814930586297698a7159f98b7e034883ef0268c1ec3f"
+    },
+    {
+      "job_id": "fed2d606e623ae4e47d9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/fed2d606e623ae4e47d9/result.json",
+      "sha256": "1526615e8f18e438ac1fe792c244e9e0fa94d38d28ed6dee3a564954c8a168d2"
+    },
+    {
+      "job_id": "529670246c226214fd2a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/529670246c226214fd2a/result.json",
+      "sha256": "f12633a84e5962989d12459d73f07455236d087558184ecbf720de920f9522b3"
+    },
+    {
+      "job_id": "918661e73ce9f6b2c573",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/918661e73ce9f6b2c573/result.json",
+      "sha256": "a35b24d53f4ee880b4086b2165f50a608ce1df5a78f6bd29e7b0937b655b7f41"
+    },
+    {
+      "job_id": "95539a7cba912ae5b1ac",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/95539a7cba912ae5b1ac/result.json",
+      "sha256": "645c24b80124f352974001ffb2777bfe62e23079c9b3d8c2c55d95bcd1ec2ea8"
+    },
+    {
+      "job_id": "a4859de71b6f1b07f7b8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/a4859de71b6f1b07f7b8/result.json",
+      "sha256": "6391d6222c7b165d23ec806a110f229490d6bf64b7e9afa716f7e33dc6a424dc"
+    },
+    {
+      "job_id": "5729213ca6ed144ef567",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5729213ca6ed144ef567/result.json",
+      "sha256": "80acdfde13039f3e3642ed97690d556b096612ea2f209b76604d3c3498ced078"
+    },
+    {
+      "job_id": "1c29b31e56e19b6fdc66",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/1c29b31e56e19b6fdc66/result.json",
+      "sha256": "66bc1cb8a1bee945b71618be425c9d5282d18838c5d20b8d56c8aabcf06a3d08"
+    },
+    {
+      "job_id": "19801fc63197b71ed860",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/19801fc63197b71ed860/result.json",
+      "sha256": "932a6cfbd8ba97641235d9de3fcb80afc78b98c3238f24ce5a2c5efb87efa8c6"
+    },
+    {
+      "job_id": "2dd8891b1e1c94975eea",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/2dd8891b1e1c94975eea/result.json",
+      "sha256": "5316c600eb8a2611eb22c111e152069b5cb265367a74ddaf1dbb576a6719f766"
+    },
+    {
+      "job_id": "7b90d640449d2138dd3d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7b90d640449d2138dd3d/result.json",
+      "sha256": "84f0a0d9339183baac4545b843e53f70f5eee46320e831a93e1d5ec52325874e"
+    },
+    {
+      "job_id": "36746c73466954b44192",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/36746c73466954b44192/result.json",
+      "sha256": "1c41bea62848eaae102b047b2519a035d98a8c32c4b4fe8ddfd59af343982d45"
+    },
+    {
+      "job_id": "961c1226be411c17c4bf",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/961c1226be411c17c4bf/result.json",
+      "sha256": "a07909c1dbc18283c3de5c2b880b19e46ff00d0c257bfeb1415bcd916a782a0f"
+    },
+    {
+      "job_id": "36bc55b505d149c3030b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/36bc55b505d149c3030b/result.json",
+      "sha256": "7c34d6f48d1f0fe732d528642d525f92fb174757122cda0358c2ab7603c6e534"
+    },
+    {
+      "job_id": "e2786859519d71f29713",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e2786859519d71f29713/result.json",
+      "sha256": "5720429b5eb8f99ec0cce7455546a956d356a2ca4d6251aff0687bf17a354dae"
+    },
+    {
+      "job_id": "206a3397632d40da0aca",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/206a3397632d40da0aca/result.json",
+      "sha256": "ebf0b142276339022de6462f38f768141416f5a959ccbb9433f70fe7170e9c98"
+    },
+    {
+      "job_id": "46c9f870b4d0e66a31cf",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/46c9f870b4d0e66a31cf/result.json",
+      "sha256": "8a048901de4170a3347a9245b3e2adc071641bc1e15fda475029fa4f16e2904f"
+    },
+    {
+      "job_id": "18d5670f239d06c78195",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/18d5670f239d06c78195/result.json",
+      "sha256": "64687a1432575f3ca4e4658e041d2a9e035bed9d8ea1f34683cc6ac048e574eb"
+    },
+    {
+      "job_id": "d0f318cae59a8bf9429a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d0f318cae59a8bf9429a/result.json",
+      "sha256": "f06da4c2e6b6742c94c2889f80a5defec8279693040bc367f551e9e9de2ade0d"
+    },
+    {
+      "job_id": "2d158a7bff1c03f15edf",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/2d158a7bff1c03f15edf/result.json",
+      "sha256": "acfc9a9c453022e9e7b831a5c2e45d80903572174f6e7b8e4686d69f031701e3"
+    },
+    {
+      "job_id": "23f4ddadcf9232f205a1",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/23f4ddadcf9232f205a1/result.json",
+      "sha256": "5d527b540bd806fd469126ac288ccc2310535bc395d333cd1f16e8ed968ba329"
+    },
+    {
+      "job_id": "c5511d6460444d885083",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c5511d6460444d885083/result.json",
+      "sha256": "5f13668c1a48198969c882bdf9c4b5171fa93d50d7dc8fa187a11acb17ffdb08"
+    },
+    {
+      "job_id": "4bb6c1ddcd27eba8d970",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4bb6c1ddcd27eba8d970/result.json",
+      "sha256": "d4d3613aeaef0823257993e146e7b818d2895581e021cbcbb023ad6da3c7aa86"
+    },
+    {
+      "job_id": "c92a80976a670775487f",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c92a80976a670775487f/result.json",
+      "sha256": "78dcb9e430ddea94a782a7202dfdf739a84dbfb62ac6368fe420f2a468e2952d"
+    },
+    {
+      "job_id": "5b1a99b48d85c831ab3d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5b1a99b48d85c831ab3d/result.json",
+      "sha256": "ba26c0bb4dfc2fd50c72e0f016730ea772f8d51e09f2604bbfe2f8545d445441"
+    },
+    {
+      "job_id": "239c8984a0cfc74e2446",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/239c8984a0cfc74e2446/result.json",
+      "sha256": "764f2a366ca8a471b463a06d216d4125af761585913b313a19b141f966a67ef7"
+    },
+    {
+      "job_id": "5ccf10f5872c737034d9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/5ccf10f5872c737034d9/result.json",
+      "sha256": "cbc654e733aea8f0a836ed79199de981ac7d73bdf4568a47efc377248cda909f"
+    },
+    {
+      "job_id": "cc622cb34518dc073c96",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/cc622cb34518dc073c96/result.json",
+      "sha256": "9006e0c6a5903708e5727ff7a856a8d0a765dd5822e12e6400c7d692620275e7"
+    },
+    {
+      "job_id": "ece87ecf00afa026e394",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ece87ecf00afa026e394/result.json",
+      "sha256": "811ab9cc77ca8c261077d5d80a845990b6b9b647743e6fc8d11805e573c8ced4"
+    },
+    {
+      "job_id": "c8c8b36b76dba7ad83ab",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c8c8b36b76dba7ad83ab/result.json",
+      "sha256": "3e94b78c57ca79f30c58155b32768f326d2cbbbae71e0f4c7e8a97d05f364b62"
+    },
+    {
+      "job_id": "c73978f8433308c01671",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c73978f8433308c01671/result.json",
+      "sha256": "7373cc2355513982727c19878c6b55e3d93cd8d4930ea58e14a7831b4e1cbc3b"
+    },
+    {
+      "job_id": "b0b560cab6c1de1c2576",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b0b560cab6c1de1c2576/result.json",
+      "sha256": "2c30861c2c23a0d0541a53a7102c6e41d0f495eb74e7e3d996e08ce73f8244d9"
+    },
+    {
+      "job_id": "7a712938513747fb6588",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7a712938513747fb6588/result.json",
+      "sha256": "3345d8357060449d97ccbc22e9436c8e6ec0fcb6d8ed28ce401ccd11591f682c"
+    },
+    {
+      "job_id": "20590be105310697fe33",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/20590be105310697fe33/result.json",
+      "sha256": "7b8c9c7fa1972116f2412cf2214cd211cefd1a89c8cf9926971b1f490d69a6a0"
+    },
+    {
+      "job_id": "44bdecbfe89223fc9cc8",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/44bdecbfe89223fc9cc8/result.json",
+      "sha256": "a088e0fdab25edbe7117804da039199e8ae58d031ed5b3ef3b9e3fb479e3309b"
+    },
+    {
+      "job_id": "aefae4679d6757c28c9a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/aefae4679d6757c28c9a/result.json",
+      "sha256": "9d5a21c05cab156c66a6f30415a16e6983f2035b8ef0fb2d4004edf0d418def7"
+    },
+    {
+      "job_id": "33df9bf53ffd23e9c8b9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/33df9bf53ffd23e9c8b9/result.json",
+      "sha256": "780be0556b78fc66961082fd77fae9b516e4bfe56180ef376ae819cb838dee6f"
+    },
+    {
+      "job_id": "7e57bff25114e70fb790",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7e57bff25114e70fb790/result.json",
+      "sha256": "7f42287f7f83f084d21423b475756ce92945874bf8343d9e1789a62e29854764"
+    },
+    {
+      "job_id": "98443a273bdc256705a4",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/98443a273bdc256705a4/result.json",
+      "sha256": "093f5a8c97c8dcd7f6f8faadcb359b6e1d61f29e1f8b0de322594cb01dc3d2ff"
+    },
+    {
+      "job_id": "79af5a0145d8035e2e9a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/79af5a0145d8035e2e9a/result.json",
+      "sha256": "6ea0c6c778167927d306423e1af94e027772b3ebb53164ec1fb9e459ae54c2b1"
+    },
+    {
+      "job_id": "fdeecb28572d8c912a31",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/fdeecb28572d8c912a31/result.json",
+      "sha256": "0fb4e91c4ba2b20cd38f42191b21ec631621c8078e15cb30fc3ee387f10641d3"
+    },
+    {
+      "job_id": "dc21ac2a7e986fbd4b2c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/dc21ac2a7e986fbd4b2c/result.json",
+      "sha256": "caefeb44511a38b949427519ca60ca9fe6ee7140454ee1394f25280603e86cf7"
+    },
+    {
+      "job_id": "2663fd591def1c63c399",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/2663fd591def1c63c399/result.json",
+      "sha256": "370099af830d55b315b7a3d4c4e2f06f503be99985590dbc27a1db219637794e"
+    },
+    {
+      "job_id": "4f8c52b8708ead1f35db",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/4f8c52b8708ead1f35db/result.json",
+      "sha256": "12ff100fc0929ca7477d66860faff0f0ac86ae46941ca696a72f512cb0d2f66a"
+    },
+    {
+      "job_id": "c952fdcd2523b8d4e7a5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c952fdcd2523b8d4e7a5/result.json",
+      "sha256": "164ee009777e4510ba23bd5639e931b4dabcb31a25752a21ccec41d5a6f445a5"
+    },
+    {
+      "job_id": "e7cc38574d532a095e86",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e7cc38574d532a095e86/result.json",
+      "sha256": "f04d8a1b6640b7f49158dd7fcdc889ae25e452a092eaaf46d30a096a991b80e6"
+    },
+    {
+      "job_id": "28feb50dc5d43b9f5c87",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/28feb50dc5d43b9f5c87/result.json",
+      "sha256": "ebf31ca47ee184a692004fe4893d6e9d02fc178619c7619c1de3aaacc1999949"
+    },
+    {
+      "job_id": "b7c96c899a07e5dc6b14",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/b7c96c899a07e5dc6b14/result.json",
+      "sha256": "808ec21c7bc813a66fbe88e6f0e77aa0b4784485c7cc9c35bb0a3e22ad6783b7"
+    },
+    {
+      "job_id": "e1a252d5b6068d1f36eb",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e1a252d5b6068d1f36eb/result.json",
+      "sha256": "3a77f43ed7c2a4b29d9729ea9d1afa9c693d4d816df347db2aa3c654e171e373"
+    },
+    {
+      "job_id": "caa82b4ae020f584851a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/caa82b4ae020f584851a/result.json",
+      "sha256": "0c0d3ed5806f778a733ad50f313394ce8e899983676c13f91db5ae9ca89d74a4"
+    },
+    {
+      "job_id": "9bba1cad768c26d7dd10",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/9bba1cad768c26d7dd10/result.json",
+      "sha256": "e273c7b3c39bb9a2c947ed9b030bd0a45c2816a09a7b6994e0025cd95b771032"
+    },
+    {
+      "job_id": "77d060c32555b9a20602",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/77d060c32555b9a20602/result.json",
+      "sha256": "7d42096dcb4e3646a38e66988579208393b988996faa154c597a93a5672376d6"
+    },
+    {
+      "job_id": "740e9c3ed50200817f93",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/740e9c3ed50200817f93/result.json",
+      "sha256": "17dddbcb9129f33d7fc9a75b89a32f14a50eb10efd0d326c2e62ad8e3fa4c6e6"
+    },
+    {
+      "job_id": "ea872e61e9bba2fd3ab9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ea872e61e9bba2fd3ab9/result.json",
+      "sha256": "adfd141086d51a3939edf20943ccc637ad94be8ba8edfd62cd955334944e09f2"
+    },
+    {
+      "job_id": "94358ed4afd584c308d6",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/94358ed4afd584c308d6/result.json",
+      "sha256": "94d3f8ad653b569496343789266ee9a127ba21827971bddbb01f5db500888c99"
+    },
+    {
+      "job_id": "15446133d6883735fe30",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/15446133d6883735fe30/result.json",
+      "sha256": "87fed450a171118bc3e7d9197c44b3afc35aa6711718da9ff496e56e483d97ac"
+    },
+    {
+      "job_id": "ad047e031142d80cb845",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ad047e031142d80cb845/result.json",
+      "sha256": "f189b37ab167f4ec04bf24cc681d5c0e142edf8befa2ce6b1e1fe64ad2d358d8"
+    },
+    {
+      "job_id": "873bf514431d159e7d8c",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/873bf514431d159e7d8c/result.json",
+      "sha256": "99ea2db379f3fc626ed47e47334549315632857e0c87dc48d24c64631a81125c"
+    },
+    {
+      "job_id": "19ff30093d6483be7bb5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/19ff30093d6483be7bb5/result.json",
+      "sha256": "b1000f46a8189f1d5b742e818457d8ccaf60df3ae31d65c7e5137c8f498f997a"
+    },
+    {
+      "job_id": "2c075e08326458360468",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/2c075e08326458360468/result.json",
+      "sha256": "4ea421f6b2c7f9e2af6b2e8635ea46f47328b0cd03021de7ee16add66694ab2c"
+    },
+    {
+      "job_id": "7186557926c4ef740038",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/7186557926c4ef740038/result.json",
+      "sha256": "5e812dba358f66c10a59ba1a6d0faa936ef25786d8a792360bd0a2bf87b360f8"
+    },
+    {
+      "job_id": "c612e1929aa4ea9bdb4b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c612e1929aa4ea9bdb4b/result.json",
+      "sha256": "10ae9fb38466c1f5f389d05413884e9ad7e0f9085df4681837aa8475a5851fa4"
+    },
+    {
+      "job_id": "ab1c2db9d5e11f2d211e",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ab1c2db9d5e11f2d211e/result.json",
+      "sha256": "f66903ba4773c5788b73f47cb251cfbf79b2304a9d0cec2b0234088fefff24f0"
+    },
+    {
+      "job_id": "44e282ad52e9d2c2076a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/44e282ad52e9d2c2076a/result.json",
+      "sha256": "423e36734da8660359e481a20b6273a0cd00ba15f0096a1c7d89365b2be71822"
+    },
+    {
+      "job_id": "34ceec1484e5cd8a3128",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/34ceec1484e5cd8a3128/result.json",
+      "sha256": "bc1ded539a2755f1fcb4378017f8651278717eacad4ee9770ae416317922cd84"
+    },
+    {
+      "job_id": "54ab861067f478a2718b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/54ab861067f478a2718b/result.json",
+      "sha256": "e043958a3559b8c38ceeea9e28308015bfe60ad66ae8d419bff8fa80ca2fc420"
+    },
+    {
+      "job_id": "609ad3e78ab65e0a26b5",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/609ad3e78ab65e0a26b5/result.json",
+      "sha256": "dabb04c85c6d48720eb147aa921241852c0a64e02b4adcbfe1b0ce22c06fa2fe"
+    },
+    {
+      "job_id": "edea9dab1e62c42645af",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/edea9dab1e62c42645af/result.json",
+      "sha256": "c2c93f5c871026dfb20b2247cd776cb802d57e7cfb95757b709b734799a8e6d1"
+    },
+    {
+      "job_id": "1a2d599f6ab3c167dded",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/1a2d599f6ab3c167dded/result.json",
+      "sha256": "a8602c66cb627a87f710b255744bc249e618f2b777994c90427ed9b2019f88f7"
+    },
+    {
+      "job_id": "90d5517bdc4d6181c0f3",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/90d5517bdc4d6181c0f3/result.json",
+      "sha256": "e3b0d386c66ad97d6746176a448f35863520beeb789b21cf743c0671f95c27f8"
+    },
+    {
+      "job_id": "c2828c6af61748078dd9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c2828c6af61748078dd9/result.json",
+      "sha256": "ad629668d72ebd6a82963f6ab74988e966524eeb0987f00d9473baf9d7839639"
+    },
+    {
+      "job_id": "1808a77d71a61856b0e7",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/1808a77d71a61856b0e7/result.json",
+      "sha256": "27c9f45f6645e60779d254bebaecc7c802d36b36f3535f5a4b99eac0f1f0f4e0"
+    },
+    {
+      "job_id": "e87e1536a611a9c5c3aa",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/e87e1536a611a9c5c3aa/result.json",
+      "sha256": "1d2fd7d524de1159779d6e17facdf548d6f9cc28c5382f6dc86f903f516032a2"
+    },
+    {
+      "job_id": "c79a05d718533a20e2fd",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/c79a05d718533a20e2fd/result.json",
+      "sha256": "b6bbea7da2c9ddec48522b9acee7f2e70745c9a5ed173117e469c9a476d79031"
+    },
+    {
+      "job_id": "ea5aec782b860dbe0511",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ea5aec782b860dbe0511/result.json",
+      "sha256": "b98cda98a479ef5e3e8aacd42d8d1ace5ccc76a8dede3b73e1ebec71018e33bd"
+    },
+    {
+      "job_id": "ce5f9f97f63ae949b5c0",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ce5f9f97f63ae949b5c0/result.json",
+      "sha256": "4a3f50c05be7becc56cfa24f6133bd33145d6c2e0d2cf5741483442f1270b1f0"
+    },
+    {
+      "job_id": "51add2e302bb5cbbe5a9",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/51add2e302bb5cbbe5a9/result.json",
+      "sha256": "6716f5925f5e7170a46610b1a85b2794426318c525c514fa88aeb2b549615bc8"
+    },
+    {
+      "job_id": "de65386de727756a194b",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/de65386de727756a194b/result.json",
+      "sha256": "5a5d3a370324b3072794398778650eaee6234175ab536c9f4a678ba34da62812"
+    },
+    {
+      "job_id": "1a957e5de1af4a308569",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/1a957e5de1af4a308569/result.json",
+      "sha256": "13be2f5b42d7539ac0568ca5143fb72d4f039e762119af6df58e78e966a6b2c9"
+    },
+    {
+      "job_id": "d874086850d130ce8878",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d874086850d130ce8878/result.json",
+      "sha256": "75daaa621574dd6f7817394bed56fbf198a0aa1570d601b676e79c2a5a4ee851"
+    },
+    {
+      "job_id": "a8d5a3a00abbb8959d6a",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/a8d5a3a00abbb8959d6a/result.json",
+      "sha256": "8c975805440e71cafc51fbcd0313d34d4e0bb997985fee2cfd559d85ff4292a9"
+    },
+    {
+      "job_id": "ef05b4aa326289391136",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/ef05b4aa326289391136/result.json",
+      "sha256": "c386f434f494ff936c162c509b68b4362daafa217ccc3a78eb5cd1dd5e4eac9b"
+    },
+    {
+      "job_id": "94fe0346055c5f66ff87",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/94fe0346055c5f66ff87/result.json",
+      "sha256": "de171adb7de90806b159a3361e257a89c739bdf13ef69dd8ed1ab782a14bac4d"
+    },
+    {
+      "job_id": "63769e6c590f53c48ac1",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/63769e6c590f53c48ac1/result.json",
+      "sha256": "19634d190d067f88fbfdb5fc7fba053683240c5bccd5c05bc1306d968375967a"
+    },
+    {
+      "job_id": "d2b5445ff6ab7422678d",
+      "path": "/Users/marcotuliopin/Projects/top-icc/results/validation/chao-campaign-reduced-p4/raw/d2b5445ff6ab7422678d/result.json",
+      "sha256": "1ffdbc66b1875cb0819fca82c902e586938c5504e085322bf7581633379cab78"
+    }
+  ],
+  "source_inputs": [
+    {
+      "path": "results/manifests/chao-inventory.csv",
+      "sha256": "0ff432350d9783ee165de63507ed920604e58a4fe2ac2db60dd15dfa9fe0416a"
+    },
+    {
+      "path": "results/manifests/chao-dataset.json",
+      "sha256": "31dddf5f3d09e1957e80c37eea81f5ba9d3274cea6c6a2940115a7746d846cb2"
+    },
+    {
+      "path": "results/manifests/chao-temporal-sample.json",
+      "sha256": "69ae928aa917860c75152e15458f68ee81508ac52effdd9dc96cc3415eb0cef5"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-confirmatory-selection.json",
+      "sha256": "e572e9ebea12a503a2041eae2b4d83a50093ee2a9e534bf86f69acc1fdbe153f"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/frozen-parameters.json",
+      "sha256": "3f797adf052691b373c7c66263c5fa3a19968ba6791daf822e828f6077d5cff1"
+    },
+    {
+      "path": "scripts/e4_relay_fixtures.py",
+      "sha256": "768c4064de3fbb6b1a35212a5e0ebad1fa0969560443c0a1a5b401be3fdbad13"
+    }
+  ],
+  "source_manifests": [
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-pilot.json",
+      "sha256": "ed9a5556d79db27e2d7ca5fbe050833ad49fa4867f651774dcfb2f5d1baa8b19"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-wide.json",
+      "sha256": "ec47c1f4e829d61f8b2226091408db82ed160ed2db012506a95bc10aac8836de"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-baselines.json",
+      "sha256": "641e912e6fd111dd706f20b665074dc01bee9b867001fb121fede1fd0790919b"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-confirmatory.json",
+      "sha256": "e6bb5504896ee85c1291b5442518eb954106d7e6d16aca8b31bb573ffd985241"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-extended.json",
+      "sha256": "06121d47ef17296d3c32d0a00281915ad7158abe9979091749dbc9946bcc2584"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-controlled.json",
+      "sha256": "9005fbe61ec2c57d9526df06e11800c4b09f117668286ac550c531ff3b5778ff"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-e4.json",
+      "sha256": "4cabdf2c0ef3a8371d4a1112ac2cf875b1eddeb895fedad7b535906bc1eed265"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-e6.json",
+      "sha256": "22325b0ec597fa7aed73c2d2d5480ab177af5ffd6df8c40a909582d580680fbf"
+    },
+    {
+      "path": "results/validation/chao-campaign-reduced-p4/manifests/chao-temporal.json",
+      "sha256": "1caf58219786935a428f61bb9d1b01303c6454f63e225e3694d6f3abf99e6cd2"
+    }
+  ],
+  "stages_found": [
+    "baselines",
+    "confirmatory",
+    "controlled",
+    "e4",
+    "e6",
+    "extended",
+    "pilot",
+    "temporal",
+    "wide"
+  ],
+  "stages_requested": [
+    "pilot",
+    "wide",
+    "baselines",
+    "confirmatory",
+    "extended",
+    "controlled",
+    "e4",
+    "e6",
+    "temporal"
+  ],
+  "validation_label": "chao-campaign-reduced-p4"
+}

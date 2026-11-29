@@ -1,0 +1,11 @@
+instance_id,agents,seed,regime,policy,reward_full,reward_policy,reward_gain_from_full,full_status,policy_status
+p2.3.a,3,42,C2,direct,70.0,70.0,0.0,completed,completed
+p2.3.a,3,42,C2,simultaneous,70.0,70.0,0.0,completed,completed
+p2.3.b,3,42,C2,direct,70.0,70.0,0.0,completed,completed
+p2.3.b,3,42,C2,simultaneous,70.0,70.0,0.0,completed,completed
+p2.3.c,3,42,C2,direct,80.0,70.0,10.0,completed,completed
+p2.3.c,3,42,C2,simultaneous,80.0,80.0,0.0,completed,completed
+p2.3.d,3,42,C2,direct,80.0,70.0,10.0,completed,completed
+p2.3.d,3,42,C2,simultaneous,80.0,80.0,0.0,completed,completed
+p2.3.e,3,42,C2,direct,80.0,70.0,10.0,completed,completed
+p2.3.e,3,42,C2,simultaneous,80.0,80.0,0.0,completed,completed

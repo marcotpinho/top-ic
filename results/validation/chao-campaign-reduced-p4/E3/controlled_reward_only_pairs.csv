@@ -1,0 +1,6 @@
+instance_id,seed,topicc_control,topicc_variant,topicc_status,topcc_status,topicc_reward,topcc_reward,reward_difference,paired,missing_reason
+p2.3.a,42,route_only,TOPICC-route-only-reward-only,completed,completed,70.0,60.0,10.0,True,
+p2.3.b,42,route_only,TOPICC-route-only-reward-only,completed,completed,70.0,60.0,10.0,True,
+p2.3.c,42,route_only,TOPICC-route-only-reward-only,completed,completed,90.0,70.0,20.0,True,
+p2.3.d,42,route_only,TOPICC-route-only-reward-only,completed,completed,95.0,80.0,15.0,True,
+p2.3.e,42,route_only,TOPICC-route-only-reward-only,completed,completed,90.0,105.0,-15.0,True,

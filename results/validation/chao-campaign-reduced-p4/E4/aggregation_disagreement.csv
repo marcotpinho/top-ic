@@ -1,0 +1,3 @@
+fixture,criterion,window_length,window_boundary,windows_checked,windows_json,aggregated_connected_all_windows,temporal_information_unavailable_at_horizon,unavailable_direction,status
+aggregate_connected_order_adverse,liu_time_aggregated_connectivity,3.0,closed,1,"[{""start"":0.0,""end"":3.0,""union_edges"":[[0,1],[1,2]],""connected"":true}]",True,True,"{'source': 2, 'receiver': 0}",checked
+closed_boundary_tangential_contact,liu_time_aggregated_connectivity,2.0,closed,3,"[{""start"":0.0,""end"":2.0,""union_edges"":[[0,1]],""connected"":true},{""start"":1.0,""end"":3.0,""union_edges"":[[0,1]],""connected"":true},{""start"":2.0,""end"":4.0,""union_edges"":[[0,1]],""connected"":true}]",True,False,,checked

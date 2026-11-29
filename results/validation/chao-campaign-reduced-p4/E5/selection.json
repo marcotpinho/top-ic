@@ -1,0 +1,10 @@
+{
+  "candidate_set_size": 5,
+  "instances": [
+    "p2.3.a",
+    "p2.3.b",
+    "p2.3.c",
+    "p2.3.e"
+  ],
+  "rule": "stable ID quantiles across confirmatory set, fixed without inspecting E5 outcomes"
+}

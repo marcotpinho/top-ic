@@ -359,13 +359,34 @@ def write_e1(rows, out, runs):
     fig.savefig(out / "reward_recovery_vs_tc.pdf")
     plt.close(fig)
     inventory_groups = defaultdict(lambda: defaultdict(list))
-    for row in valid:
-        if (has_stage(row, "wide") or has_stage(row, "pilot")) and row.get("regime") in {"C0", "Off"} and row.get("q") is not None:
+    stratified_basis = [row for row in valid if has_stage(row, "wide")]
+    if not stratified_basis:
+        stratified_basis = [row for row in valid if has_stage(row, "pilot")]
+    for row in stratified_basis:
+        if row.get("regime") in {"C0", "Off"} and row.get("q") is not None:
             inventory_groups[(row.get("family"), row.get("agents"))][row["regime"]].append(row["q"])
     stratified = []
     for (family, agents), values in sorted(inventory_groups.items(), key=lambda item: str(item[0])):
         stratified.append({"family": family, "agents": agents, "C0_n": len(values["C0"]), "C0_median_q": float(np.median(values["C0"])) if values["C0"] else None, "Off_n": len(values["Off"]), "Off_median_q": float(np.median(values["Off"])) if values["Off"] else None})
     write_csv(out / "stratified_reward.csv", stratified)
+    fig, ax = plt.subplots(figsize=(7.0, 4.5))
+    labels = [f"family {row['family']} / M={row['agents']}" for row in stratified]
+    positions = np.arange(len(stratified))
+    width = 0.36
+    for offset, regime, color in ((-width / 2, "C0", "#0072B2"), (width / 2, "Off", "#D55E00")):
+        medians = [row.get(f"{regime}_median_q") for row in stratified]
+        ax.bar(positions + offset, [value if value is not None else 0 for value in medians], width, label=regime, color=color)
+        for index, (value, row) in enumerate(zip(medians, stratified)):
+            if value is not None:
+                ax.text(index + offset, value, f"n={row[f'{regime}_n']}", ha="center", va="bottom", fontsize=7)
+    ax.set_xticks(positions, labels, rotation=20, ha="right")
+    ax.set(ylabel="Median normalized reward q", title="C0 and Off by Chao family and team size")
+    ax.grid(axis="y", alpha=0.25)
+    if stratified:
+        ax.legend()
+    fig.tight_layout()
+    fig.savefig(out / "stratified_reward.pdf")
+    plt.close(fig)
     write_csv(out / "regime_summary.csv", summary)
 
 
@@ -389,6 +410,10 @@ def event_rows(run, reference):
             val = run.get("info", {}).get("validation", {})
             if val.get("reward") is not None:
                 points.append((float(result.get("ElapsedSeconds", run.get("info", {}).get("elapsed_seconds", 0.0))), float(val["reward"])))
+    elif str(job.get("variant", "")).startswith("TOPCC-"):
+        for history in result.get("anytime_history", []):
+            if history.get("elapsed_seconds") is not None and history.get("reward") is not None:
+                points.append((float(history["elapsed_seconds"]), float(history["reward"])))
     else:
         stats = result.get("statistics", {})
         for history in stats.get("best_feasible_history", []):
@@ -409,6 +434,21 @@ def event_rows(run, reference):
     return clean
 
 
+def evaluation_rows(run):
+    history = run.get("result", {}).get("statistics", {}).get("evaluation_history", [])
+    values = []
+    best = -math.inf
+    for event in history:
+        if event.get("within_runtime_limit") is False or event.get("exact_evaluations") is None:
+            continue
+        reward = event.get("archive_best_reward")
+        if reward is None:
+            continue
+        best = max(best, float(reward))
+        values.append((int(event["exact_evaluations"]), best, event.get("elapsed_seconds")))
+    return values
+
+
 def threshold_time(points, reference, fraction):
     if reference is None or reference <= 0:
         return None
@@ -419,9 +459,11 @@ def threshold_time(points, reference, fraction):
 def write_e2(rows, runs, out):
     sisr = defaultdict(list)
     icc = defaultdict(list)
-    primary_stages = {"wide", "baselines", "confirmatory", "controlled"}
+    primary_stages = {"wide", "extended", "baselines", "confirmatory", "controlled"}
     for row in rows:
         if row.get("seed") != 42:
+            continue
+        if has_stage(row, "temporal") or row.get("variant") not in {"SISR-TOP", "TOPICC-full"}:
             continue
         if has_stage(row, "pilot") and any(candidate.get("instance_id") == row.get("instance_id") and candidate.get("seed") == 42 and any(has_stage(candidate, stage) for stage in primary_stages) and candidate.get("variant", "").startswith("SISR") for candidate in rows):
             continue
@@ -429,7 +471,7 @@ def write_e2(rows, runs, out):
             continue
         if str(row.get("variant", "")).startswith("SISR"):
             sisr[row.get("instance_id")].append(row)
-        elif row.get("regime") == "Off" or str(row.get("variant", "")).startswith("TOPICC-route-only-reward-only"):
+        elif row.get("regime") == "Off" and row.get("variant") == "TOPICC-full" and any(has_stage(row, stage) for stage in {"wide", "extended", "pilot"}):
             icc[row.get("instance_id")].append(row)
     result_rows, curves = [], []
     run_by_id = {run["job_id"]: run for run in runs}
@@ -445,22 +487,22 @@ def write_e2(rows, runs, out):
             run = run_by_id[row["job_id"]]
             points = event_rows(run, reference)
             for time, reward in points:
-                curves.append({"instance_id": instance_id, "variant": row["variant"], "seed": row["seed"], "elapsed_seconds": time, "best_reward": reward, "reference_reward": reference, "reference_kind": "SISR_600s_seed42" if reference_row and reference_row.get("time_limit_seconds") == 600 else "SISR_available_fallback" if reference_row else "unavailable"})
+                curves.append({"instance_id": instance_id, "variant": row["variant"], "curve_variant": f"{row['variant']} ({row.get('time_limit_seconds')}s)", "time_limit_seconds": row.get("time_limit_seconds"), "seed": row["seed"], "elapsed_seconds": time, "best_reward": reward, "reference_reward": reference, "reference_kind": "SISR_600s_seed42" if reference_row and reference_row.get("time_limit_seconds") == 600 else "SISR_available_fallback" if reference_row else "unavailable"})
             denominator = reference
-            result_rows.append({"instance_id": instance_id, "variant": row["variant"], "regime": row.get("regime"), "alpha": row.get("alpha"), "seed": row["seed"], "status": row["status"], "time_limit_seconds": row.get("time_limit_seconds"), "elapsed_seconds": row.get("elapsed_seconds"), "reward": row["reward"], "reference_reward": reference, "reference_job_id": reference_row.get("job_id") if reference_row else None, "relative_reward_pct": 100 * row["reward"] / denominator if row.get("reward") is not None and denominator and denominator > 0 else None, "gap_pct": 100 * (denominator - row["reward"]) / denominator if row.get("reward") is not None and denominator and denominator > 0 else None, "distance_max": row.get("max_route_length"), "ell": row.get("ell"), "budget_valid": row.get("has_feasible"), "reference_kind": "SISR_600s_seed42" if reference_row and reference_row.get("time_limit_seconds") == 600 else "SISR_available_fallback" if reference_row else "unavailable", "t90_seconds": threshold_time(points, reference, 0.90), "t95_seconds": threshold_time(points, reference, 0.95), "t99_seconds": threshold_time(points, reference, 0.99), "anytime_available": bool(points)})
+            result_rows.append({"instance_id": instance_id, "family": row.get("family"), "agents": row.get("agents"), "variant": row["variant"], "regime": row.get("regime"), "alpha": row.get("alpha"), "seed": row["seed"], "status": row["status"], "time_limit_seconds": row.get("time_limit_seconds"), "elapsed_seconds": row.get("elapsed_seconds"), "reward": row["reward"], "reference_reward": reference, "reference_job_id": reference_row.get("job_id") if reference_row else None, "relative_reward_pct": 100 * row["reward"] / denominator if row.get("reward") is not None and denominator and denominator > 0 else None, "gap_pct": 100 * (denominator - row["reward"]) / denominator if row.get("reward") is not None and denominator and denominator > 0 else None, "distance_max": row.get("max_route_length"), "ell": row.get("ell"), "budget_valid": row.get("has_feasible"), "reference_kind": "SISR_600s_seed42" if reference_row and reference_row.get("time_limit_seconds") == 600 else "SISR_available_fallback" if reference_row else "unavailable", "t90_seconds": threshold_time(points, reference, 0.90), "t95_seconds": threshold_time(points, reference, 0.95), "t99_seconds": threshold_time(points, reference, 0.99), "anytime_available": bool(points)})
     write_csv(out / "instance_results.csv", result_rows)
     write_csv(out / "anytime_points.csv", curves)
     method_summary = []
-    for variant in sorted({row["variant"] for row in result_rows}):
-        group = [row for row in result_rows if row["variant"] == variant]
+    for variant, family, agents, time_limit in sorted({(row["variant"], row.get("family"), row.get("agents"), row.get("time_limit_seconds")) for row in result_rows}, key=str):
+        group = [row for row in result_rows if row["variant"] == variant and row.get("family") == family and row.get("agents") == agents and row.get("time_limit_seconds") == time_limit]
         gaps = [row["gap_pct"] for row in group if row.get("gap_pct") is not None]
-        method_summary.append({"variant": variant, "jobs": len(group), "valid_pairs": len(gaps), "median_gap_pct": float(np.median(gaps)) if gaps else None, "median_relative_reward_pct": float(np.median([row["relative_reward_pct"] for row in group if row.get("relative_reward_pct") is not None])) if any(row.get("relative_reward_pct") is not None for row in group) else None, "fixed_reference_600s_pairs": sum(row.get("reference_kind") == "SISR_600s_seed42" for row in group), "fallback_reference_pairs": sum(row.get("reference_kind") == "SISR_available_fallback" for row in group)})
+        method_summary.append({"variant": variant, "family": family, "agents": agents, "time_limit_seconds": time_limit, "jobs": len(group), "valid_pairs": len(gaps), "median_gap_pct": float(np.median(gaps)) if gaps else None, "median_relative_reward_pct": float(np.median([row["relative_reward_pct"] for row in group if row.get("relative_reward_pct") is not None])) if any(row.get("relative_reward_pct") is not None for row in group) else None, "median_t90_seconds": float(np.median([row["t90_seconds"] for row in group if row.get("t90_seconds") is not None])) if any(row.get("t90_seconds") is not None for row in group) else None, "median_t95_seconds": float(np.median([row["t95_seconds"] for row in group if row.get("t95_seconds") is not None])) if any(row.get("t95_seconds") is not None for row in group) else None, "median_t99_seconds": float(np.median([row["t99_seconds"] for row in group if row.get("t99_seconds") is not None])) if any(row.get("t99_seconds") is not None for row in group) else None, "fixed_reference_600s_pairs": sum(row.get("reference_kind") == "SISR_600s_seed42" for row in group), "fallback_reference_pairs": sum(row.get("reference_kind") == "SISR_available_fallback" for row in group)})
     write_csv(out / "summary.csv", method_summary)
     fig, ax = plt.subplots(figsize=(7.0, 4.5))
-    for variant in sorted({row["variant"] for row in curves}):
+    for variant in sorted({row["curve_variant"] for row in curves}):
         group = defaultdict(list)
         for point in curves:
-            if point["variant"] == variant and point.get("reference_reward") and point["reference_reward"] > 0:
+            if point["curve_variant"] == variant and point.get("reference_reward") and point["reference_reward"] > 0:
                 group[point["elapsed_seconds"]].append(100 * point["best_reward"] / point["reference_reward"])
         times = sorted(group)
         if times:
@@ -535,6 +577,64 @@ def write_e3(rows, runs, out):
             paired = topicc.get("has_feasible") and matched.get("has_feasible")
             controlled.append({"instance_id": key[0], "seed": key[1], "topicc_control": label, "topicc_variant": topicc.get("variant"), "topicc_status": topicc.get("status"), "topcc_status": matched.get("status"), "topicc_reward": topicc.get("reward"), "topcc_reward": matched.get("reward"), "reward_difference": topicc["reward"] - matched["reward"] if paired else None, "paired": bool(paired), "missing_reason": None if paired else "one_or_both_jobs_have_no_validated_feasible_incumbent"})
     write_csv(out / "controlled_reward_only_pairs.csv", controlled)
+    topicc_control = {pair_key(row): row for row in rows if row.get("variant") == "TOPICC-full" and row.get("regime") == "C0" and row.get("status") == "completed" and row.get("has_feasible") and (has_stage(row, "wide") or has_stage(row, "confirmatory"))}
+    topcc_jobs = defaultdict(dict)
+    run_by_id = {run["job_id"]: run for run in runs}
+    for row in rows:
+        variant = row.get("variant")
+        if variant in {"TOPCC-native", "TOPCC-matched"} and row.get("status") == "completed" and row.get("has_feasible") and (has_stage(row, "baselines") or has_stage(row, "confirmatory")):
+            topcc_jobs[variant][pair_key(row)] = row
+    common_keys = {variant: set(topicc_control) & set(topcc_jobs[variant]) for variant in ("TOPCC-native", "TOPCC-matched")}
+    paired_keys = set.union(*common_keys.values()) if common_keys else set()
+    anytime_runs = {"TOPICC-full-C0": [row for key, row in topicc_control.items() if key in paired_keys]}
+    anytime_runs.update({variant: [row for key, row in jobs.items() if key in common_keys[variant]] for variant, jobs in topcc_jobs.items() if variant in common_keys})
+    anytime_rows, anytime_curves = [], defaultdict(list)
+    for method, method_rows in anytime_runs.items():
+        for row in method_rows:
+            run = run_by_id.get(row["job_id"])
+            total = row.get("total_reward")
+            if not run or not total or total <= 0:
+                continue
+            events = event_rows(run, None)
+            curve = []
+            for elapsed, reward in events:
+                point = {"job_id": row["job_id"], "instance_id": row.get("instance_id"), "seed": row.get("seed"), "method": method, "elapsed_seconds": elapsed, "best_reward": reward, "total_reward": total, "best_q": reward / total}
+                anytime_rows.append(point)
+                curve.append((elapsed, reward / total))
+            if curve:
+                anytime_curves[method].append(curve)
+    write_csv(out / "anytime_points.csv", anytime_rows)
+    fig, ax = plt.subplots(figsize=(7.0, 4.5))
+    all_times = [time for curves in anytime_curves.values() for curve in curves for time, _ in curve if time > 0]
+    if all_times:
+        grid = np.geomspace(min(all_times), max(all_times), 80) if min(all_times) < max(all_times) else np.asarray([min(all_times)])
+        for method, curves in sorted(anytime_curves.items()):
+            values = []
+            for curve in curves:
+                curve.sort()
+                times = np.asarray([item[0] for item in curve])
+                rewards = np.asarray([item[1] for item in curve])
+                indices = np.searchsorted(times, grid, side="right") - 1
+                values.append(np.asarray([rewards[index] if index >= 0 else np.nan for index in indices]))
+            matrix = np.asarray(values)
+            median = np.full(len(grid), np.nan)
+            q1, q3 = np.full(len(grid), np.nan), np.full(len(grid), np.nan)
+            for index in range(len(grid)):
+                observed = matrix[:, index][np.isfinite(matrix[:, index])]
+                if len(observed):
+                    median[index] = np.median(observed)
+                    q1[index], q3[index] = np.percentile(observed, [25, 75])
+            valid = np.isfinite(median)
+            ax.plot(grid[valid], median[valid], label=method)
+            ax.fill_between(grid[valid], q1[valid], q3[valid], alpha=0.15)
+    ax.set_xscale("log")
+    ax.set(xlabel="Elapsed wall time (s)", ylabel="Best normalized reward q", title="E3 anytime reward on paired instances")
+    ax.grid(alpha=0.25)
+    if anytime_curves:
+        ax.legend()
+    fig.tight_layout()
+    fig.savefig(out / "anytime_reward.pdf")
+    plt.close(fig)
     hv_rows = []
     allowed = {"TOPICC-full", "TOPCC-native", "TOPCC-matched", "TOPCC-matched-reward-only"}
     for run in runs:
@@ -680,7 +780,7 @@ def write_e4(runs, rows, out):
                 continue
             evidence = relay_evidence(policies)
             for policy, value in policies.items():
-                offline.append({"instance_id": job.get("instance_id"), "seed": job.get("seed"), "source_regime": job.get("regime"), "source_job_id": run["job_id"], "source_solution_index": solution_index, "source_solution_reward": solution.get("reward"), "policy": policy, "Amax": value.peak_staleness, "Tc": tc, "viable": value.peak_staleness <= tc + 1e-9, "directed_pairs_dependent_on_full_relay": evidence["dependent_directed_pairs"], "directed_pairs_dependent_on_temporal_relay": evidence["temporal_dependent_directed_pairs"], "indirect_clock_updates_full": evidence["indirect_clock_updates"], "max_contact_graph_hops_full": evidence["maximum_contact_graph_hops"], "mean_age_excess_integral": value.integrated_excess})
+                offline.append({"instance_id": job.get("instance_id"), "agents": run.get("inventory", {}).get("agents"), "seed": job.get("seed"), "source_regime": job.get("regime"), "source_job_id": run["job_id"], "source_solution_index": solution_index, "source_solution_reward": solution.get("reward"), "policy": policy, "Amax": value.peak_staleness, "Tc": tc, "viable": value.peak_staleness <= tc + 1e-9, "directed_pairs_dependent_on_full_relay": evidence["dependent_directed_pairs"], "directed_pairs_dependent_on_temporal_relay": evidence["temporal_dependent_directed_pairs"], "indirect_clock_updates_full": evidence["indirect_clock_updates"], "max_contact_graph_hops_full": evidence["maximum_contact_graph_hops"], "mean_age_excess_integral": value.integrated_excess})
     write_csv(out / "offline_relay_revaluation.csv", offline)
     write_csv(out / "relay_reoptimization.csv", optimized)
     stats = []
@@ -690,6 +790,9 @@ def write_e4(runs, rows, out):
     for (instance_id, policy), values in grouped.items():
         stats.append({"instance_id": instance_id, "policy": policy, "trajectories": len(values), "median_Amax": float(np.median([row["Amax"] for row in values])), "relay_updates_full": sum(row["indirect_clock_updates_full"] for row in values), "dependent_trajectory_count": sum(row["directed_pairs_dependent_on_full_relay"] > 0 for row in values), "temporal_dependent_trajectory_count": sum(row["directed_pairs_dependent_on_temporal_relay"] > 0 for row in values), "denominator": len(values), "viable_count": sum(row["viable"] for row in values), "viable_rate": sum(row["viable"] for row in values) / len(values)})
     write_csv(out / "relay_statistics.csv", stats)
+    by_agents = defaultdict(list)
+    for row in offline:
+        by_agents[(row.get("agents"), row["policy"])].append(row)
     by_candidate = defaultdict(dict)
     for row in offline:
         key = (row["instance_id"], row["source_job_id"], row["source_solution_index"])
@@ -702,7 +805,7 @@ def write_e4(runs, rows, out):
         for policy in ("direct", "simultaneous"):
             comparison = values.get(policy)
             if comparison:
-                dependent.append({"instance_id": key[0], "source_job_id": key[1], "source_solution_index": key[2], "source_solution_reward": full["source_solution_reward"], "policy": policy, "denominator_full_viable": True, "infeasible_without_policy": not comparison["viable"], "Amax_full": full["Amax"], "Amax_policy": comparison["Amax"], "delta_A": comparison["Amax"] - full["Amax"], "directed_pairs_dependent_on_full_relay": comparison["directed_pairs_dependent_on_full_relay"], "directed_pairs_dependent_on_temporal_relay": comparison["directed_pairs_dependent_on_temporal_relay"]})
+                dependent.append({"instance_id": key[0], "agents": full.get("agents"), "source_job_id": key[1], "source_solution_index": key[2], "source_solution_reward": full["source_solution_reward"], "policy": policy, "denominator_full_viable": True, "infeasible_without_policy": not comparison["viable"], "Amax_full": full["Amax"], "Amax_policy": comparison["Amax"], "delta_A": comparison["Amax"] - full["Amax"], "directed_pairs_dependent_on_full_relay": comparison["directed_pairs_dependent_on_full_relay"], "directed_pairs_dependent_on_temporal_relay": comparison["directed_pairs_dependent_on_temporal_relay"]})
     write_csv(out / "relay_dependence.csv", dependent)
     reoptimization = defaultdict(dict)
     for row in optimized:
@@ -713,8 +816,22 @@ def write_e4(runs, rows, out):
         for policy in ("direct", "simultaneous"):
             current = values.get(policy)
             if full and current:
-                gains.append({"instance_id": key[0], "seed": key[1], "regime": key[2], "policy": policy, "reward_full": full.get("reward"), "reward_policy": current.get("reward"), "reward_gain_from_full": (full["reward"] - current["reward"]) if full.get("reward") is not None and current.get("reward") is not None else None, "full_status": full.get("status"), "policy_status": current.get("status")})
+                gains.append({"instance_id": key[0], "agents": full.get("agents"), "seed": key[1], "regime": key[2], "policy": policy, "reward_full": full.get("reward"), "reward_policy": current.get("reward"), "reward_gain_from_full": (full["reward"] - current["reward"]) if full.get("reward") is not None and current.get("reward") is not None else None, "full_status": full.get("status"), "policy_status": current.get("status")})
     write_csv(out / "reoptimization_gain.csv", gains)
+    depend_by_agents = defaultdict(list)
+    for row in dependent:
+        depend_by_agents[(row.get("agents"), row["policy"])].append(row)
+    gains_by_agents = defaultdict(list)
+    for row in gains:
+        gains_by_agents[(row.get("agents"), row["policy"])].append(row)
+    team_summary = []
+    for (agents, policy), values in sorted(by_agents.items(), key=lambda item: (int(item[0][0] or 0), item[0][1])):
+        dependent_values = depend_by_agents.get((agents, policy), [])
+        gain_values = [row["reward_gain_from_full"] for row in gains_by_agents.get((agents, policy), []) if row.get("reward_gain_from_full") is not None]
+        deltas = [row["delta_A"] for row in dependent_values]
+        conditional_deltas = [row["delta_A"] for row in dependent_values if row["directed_pairs_dependent_on_full_relay"] > 0]
+        team_summary.append({"agents": agents, "policy": policy, "offline_trajectories": len(values), "median_Amax": float(np.median([row["Amax"] for row in values])), "viable_count": sum(row["viable"] for row in values), "viable_rate": sum(row["viable"] for row in values) / len(values), "dependent_trajectory_count": sum(row["directed_pairs_dependent_on_full_relay"] > 0 for row in values), "temporal_dependent_trajectory_count": sum(row["directed_pairs_dependent_on_temporal_relay"] > 0 for row in values), "infeasible_without_policy_count": sum(row["infeasible_without_policy"] for row in dependent_values), "full_viable_pair_denominator": len(dependent_values), "median_delta_A_vs_full": float(np.median(deltas)) if deltas else None, "median_delta_A_when_relay_dependent": float(np.median(conditional_deltas)) if conditional_deltas else None, "reoptimized_pairs": len(gain_values), "median_reward_gain_from_full": float(np.median(gain_values)) if gain_values else None})
+    write_csv(out / "relay_summary_by_agents.csv", team_summary)
     fixture_path = ROOT / "results/validation/e4-relay-fixtures/result.json"
     disagreements = []
     if fixture_path.is_file():
@@ -729,9 +846,7 @@ def write_e4(runs, rows, out):
 
 
 def plot_relay_example(sources, path):
-    selected = None
-    policies = None
-    selected_solution = None
+    candidates = []
     for run in sources:
         if int(run.get("inventory", {}).get("agents") or 0) < 3:
             continue
@@ -743,10 +858,12 @@ def plot_relay_example(sources, path):
             if solution.get("feasible") and solution.get("trajectories"):
                 policies = contact_sweeps(solution, float(tc))
                 if policies:
-                    selected, selected_solution = run, solution
-                    break
-        if selected:
-            break
+                    score = max(policies["direct"].peak_staleness - policies["full"].peak_staleness, policies["simultaneous"].peak_staleness - policies["full"].peak_staleness)
+                    candidates.append((score, run, solution, policies))
+    if candidates:
+        _, selected, selected_solution, policies = max(candidates, key=lambda item: (item[0], item[1]["job"].get("instance_id", ""), -int(item[2].get("reward", 0))))
+    else:
+        selected = None
     if not selected:
         return
     fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.8))
@@ -773,6 +890,8 @@ def plot_relay_example(sources, path):
     axes[2].axhline(float(selected["result"]["config"].get("recurrence_bound", 0)), color="black", linestyle="--", label="$T_c$")
     axes[2].set(title="Directed peak age by policy", ylabel="$A_{max}$ (s)")
     axes[2].legend(fontsize=7)
+    if max(value for _, value in policies_data) - min(value for _, value in policies_data) <= 1e-9:
+        axes[2].text(0.5, 0.95, "No policy-dependent age observed in this trajectory", transform=axes[2].transAxes, ha="center", va="top", fontsize=8)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -936,7 +1055,17 @@ def write_e6(rows, runs, out):
         if not has_stage(run, "e6"):
             continue
         statistics = run.get("result", {}).get("statistics", {})
-        repair_rows.append({"job_id": run["job_id"], "instance_id": run["job"].get("instance_id"), "seed": run["job"].get("seed"), "regime": run["job"].get("regime"), "variant": run["job"].get("variant"), "status": run["status"], "repair_calls": statistics.get("communication_repair_calls"), "repair_reduced_cv": statistics.get("communication_repair_reduced"), "repair_zeroed_cv": statistics.get("communication_repair_zeroed"), "repair_front_entries": statistics.get("communication_repair_front_entries"), "repair_success_rate": statistics.get("communication_repair_success_rate"), "repair_history_count": len(statistics.get("communication_repair_history", []))})
+        history = statistics.get("communication_repair_history", [])
+        call_groups = []
+        for event in history:
+            if event.get("round") == 1 or not call_groups:
+                call_groups.append([])
+            call_groups[-1].append(event)
+        calls = int(statistics.get("communication_repair_calls", len(call_groups)))
+        zeroed = int(statistics.get("communication_repair_zeroed", sum(bool(group) and float(group[-1].get("after_cv", math.inf)) <= 1e-9 for group in call_groups)))
+        reduced = int(statistics.get("communication_repair_reduced", len(call_groups)))
+        front_entries = sum(int(values.get("accepted_front", 0)) for name, values in statistics.get("operator_counts", {}).items() if name.startswith("communication_repair"))
+        repair_rows.append({"job_id": run["job_id"], "instance_id": run["job"].get("instance_id"), "seed": run["job"].get("seed"), "regime": run["job"].get("regime"), "variant": run["job"].get("variant"), "status": run["status"], "repair_calls": calls, "repair_reduced_cv": reduced, "repair_zeroed_cv": zeroed, "repair_front_entries": front_entries, "repair_successful_valid_comm_feasible_calls": zeroed, "repair_success_rate_valid_comm_feasible": zeroed / calls if calls else None, "repair_history_count": len(history), "repair_metrics_status": "recorded" if history or calls else "zero events recorded"})
     write_csv(out / "repair_statistics.csv", repair_rows)
     curve_rows = []
     for run in runs:
@@ -946,6 +1075,19 @@ def write_e6(rows, runs, out):
             curve_rows.append({"job_id": run["job_id"], "instance_id": run["job"].get("instance_id"), "seed": run["job"].get("seed"), "regime": run["job"].get("regime"), "variant": run["job"].get("variant"), "elapsed_seconds": event[0], "best_reward": event[1]})
     write_csv(out / "anytime_points.csv", curve_rows)
     plot_e6(pairs, curve_rows, out)
+    eval_rows = []
+    eval_curves = defaultdict(list)
+    for run in runs:
+        if not has_stage(run, "e6"):
+            continue
+        total = run_row(run).get("total_reward")
+        for evaluations, reward, elapsed in evaluation_rows(run):
+            row = {"job_id": run["job_id"], "instance_id": run["job"].get("instance_id"), "seed": run["job"].get("seed"), "regime": run["job"].get("regime"), "variant": run["job"].get("variant"), "exact_evaluations": evaluations, "best_reward": reward, "best_q": reward / total if total and total > 0 else None, "elapsed_seconds": elapsed}
+            eval_rows.append(row)
+            if row["best_q"] is not None:
+                eval_curves[row["variant"]].append((run["job_id"], evaluations, row["best_q"]))
+    write_csv(out / "anytime_evaluations.csv", eval_rows)
+    plot_evaluations(eval_curves, out / "anytime_evaluations.pdf")
 
 
 def run_by_job(runs, job_id):
@@ -1042,6 +1184,42 @@ def plot_e6(pairs, curves, out):
         ax.legend(fontsize=6)
     fig.tight_layout()
     fig.savefig(out / "anytime_ablation.pdf")
+    plt.close(fig)
+
+
+def plot_evaluations(curves, path):
+    fig, ax = plt.subplots(figsize=(7.5, 4.8))
+    all_counts = [count for values in curves.values() for _, count, _ in values if count > 0]
+    if all_counts:
+        grid = np.geomspace(min(all_counts), max(all_counts), 80) if min(all_counts) < max(all_counts) else np.asarray([min(all_counts)])
+        for variant, values in sorted(curves.items()):
+            by_job = defaultdict(list)
+            for job_id, count, reward in values:
+                by_job[job_id].append((count, reward))
+            matrix = []
+            for points in by_job.values():
+                points.sort()
+                counts = np.asarray([row[0] for row in points])
+                rewards = np.asarray([row[1] for row in points])
+                indices = np.searchsorted(counts, grid, side="right") - 1
+                matrix.append(np.asarray([rewards[index] if index >= 0 else np.nan for index in indices]))
+            matrix = np.asarray(matrix)
+            median, q1, q3 = np.full(len(grid), np.nan), np.full(len(grid), np.nan), np.full(len(grid), np.nan)
+            for index in range(len(grid)):
+                observed = matrix[:, index][np.isfinite(matrix[:, index])]
+                if len(observed):
+                    median[index] = np.median(observed)
+                    q1[index], q3[index] = np.percentile(observed, [25, 75])
+            valid = np.isfinite(median)
+            ax.plot(grid[valid], median[valid], label=variant)
+            ax.fill_between(grid[valid], q1[valid], q3[valid], alpha=0.15)
+    ax.set_xscale("log")
+    ax.set(xlabel="Exact evaluations", ylabel="Best feasible normalized reward q", title="E6 anytime reward by search work")
+    ax.grid(alpha=0.25)
+    if all_counts:
+        ax.legend(fontsize=6)
+    fig.tight_layout()
+    fig.savefig(path)
     plt.close(fig)
 
 

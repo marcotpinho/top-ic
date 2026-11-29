@@ -1,0 +1,101 @@
+job_id,instance_id,seed,regime,variant,status,repair_calls,repair_reduced_cv,repair_zeroed_cv,repair_front_entries,repair_successful_valid_comm_feasible_calls,repair_success_rate_valid_comm_feasible,repair_history_count,repair_metrics_status
+9ee4b7db5582a44e7f0d,p2.3.a,42,C0,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+1b351fb69cd8947ebdbb,p2.3.a,42,C2,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+c1a3e4a8c7daaf8f2900,p2.3.a,42,Off,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+43defc96a837b0491f0d,p2.3.a,42,C0,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+90b51e54b5e96390bf2f,p2.3.a,42,C2,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+b5d63048fe79fe78e0f4,p2.3.a,42,Off,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+0486af2a955170c15d11,p2.3.a,42,C0,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+8c438de9dbea93f02725,p2.3.a,42,C2,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+9cf77679ec5201390eb6,p2.3.a,42,Off,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+5b5af7fe3fa4b59a4188,p2.3.a,42,C0,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+9a79646d0f650387fabc,p2.3.a,42,C2,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+f319664bbdc64be90a2a,p2.3.a,42,Off,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+bb1c12c318b0f3c86a27,p2.3.a,42,C0,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+90eccf91cdd49b1a3c1e,p2.3.a,42,C2,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+dc83e4cc89ce7741005a,p2.3.a,42,C0,TOPICC-E6B-repair-1-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+db1e48d168e302354965,p2.3.a,42,C2,TOPICC-E6B-repair-1-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+ab8a05c6570687b8428e,p2.3.a,42,C0,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+19610763bf59f124fe68,p2.3.a,42,C2,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+abe0d3e0dc386b09cc55,p2.3.a,42,C0,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+61696b3e7cdfc92358ab,p2.3.a,42,C2,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+b7f4ac5d82754f4a7bbf,p2.3.b,42,C0,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+05006c51988b57d91dc7,p2.3.b,42,C2,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+8220f918c8a11d21ccf5,p2.3.b,42,Off,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+c8212e26888cedb14f20,p2.3.b,42,C0,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+b5118ee0d8836963e6ec,p2.3.b,42,C2,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+0c119a07289a401d9999,p2.3.b,42,Off,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+4a739f819ebc081b186b,p2.3.b,42,C0,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+7eabec797f04cc323b22,p2.3.b,42,C2,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+f5f90688b07de471d110,p2.3.b,42,Off,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+4e1e3558264e46897048,p2.3.b,42,C0,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+d0748c6305771b8c917d,p2.3.b,42,C2,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+6ac855bfbc8a287937f7,p2.3.b,42,Off,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+e9cdc8c7fcc6b0ea0679,p2.3.b,42,C0,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+f6d9c2eba20e3621dde8,p2.3.b,42,C2,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+cd37a0e226e6bddf9808,p2.3.b,42,C0,TOPICC-E6B-repair-1-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+695a422e5b2d1de4c4f4,p2.3.b,42,C2,TOPICC-E6B-repair-1-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+f74c53e03b79c4c72a8c,p2.3.b,42,C0,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+49a458b9aa85ef279c4c,p2.3.b,42,C2,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+717bb75fb8de3a56e1f0,p2.3.b,42,C0,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+911cae5b28094b58075c,p2.3.b,42,C2,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+cce082126ac8070f20a9,p2.3.c,42,C0,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+fed2d606e623ae4e47d9,p2.3.c,42,C2,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+529670246c226214fd2a,p2.3.c,42,Off,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+918661e73ce9f6b2c573,p2.3.c,42,C0,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+95539a7cba912ae5b1ac,p2.3.c,42,C2,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+a4859de71b6f1b07f7b8,p2.3.c,42,Off,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+5729213ca6ed144ef567,p2.3.c,42,C0,TOPICC-E6A-fixed-1-free-1,completed,1,1,1,0,1,1.0,1,recorded
+1c29b31e56e19b6fdc66,p2.3.c,42,C2,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+19801fc63197b71ed860,p2.3.c,42,Off,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+2dd8891b1e1c94975eea,p2.3.c,42,C0,TOPICC-E6A-fixed-1-free-0,completed,1,1,1,0,1,1.0,1,recorded
+7b90d640449d2138dd3d,p2.3.c,42,C2,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+36746c73466954b44192,p2.3.c,42,Off,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+961c1226be411c17c4bf,p2.3.c,42,C0,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+36bc55b505d149c3030b,p2.3.c,42,C2,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+e2786859519d71f29713,p2.3.c,42,C0,TOPICC-E6B-repair-1-pool-0,completed,1,1,1,0,1,1.0,1,recorded
+206a3397632d40da0aca,p2.3.c,42,C2,TOPICC-E6B-repair-1-pool-0,completed,1,1,1,0,1,1.0,1,recorded
+46c9f870b4d0e66a31cf,p2.3.c,42,C0,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+18d5670f239d06c78195,p2.3.c,42,C2,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+d0f318cae59a8bf9429a,p2.3.c,42,C0,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+2d158a7bff1c03f15edf,p2.3.c,42,C2,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+23f4ddadcf9232f205a1,p2.3.d,42,C0,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+c5511d6460444d885083,p2.3.d,42,C2,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+4bb6c1ddcd27eba8d970,p2.3.d,42,Off,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+c92a80976a670775487f,p2.3.d,42,C0,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+5b1a99b48d85c831ab3d,p2.3.d,42,C2,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+239c8984a0cfc74e2446,p2.3.d,42,Off,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+5ccf10f5872c737034d9,p2.3.d,42,C0,TOPICC-E6A-fixed-1-free-1,completed,1,1,1,0,1,1.0,1,recorded
+cc622cb34518dc073c96,p2.3.d,42,C2,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+ece87ecf00afa026e394,p2.3.d,42,Off,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+c8c8b36b76dba7ad83ab,p2.3.d,42,C0,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+c73978f8433308c01671,p2.3.d,42,C2,TOPICC-E6A-fixed-1-free-0,completed,1,1,1,1,1,1.0,1,recorded
+b0b560cab6c1de1c2576,p2.3.d,42,Off,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+7a712938513747fb6588,p2.3.d,42,C0,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+20590be105310697fe33,p2.3.d,42,C2,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+44bdecbfe89223fc9cc8,p2.3.d,42,C0,TOPICC-E6B-repair-1-pool-0,completed,1,1,1,0,1,1.0,1,recorded
+aefae4679d6757c28c9a,p2.3.d,42,C2,TOPICC-E6B-repair-1-pool-0,completed,1,1,1,0,1,1.0,1,recorded
+33df9bf53ffd23e9c8b9,p2.3.d,42,C0,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+7e57bff25114e70fb790,p2.3.d,42,C2,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+98443a273bdc256705a4,p2.3.d,42,C0,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+79af5a0145d8035e2e9a,p2.3.d,42,C2,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+fdeecb28572d8c912a31,p2.3.e,42,C0,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+dc21ac2a7e986fbd4b2c,p2.3.e,42,C2,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+2663fd591def1c63c399,p2.3.e,42,Off,TOPICC-full,completed,0,0,0,0,0,,0,zero events recorded
+4f8c52b8708ead1f35db,p2.3.e,42,C0,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+c952fdcd2523b8d4e7a5,p2.3.e,42,C2,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+e7cc38574d532a095e86,p2.3.e,42,Off,TOPICC-E6A-fixed-0-free-0,completed,0,0,0,0,0,,0,zero events recorded
+28feb50dc5d43b9f5c87,p2.3.e,42,C0,TOPICC-E6A-fixed-1-free-1,completed,1,1,1,3,1,1.0,1,recorded
+b7c96c899a07e5dc6b14,p2.3.e,42,C2,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+e1a252d5b6068d1f36eb,p2.3.e,42,Off,TOPICC-E6A-fixed-1-free-1,completed,0,0,0,0,0,,0,zero events recorded
+caa82b4ae020f584851a,p2.3.e,42,C0,TOPICC-E6A-fixed-1-free-0,completed,1,1,1,0,1,1.0,1,recorded
+9bba1cad768c26d7dd10,p2.3.e,42,C2,TOPICC-E6A-fixed-1-free-0,completed,1,1,1,1,1,1.0,1,recorded
+77d060c32555b9a20602,p2.3.e,42,Off,TOPICC-E6A-fixed-1-free-0,completed,0,0,0,0,0,,0,zero events recorded
+740e9c3ed50200817f93,p2.3.e,42,C0,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+ea872e61e9bba2fd3ab9,p2.3.e,42,C2,TOPICC-full,completed,1,1,1,0,1,1.0,1,recorded
+94358ed4afd584c308d6,p2.3.e,42,C0,TOPICC-E6B-repair-1-pool-0,completed,1,1,1,0,1,1.0,1,recorded
+15446133d6883735fe30,p2.3.e,42,C2,TOPICC-E6B-repair-1-pool-0,completed,1,1,1,0,1,1.0,1,recorded
+ad047e031142d80cb845,p2.3.e,42,C0,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+873bf514431d159e7d8c,p2.3.e,42,C2,TOPICC-E6B-repair-0-pool-1,completed,0,0,0,0,0,,0,zero events recorded
+19ff30093d6483be7bb5,p2.3.e,42,C0,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded
+2c075e08326458360468,p2.3.e,42,C2,TOPICC-E6B-repair-0-pool-0,completed,0,0,0,0,0,,0,zero events recorded

@@ -1,0 +1,16 @@
+factorial,variant,regime,paired_n,mean_reward_difference,median_reward_difference
+E6A,TOPICC-E6A-fixed-0-free-0,C0,5,4.0,10.0
+E6A,TOPICC-E6A-fixed-1-free-1,C0,5,17.0,15.0
+E6A,TOPICC-E6A-fixed-1-free-0,C0,5,20.0,10.0
+E6B,TOPICC-E6B-repair-1-pool-0,C0,5,0.0,0.0
+E6B,TOPICC-E6B-repair-0-pool-1,C0,5,4.0,0.0
+E6B,TOPICC-E6B-repair-0-pool-0,C0,5,4.0,0.0
+E6A,TOPICC-E6A-fixed-0-free-0,C2,5,4.0,0.0
+E6A,TOPICC-E6A-fixed-1-free-1,C2,5,10.0,10.0
+E6A,TOPICC-E6A-fixed-1-free-0,C2,5,19.0,25.0
+E6B,TOPICC-E6B-repair-1-pool-0,C2,5,0.0,0.0
+E6B,TOPICC-E6B-repair-0-pool-1,C2,5,0.0,0.0
+E6B,TOPICC-E6B-repair-0-pool-0,C2,5,-8.0,-10.0
+E6A,TOPICC-E6A-fixed-0-free-0,Off,5,7.0,0.0
+E6A,TOPICC-E6A-fixed-1-free-1,Off,5,11.0,10.0
+E6A,TOPICC-E6A-fixed-1-free-0,Off,5,13.0,10.0
