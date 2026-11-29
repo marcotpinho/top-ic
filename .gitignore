@@ -16,6 +16,8 @@ scripts/
 scripts/*
 !scripts/run_experiment.py
 !scripts/chao_campaign_jobs.py
+!scripts/chao_campaign.py
+!scripts/chao_campaign_profile.py
 maps/
 topcc.egg-info/
 benchmarks/
