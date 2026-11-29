@@ -35,6 +35,14 @@ E6_ROOT = ROOT / "results/validation/e6-config-smoke"
 FIXTURE_ROOT = ROOT / "results/validation/e4-relay-fixtures"
 TEMPORAL_MANIFEST = ROOT / "results/manifests/chao-temporal-sample.json"
 PARITY_INSTANCE = ROOT / "maps/chao/official/p4.2.a.json"
+FORMAL_ROOT = ROOT / "results/validation/formal-contracts/2026-11-29"
+FORMAL_SUITES = {
+    "A": FORMAL_ROOT / "A-contacts-rerun4",
+    "B": FORMAL_ROOT / "B-propagation",
+    "F": FORMAL_ROOT / "F-batch",
+    "G": FORMAL_ROOT / "G-properties-with-determinism-rerun2",
+}
+G6_RUNS = (FORMAL_ROOT / "G6/determinism-1", FORMAL_ROOT / "G6/determinism-2")
 POLICIES = ("direct", "simultaneous", "full")
 
 
@@ -362,6 +370,66 @@ def _monotonicity_check(icc: dict, problem: dict) -> dict:
     return {"thresholds": [*thresholds[:3], "inf"], "cv": cvs, "peak_staleness": peaks}
 
 
+def _formal_contract_checks(checks: list, evidence: list) -> bool:
+    check_start = len(checks)
+    reports = {}
+    for suite, directory in FORMAL_SUITES.items():
+        report_path = directory / "report.json"
+        report = json.loads(report_path.read_text()) if report_path.is_file() else {}
+        reports[suite] = report
+        for name in ("README.md", "reproduce.sh", "run.log", "run-info.json", "report.json"):
+            _add_evidence(evidence, directory / name)
+        report_ok = (
+            report.get("status") == "ok"
+            and report.get("failed") == 0
+            and report.get("passed", 0) > 0
+            and all(item.get("passed") is True for item in report.get("checks", []))
+        )
+        if suite == "G":
+            report_ok = report_ok and any(
+                item.get("name") == "G6 deterministic result" and item.get("passed") is True
+                for item in report.get("checks", [])
+            )
+        if suite == "F":
+            f1 = next((item for item in report.get("checks", []) if item.get("name") == "F1 generated valid solutions"), {})
+            report_ok = report_ok and f1.get("evidence", {}).get("requested") == 10000 and f1.get("evidence", {}).get("generated") == 10000
+        _check(checks, f"formal_suite:{suite}", report_ok, {"status": report.get("status"), "passed": report.get("passed"), "failed": report.get("failed"), "check_count": len(report.get("checks", [])), "result": str(report_path.relative_to(ROOT))})
+    g6_data = []
+    for index, directory in enumerate(G6_RUNS, 1):
+        info = _bundle(checks, evidence, f"formal-G6-determinism-{index}", directory)
+        result_path = directory / "result.json"
+        data = json.loads(result_path.read_text()) if result_path.is_file() else {}
+        g6_data.append((info, data))
+        _check(checks, f"formal_G6_run:{index}", bool(info.get("repository_revision")) and _ancestor(ROOT, info.get("repository_revision", ""), _revision()) and data.get("statistics", {}).get("evaluated") == 2000 and data.get("config", {}).get("seed") == 42 and float(data.get("elapsed_seconds", math.inf)) < float(data.get("config", {}).get("max_seconds", 0)) + 0.05, {"revision": info.get("repository_revision"), "evaluated": data.get("statistics", {}).get("evaluated"), "seed": data.get("config", {}).get("seed"), "elapsed_seconds": data.get("elapsed_seconds"), "max_seconds": data.get("config", {}).get("max_seconds")})
+    if all(data for _, data in g6_data):
+        first, second = g6_data[0][1], g6_data[1][1]
+        config_match = first.get("config") == second.get("config")
+        first_command = list(g6_data[0][0].get("command", []))
+        second_command = list(g6_data[1][0].get("command", []))
+        for command in (first_command, second_command):
+            if "--output" in command:
+                del command[command.index("--output"):command.index("--output") + 2]
+        _check(checks, "formal_G6_identical_configuration", config_match and first_command == second_command, {"config_match": config_match, "commands_match_after_output_path": first_command == second_command})
+    else:
+        _check(checks, "formal_G6_identical_configuration", False, {"error": "one or both run results are missing"})
+    required_suites = all(
+        reports.get(suite, {}).get("status") == "ok"
+        and reports.get(suite, {}).get("failed") == 0
+        for suite in FORMAL_SUITES
+    )
+    g6_check = any(
+        item.get("name") == "G6 deterministic result" and item.get("passed") is True
+        for item in reports.get("G", {}).get("checks", [])
+    )
+    return (
+        required_suites
+        and g6_check
+        and bool(g6_data)
+        and all(data for _, data in g6_data)
+        and all(row["status"] == "passed" for row in checks[check_start:])
+    )
+
+
 def _readme(output_dir: Path, command: list[str]) -> None:
     template = (ROOT / "docs/templates/README.md").read_text()
     template = re.sub(r"\{[A-Z0-9_]+\}", "not applicable to independent contract gate", template)
@@ -373,7 +441,7 @@ def _readme(output_dir: Path, command: list[str]) -> None:
     template = re.sub(r"^- \*\*Neighborhood execution log:\*\*.*$", "- **Execution log:** [run.log](run.log), recording contract checks and evidence hashes.", template, flags=re.MULTILINE)
     template += (
         "\n## Independent contract checks\n\n"
-        "The gate checks committed E4/E6 evidence, route-only matched parity, unique task decisions, deterministic KOP velocities, piecewise trajectory continuity, geometric budget accounting including FREE, exact between-sample contacts, an isolated tangency, same-trajectory Tc monotonicity, and authored temporal case hashes. It does not test or introduce collision avoidance. The formal unit gate remains pending and was not run.\n\n"
+        "The gate checks committed E4/E6 evidence, route-only matched parity, unique task decisions, deterministic KOP velocities, piecewise trajectory continuity, geometric budget accounting including FREE, exact between-sample contacts, an isolated tangency, same-trajectory Tc monotonicity, authored temporal case hashes, and the executed A/B/F/G formal contract suites with deterministic G6 runs. Script-based formal suites passed; this repository has no pytest test module and none was added. It does not test or introduce collision avoidance.\n\n"
         "Reproduce from the repository root:\n\n"
         f"```sh\n{__import__('shlex').join(command)}\n```\n"
     )
@@ -417,12 +485,19 @@ def run_gate(output: Path) -> dict:
         "src/entities/search/Neighborhood.py",
         "src/entities/search/ParetoPool.py",
         "src/entities/search/Runner.py",
+        "tst/common.py",
+        "tst/verify_contacts.py",
+        "tst/verify_propagation.py",
+        "tst/verify_batch.py",
+        "tst/verify_properties.py",
+        "tst/run_verification.py",
     ]
     for relative in critical_paths:
         _add_evidence(evidence, ROOT / relative)
     dirty = subprocess.check_output(["git", "status", "--porcelain", "--", *critical_paths], cwd=ROOT, text=True).splitlines()
     untracked_critical = [relative for relative in critical_paths if subprocess.run(["git", "ls-files", "--error-unmatch", relative], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0]
     _check(checks, "critical_source_committed", not dirty and not untracked_critical, {"dirty_critical_paths": dirty, "untracked_critical_paths": untracked_critical, "revision": head})
+    formal_gate_passed = _formal_contract_checks(checks, evidence)
     temporal = json.loads(TEMPORAL_MANIFEST.read_text())
     temporal_errors = []
     for row in temporal["instances"]:
@@ -549,8 +624,8 @@ def run_gate(output: Path) -> dict:
         "branch": branch,
         "started_utc": started,
         "finished_utc": datetime.now(UTC).isoformat(),
-        "formal_unit_gate": "pending",
-        "formal_unit_gate_note": "No unit tests were created or run; this is an independent system/contract gate.",
+        "formal_unit_gate": "passed" if formal_gate_passed else "blocked",
+        "formal_unit_gate_note": "Script-based formal contract suites A/B/F/G and two deterministic G6 runs were executed; no pytest test module was present or added.",
         "checks": checks,
         "evidence": evidence,
         "summary": {

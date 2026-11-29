@@ -225,8 +225,11 @@ def evaluate_communication(
                 combined = merge_intervals((*prefix, *suffix))
                 records.append(ContactRecord((m, n), combined, combined))
                 if metrics is not None:
-                    metrics["pairs_partially_rebuilt"] += 1
-                    metrics["contact_prefix_intervals_reused"] += len(prefix)
+                    if prefix:
+                        metrics["pairs_partially_rebuilt"] += 1
+                        metrics["contact_prefix_intervals_reused"] += len(prefix)
+                    else:
+                        metrics["pairs_rebuilt"] += 1
             else:
                 raw = pair_contacts(
                     trajectories[m], trajectories[n], horizon, rssi_threshold

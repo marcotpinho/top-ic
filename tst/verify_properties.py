@@ -8,6 +8,7 @@ from pathlib import Path
 from common import CheckLog, close, piece, records, trajectory
 from topcc.core.evaluation.communication import sweep
 from topcc.core.evaluation.contacts import pair_contacts
+from topcc.core.evaluation.rssi import rssi
 from topcc.entities.evaluation.ContactUncertain import ContactUncertain
 from verify_propagation import CASES, violation
 
@@ -25,7 +26,9 @@ def normalize_json(value):
                 "profiling",
                 "generation_seconds",
                 "evaluation_seconds",
+                "incremental_seconds",
                 "total_seconds",
+                "time_checkpoints",
             }
         }
     if isinstance(value, list):
@@ -37,7 +40,7 @@ def classify_tangent(offset):
     first = trajectory([piece((0, 0), (1, 0), (0, 0), 10)], 10)
     second = trajectory([piece((5, 2 + offset), (0, 0), (0, 0), 10)], 10)
     try:
-        intervals = pair_contacts(first, second, 10, 2)
+        intervals = pair_contacts(first, second, 10, rssi(2))
     except ContactUncertain:
         return "unresolved"
     return intervals
@@ -93,22 +96,13 @@ def main():
         {"original": original.pair_peaks, "restored": restored},
     )
 
-    mentions = []
-    for path in ROOT.rglob("*"):
-        if not path.is_file() or ".git" in path.parts or "results" in path.parts:
-            continue
-        try:
-            text = path.read_text()
-        except (UnicodeDecodeError, OSError):
-            continue
-        if "handshake" in text.lower():
-            mentions.append(str(path.relative_to(ROOT)))
-    allowed = {
-        "spec/plano-testes.md",
-        "tst/README.md",
-        "tst/verify_properties.py",
-    }
-    log.check("G7 handshake references", set(mentions) <= allowed, mentions)
+    source = ROOT / "src"
+    mentions = [
+        str(path.relative_to(ROOT))
+        for path in source.rglob("*.py")
+        if "handshake" in path.read_text().lower()
+    ]
+    log.check("G7 obsolete handshake logic in runtime", not mentions, mentions)
 
     for offset in (-1e-9, 0.0, 1e-9):
         classifications = [classify_tangent(offset) for _ in range(5)]

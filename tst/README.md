@@ -37,7 +37,7 @@ Isso cria em `tst/instances/` M1/M2/M3/M5, variações de orçamento, escala e v
 
 - A cobre A1–A9: contatos constantes, cruzamentos, tangências, incerteza numérica, quártico, fronteiras de peças, presença terminal e reuso incremental.
 - B cobre B1–B9: relay, store-and-forward, ordem temporal, cadeia, componente simultânea, CV e assimetria.
-- G cobre monotonicidade de CV, equivalência `Delta <= Tc`, independência dos picos, M=1 no avaliador de comunicação, permutação, handshake e estabilidade de tangências. G6 é completado depois das duas runs determinísticas.
+- G cobre monotonicidade de CV, equivalência `Delta <= Tc`, independência dos picos, M=1 no avaliador de comunicação, permutação e estabilidade de tangências. G7 verifica que o código runtime em `src/` não implementa o handshake legado; documentação e datasets legados ficam fora dessa busca. G6 é completado depois das duas runs determinísticas.
 
 ## 3. Conferir a campanha sem executá-la
 

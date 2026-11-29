@@ -133,6 +133,11 @@ def main():
         "finished_utc": datetime.now(UTC).isoformat(),
         "elapsed_seconds": elapsed,
         "command": command,
+        "repository_revision": subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False
+        ).stdout.strip(),
+        "python_version": sys.version.split()[0],
+        "platform": sys.platform,
     }
     (output / "run-info.json").write_text(json.dumps(run_info, indent=2) + "\n")
     (output / "README.md").write_text(

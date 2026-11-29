@@ -7,6 +7,7 @@ from math import sqrt
 from common import CheckLog, close, piece, trajectory
 from topcc.core.evaluation.communication import evaluate_communication, sweep
 from topcc.core.evaluation.contacts import pair_contacts
+from topcc.core.evaluation.rssi import rssi
 from topcc.entities.evaluation.ContactRecord import ContactRecord
 from topcc.entities.evaluation.ContactUncertain import ContactUncertain
 
@@ -20,7 +21,7 @@ def moving(position, velocity, duration=10.0, acceleration=(0.0, 0.0), completio
 
 def evaluate_pair(first, second, radius=2.0, recurrence=5.0):
     horizon = max(first.completion_time, second.completion_time)
-    intervals = pair_contacts(first, second, horizon, radius)
+    intervals = pair_contacts(first, second, horizon, rssi(radius))
     communication = sweep(
         2,
         horizon,
@@ -61,15 +62,15 @@ def main():
 
     for name, offset in (("A5a", 1e-10), ("A5b", -1e-10)):
         try:
-            pair_contacts(first, moving((5, 2 + offset), (0, 0)), 10.0, 2.0)
+            pair_contacts(first, moving((5, 2 + offset), (0, 0)), 10.0, rssi(2.0))
         except ContactUncertain:
             unresolved = True
         else:
             unresolved = False
         log.check(f"{name} unresolved", unresolved)
-    intervals = pair_contacts(first, moving((5, 2 + 1e-6), (0, 0)), 10.0, 2.0)
+    intervals = pair_contacts(first, moving((5, 2 + 1e-6), (0, 0)), 10.0, rssi(2.0))
     log.check("A5c empty", intervals == (), intervals)
-    intervals = pair_contacts(first, moving((5, 2 - 1e-6), (0, 0)), 10.0, 2.0)
+    intervals = pair_contacts(first, moving((5, 2 - 1e-6), (0, 0)), 10.0, rssi(2.0))
     half_width = sqrt(4e-6 - 1e-12)
     log.check(
         "A5d narrow interval",
@@ -112,28 +113,34 @@ def main():
     )
 
     far10 = moving((100, 100), (0, 0), 10, completion=10)
-    first_result = evaluate_communication((short, long, far10), 2.0, 5.0)
+    first_result = evaluate_communication((short, long, far10), rssi(2.0), 5.0)
     metrics = Counter()
     control = moving((101, 100), (0, 0), 10, completion=10)
-    evaluate_communication(
+    same_horizon = evaluate_communication(
         (short, long, control),
-        2.0,
+        rssi(2.0),
         5.0,
         parent_communication=first_result,
         parent_horizon=10,
         reusable_agents={0, 1},
         metrics=metrics,
     )
+    same_horizon_full = evaluate_communication((short, long, control), rssi(2.0), 5.0)
     log.check(
         "A9 same-horizon reuse",
         metrics == {"pairs_reused": 1, "pairs_rebuilt": 2},
         dict(metrics),
     )
+    log.check(
+        "A9 same-horizon equivalence",
+        (same_horizon.pair_peaks, same_horizon.history, same_horizon.final_clock)
+        == (same_horizon_full.pair_peaks, same_horizon_full.history, same_horizon_full.final_clock),
+    )
     metrics = Counter()
     far12 = moving((100, 100), (0, 0), 12, completion=12)
     changed = evaluate_communication(
         (short, long, far12),
-        2.0,
+        rssi(2.0),
         5.0,
         parent_communication=first_result,
         parent_horizon=10,
@@ -141,7 +148,17 @@ def main():
         metrics=metrics,
     )
     log.check(
-        "A9 changed-horizon rebuild", metrics == {"pairs_rebuilt": 3}, dict(metrics)
+        "A9 changed-horizon partial rebuild",
+        metrics.get("pairs_partially_rebuilt") == 1
+        and metrics.get("pairs_rebuilt") == 2
+        and metrics.get("contact_prefix_intervals_reused", 0) > 0,
+        dict(metrics),
+    )
+    changed_full = evaluate_communication((short, long, far12), rssi(2.0), 5.0)
+    log.check(
+        "A9 changed-horizon equivalence",
+        (changed.pair_peaks, changed.history, changed.final_clock)
+        == (changed_full.pair_peaks, changed_full.history, changed_full.final_clock),
     )
     log.check(
         "A9 changed peak",
