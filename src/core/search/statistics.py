@@ -66,7 +66,17 @@ def finish(runner: "Runner", status: str) -> RunResult:
             ),
             "hypervolume_scales": {
                 "total_task_reward": runner.hypervolume_scales()[0],
-                "maximum_time_budget_seconds": runner.hypervolume_scales()[1],
+                "second_objective_reference": runner.hypervolume_scales()[1],
+                "second_objective": (
+                    "maximum_route_length"
+                    if runner.config.objective_mode == "reward_length"
+                    else "mean_completion_time_seconds"
+                ),
+                **(
+                    {"time_reference_seconds": runner.hypervolume_scales()[1]}
+                    if runner.config.objective_mode != "reward_length"
+                    else {}
+                ),
             },
             "neighborhood_hv_tau": runner.config.neighborhood_hv_tau,
             "neighborhood_max_passes": runner.config.neighborhood_max_passes,

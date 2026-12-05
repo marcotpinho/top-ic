@@ -10,7 +10,7 @@ from ..problem.Config import Config
 from ..problem.Problem import Problem
 from ...core.routing.solution import direct_solution
 from ...core.search.archive_updates import evaluate_candidate
-from ...core.search.hypervolume import hypervolume_2d
+from ...core.search.hypervolume import hypervolume_2d, normalize_objective
 from ...core.search.profiling import profiling
 from ...core.search.search_loop import run_iterations
 from ...core.search.seed_construction import (
@@ -31,6 +31,7 @@ from .SearchProfile import SearchProfile
 
 
 TIME_CHECKPOINTS = (1, 10, 30, 60, 120, 300, 600, 1800, 3600)
+HYPERVOLUME_REFERENCE_SPEED = 3.0
 
 
 class Runner:
@@ -396,19 +397,39 @@ class Runner:
         )
 
     def hypervolume_scales(self) -> tuple[float, float]:
-        """Return fixed reward and time scales for normalized hypervolume."""
+        """Return fixed reward and characteristic time scales for hypervolume."""
         reward_scale = sum(task.reward for task in self.problem.tasks) or 1.0
-        time_scale = max(self.problem.budget_limits)
-        return reward_scale, time_scale
+        mean_budget = sum(self.problem.budget_limits) / len(self.problem.budget_limits)
+        if self.config.objective_mode == "reward_length":
+            objective_scale = (
+                max(self.problem.budget_limits)
+                if self.problem.budget_unit == "distance"
+                else mean_budget * HYPERVOLUME_REFERENCE_SPEED
+            )
+        else:
+            objective_scale = (
+                mean_budget
+                if self.problem.budget_unit == "seconds"
+                else mean_budget / HYPERVOLUME_REFERENCE_SPEED
+            )
+        if objective_scale <= 0.0:
+            raise ValueError("Hypervolume objective reference must be positive")
+        return reward_scale, objective_scale
 
     def _normalize_objectives(
         self,
         objectives: tuple[float, ...],
         scales: tuple[float, float],
     ) -> tuple[float, float]:
-        """Scale negative reward and completion time into the unit square."""
+        """Map reward and second objective monotonically below (1, 1)."""
         reward_scale, time_scale = scales
+        second_objective = (
+            objectives[1] / time_scale
+            if self.config.objective_mode == "reward_length"
+            and self.problem.budget_unit == "distance"
+            else normalize_objective(objectives[1], time_scale)
+        )
         return (
             (objectives[0] + reward_scale) / reward_scale,
-            objectives[1] / time_scale,
+            second_objective,
         )

@@ -1,6 +1,16 @@
 """Exact two-objective hypervolume for normalized minimization points."""
 
 from collections.abc import Iterable
+from math import isfinite
+
+
+def normalize_objective(value: float, reference: float) -> float:
+    """Map a nonnegative finite objective monotonically below one."""
+    if not isfinite(value) or value < 0.0:
+        raise ValueError("Hypervolume objective must be finite and nonnegative")
+    if not isfinite(reference) or reference <= 0.0:
+        raise ValueError("Hypervolume objective reference must be finite and positive")
+    return value / (reference + value)
 
 
 def hypervolume_2d(points: Iterable[tuple[float, float]]) -> float:
