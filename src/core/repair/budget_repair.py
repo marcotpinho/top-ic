@@ -1,6 +1,7 @@
 """Restore explicit resource budgets by minimizing reward per resource saved."""
 
 from collections import Counter
+from dataclasses import replace
 from itertools import accumulate
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,8 @@ from ...entities.routing.Solution import Solution
 from ..evaluation.scheduling import schedule
 from ..motion.trajectory import MotionError, State, connect
 from ..neighborhoods.common import edited
+from ..routing.headings import _speed_fraction, geometric_velocity
+from ..routing.benchmark import decode_structural
 from ..search.profiling import profiling
 from .budget_communication import preserves_local_contacts
 
@@ -25,25 +28,38 @@ def preview_solution(runner: "Runner", solution: Solution) -> RoutePreview:
 
 
 def _preview_removal(
-    runner: "Runner", solution: Solution, current: RoutePreview, agent: int, index: int
+    runner: "Runner",
+    current: RoutePreview,
+    candidate: Solution,
+    agent: int,
+    index: int,
 ) -> RoutePreview:
     with profiling(runner.profile, "budget_precheck_seconds"):
-        route = solution.routes[agent]
-        before, after = route[index - 1], route[index + 1]
-        duration = connect(
-            State(before.position, before.velocity),
-            State(after.position, after.velocity),
-            runner.problem.limits[agent],
-        ).duration
         old = current.connection_times[agent]
+        route = candidate.routes[agent]
+        first = max(0, index - 2)
+        last = min(index, len(route) - 2)
+        changed = tuple(
+            connect(
+                State(route[edge].position, route[edge].velocity),
+                State(route[edge + 1].position, route[edge + 1].velocity),
+                runner.problem.limits[agent],
+            ).duration
+            for edge in range(first, last + 1)
+        )
+        durations = (*old[:first], *changed, *old[index + 2 :])
+        completion = sum(durations)
         completions = list(current.completion_times)
-        completions[agent] += duration - old[index - 1] - old[index]
-        durations = list(current.connection_times)
-        durations[agent] = (*old[: index - 1], duration, *old[index + 1 :])
-        candidate_routes = list(solution.routes)
-        candidate_routes[agent] = (*route[:index], *route[index + 1 :])
-        resources = runner.problem.budget_usage(tuple(candidate_routes), tuple(completions))
-        return RoutePreview(tuple(completions), tuple(durations), resources)
+        completions[agent] = completion
+        resources = runner.problem.budget_usage(candidate.routes, tuple(completions))
+        return RoutePreview(
+            tuple(completions),
+            tuple(
+                durations if item == agent else row
+                for item, row in enumerate(current.connection_times)
+            ),
+            resources,
+        )
 
 
 def _drop_choices(
@@ -70,9 +86,34 @@ def _drop_choices(
                 continue
             candidate_route = (*route[:visit_index], *route[visit_index + 1 :])
             candidate = edited(solution, agent, candidate_route)
+            if runner.config.structural_decoder:
+                candidate = replace(
+                    decode_structural(candidate, runner.problem),
+                    impact=None,
+                )
+            elif runner.config.optimize_velocities:
+                aligned = list(candidate.routes[agent])
+                for neighbor in (visit_index - 1, visit_index):
+                    if 0 < neighbor < len(aligned) - 1:
+                        visit = aligned[neighbor]
+                        velocity = geometric_velocity(
+                            aligned,
+                            neighbor,
+                            runner.problem.limits[agent],
+                            _speed_fraction(
+                                visit.velocity, runner.problem.limits[agent]
+                            ),
+                        )
+                        if velocity != visit.velocity:
+                            aligned[neighbor] = replace(visit, velocity=velocity)
+                routes = list(candidate.routes)
+                routes[agent] = tuple(aligned)
+                candidate = replace(
+                    candidate, routes=tuple(routes), evaluation=None, impact=None
+                )
             try:
                 preview = _preview_removal(
-                    runner, solution, current, agent, visit_index
+                    runner, current, candidate, agent, visit_index
                 )
             except (MotionError, ValueError):
                 preview = None
@@ -100,20 +141,28 @@ def _drop_choices(
                             trajectories, _ = runner.evaluator.build_trajectories(
                                 solution, timing
                             )
-                        start = sum(current.connection_times[agent][: visit_index - 1])
-                        end = start + sum(
-                            current.connection_times[agent][
-                                visit_index - 1 : visit_index + 1
-                            ]
+                        candidate_timing = tuple(
+                            tuple(
+                                (time, time)
+                                for time in accumulate(durations, initial=0.0)
+                            )
+                            for durations in preview.connection_times
                         )
+                        candidate_trajectories, _ = runner.evaluator.build_trajectories(
+                            candidate, candidate_timing
+                        )
+                        first = max(0, visit_index - 2)
+                        last = min(visit_index + 1, len(route) - 2)
+                        new_last = min(visit_index, len(candidate.routes[agent]) - 2)
                         preserves = preserves_local_contacts(
                             runner,
-                            solution,
                             trajectories,
+                            candidate_trajectories,
                             agent,
-                            visit_index,
-                            start,
-                            end,
+                            sum(current.connection_times[agent][:first]),
+                            sum(current.connection_times[agent][: last + 1]),
+                            sum(preview.connection_times[agent][:first]),
+                            sum(preview.connection_times[agent][:new_last + 1]),
                         )
                 except (MotionError, ValueError):
                     preserves = False

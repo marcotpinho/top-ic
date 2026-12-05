@@ -1,15 +1,12 @@
 """Local contact preservation when a budget repair removes a FREE visit."""
 
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from ...entities.routing.Solution import Solution
 from ..evaluation.contacts import (
     merge_intervals,
     range_intervals,
     trajectory_pieces,
 )
-from ..motion.trajectory import MotionPiece, State, connect
 
 if TYPE_CHECKING:
     from ...entities.search.Runner import Runner
@@ -45,52 +42,41 @@ def _contacts(pieces, other, horizon, radius, start, end):
 
 def preserves_local_contacts(
     runner: "Runner",
-    solution: Solution,
-    trajectories: tuple,
+    old_trajectories: tuple,
+    new_trajectories: tuple,
     agent: int,
-    index: int,
-    start: float,
-    end: float,
+    old_start: float,
+    old_end: float,
+    new_start: float,
+    new_end: float,
 ) -> bool:
-    route = solution.routes[agent]
-    before, after = route[index - 1], route[index + 1]
-    connection = connect(
-        State(before.position, before.velocity),
-        State(after.position, after.velocity),
-        runner.problem.limits[agent],
+    horizon = max(
+        trajectory.completion_time
+        for trajectory in (*old_trajectories, *new_trajectories)
     )
-    pieces = tuple(
-        replace(piece, start_time=start + piece.start_time)
-        for piece in connection.pieces
-    )
-    if not pieces:
-        pieces = (
-            MotionPiece(before.position, before.velocity, (0.0, 0.0), 0.0, start),
-        )
-    horizon = max(trajectory.completion_time for trajectory in trajectories)
     tolerance = runner.config.contact_tolerance
-    for other_agent, other in enumerate(trajectories):
+    for other_agent, other in enumerate(new_trajectories):
         if runner.exhausted():
             return False
         if other_agent == agent:
             continue
         old = _contacts(
-            trajectories[agent].pieces,
-            other,
+            old_trajectories[agent].pieces,
+            old_trajectories[other_agent],
             horizon,
             runner.config.comm_range,
-            start,
-            end,
+            old_start,
+            old_end,
         )
         if not old:
             continue
         new = _contacts(
-            pieces,
+            new_trajectories[agent].pieces,
             other,
             horizon,
             runner.config.comm_range,
-            start,
-            start + connection.duration,
+            new_start,
+            new_end,
         )
         if any(
             not any(c <= a + tolerance and d >= b - tolerance for c, d in new)
