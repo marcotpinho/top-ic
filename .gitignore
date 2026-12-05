@@ -20,9 +20,7 @@ scripts/*
 !scripts/chao_campaign_profile.py
 maps/
 benchmarks/
-paper/*
-!paper/midpoint/
-!paper/midpoint/**
-!paper/figures/
-!paper/figures/**
+paper/
 .agent/
+graphify-out
+.codex
