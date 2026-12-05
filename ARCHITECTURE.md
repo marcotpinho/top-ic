@@ -1,79 +1,66 @@
-# ICC architecture
+# TOP-ICC — Architecture map
 
-The executable solver supports `team_kop_icc` with MOVNS. The pre-rebuild
-implementation is frozen at `pre-topcc-rebuild-20261012`.
+A stable navigation aid, not an implementation specification. Use Graphify or targeted source inspection for current symbols, dependencies, active operators and defaults. The paths below were checked against `main` at `e07d785`; the active branch may differ.
+
+## Scientific contract
+
+TOP-ICC jointly selects and orders rewarded tasks, assigns them to agents and coordinates continuous kinematic trajectories with optional reward-free waypoints. The principal formulation maximizes unique team reward and minimizes mean agent completion time under individual polygonal route-length budgets. Temporal budgets are a complementary experimental mode, not the principal formulation.
+
+- KOP-style double-integrator connectors respect componentwise velocity and acceleration limits. Intermediate boundary velocities use route geometry and speed fractions, including degenerate-heading and sharp-turn handling. The approved contract requires the resulting velocities to remain consistent after route edits; verify whether the active revision enforces this.
+- Communication is modeled by deterministic RSSI/range contacts. Information propagates through connected components and later encounters. Every ordered source–receiver pair must satisfy its peak information-age bound `Tc`. `Tc=0` requires continuous network connectivity under the modeled assumptions; `Tc=inf` removes the age restriction without disabling motion or routing decisions.
+- Reward is credited once per explicitly visited task. The feasible archive optimizes reward and mean completion time; communication violation guides the auxiliary pool and repair, not the reported mission objectives.
+
+The manuscript in `paper/` and approved specs define the scientific intent. Code and validated run records establish actual behavior. Check both for scientific changes.
 
 ## Module map
 
-| Module | Responsibility |
+| Area | Source entry points |
 |---|---|
-| `src/main.py`, `src/solver.py` | Parse an ICC run, construct its workspace, and serialize the result. |
-| `src/config.py`, `src/solution.py` | Immutable physical inputs, search settings, visit occurrences, and routes. |
-| `src/velocity_initialization.py` | Sample seeded-random menu velocities with a feasible continuation across every route connector. |
-| `src/entities/runner.py` | Own the run's single seeded random generator and coordinate search. |
-| `src/entities/seed_construction.py`, `selection.py`, `shaking.py`, `search_loop.py` | Build initial solutions, select a base, perturb it, and run sampled families. |
-| `src/entities/neighborhood.py`, `src/entities/neighborhoods/` | Register the eleven ICC families and generate candidates with an explicit RNG. |
-| `src/entities/archive.py`, `pool.py`, `archive_updates.py` | Maintain the ε-box front, exact-zero violation layer, and dominated working pool. |
-| `src/evaluation_core/` | Validate structure, schedule routes, construct continuous trajectories, credit rewards, check budgets, evaluate communication, and assemble objectives. |
-| `src/entities/budget_repair.py` | Repair over-budget candidates by dropping TASK visits at lowest team reward loss per exact route-time saved. |
-| `src/entities/statistics.py` | Package counters, history, and the final run result. |
+| CLI and result serialization | `src/core/application/main.py`, `solver.py` (same directory) |
+| Problem and configuration | `src/entities/problem/Problem.py`, `Config.py`; `src/core/problem/` |
+| Route representation and geometric headings | `src/entities/routing/`; `src/core/routing/` |
+| Continuous kinematics | `src/core/motion/`; `src/entities/motion/` |
+| Candidate evaluation and scheduling | `src/entities/evaluation/Evaluator.py`; `src/core/evaluation/` |
+| Contact detection and information propagation | `src/core/evaluation/contacts.py`, `communication.py`, `rssi.py` |
+| Search coordination | `src/entities/search/Runner.py`; `src/core/search/search_loop.py` |
+| Candidate preparation and integration | `src/core/search/archive_updates.py` |
+| Initialization, selection and perturbation | `src/core/search/seed_construction.py`, `selection.py`, `shaking.py` |
+| Feasible archive and auxiliary pool | `src/entities/search/Archive.py`, `ParetoPool.py`, `epsilon/` |
+| Repair | `src/core/repair/` |
+| Neighborhoods | `src/core/neighborhoods/registry.py` and adjacent operators |
+| Visualization | `src/core/visualization/` |
 
-The historical families `wait`, `free_move`, `free_remove`,
-`duplicate_rendezvous`, `velocity`, and `velocity_dp` are available at the
-`pre-topcc-rebuild-20261012` tag. The working tree keeps only the active ICC
-registry.
+`src/entities/` contains data models and coordinating classes. `src/core/` contains domain operations and algorithm components. Both participate in the solver; directory placement alone does not imply execution order. Some files implement historical or optional paths: inspect the active registry and configuration before attributing behavior to a run.
 
-## One iteration
+## Solver flow
 
-The Runner selects a solution from feasible archive `F` or coverage pool `P`.
-`ND_F` is Pareto in reward/time and `ND_P` is Pareto in CV/reward/time.
-Archive probabilities use their nondominated-set cardinalities; tournaments use
-only those sets, with crowding in `F` and CV then reward in `P`. It then applies one
-10–40% ruin-and-recreate move, evaluates it, and runs up to three communication
-repair rounds when `CV` is positive. Every enabled VND family then generates at
-most `neighborhood_candidates` proposals from that working solution. The same
-RNG flows through selection, shaking, repair, and generation. Every distinct
-proposal receives the full evaluation pipeline. Communication-feasible
-nondominated solutions update `F`; every other valid candidate updates `P`.
-After a family pass, the runner measures the normalized two-objective hypervolume
-of `F`. If its gain exceeds
-`neighborhood_hv_tau`, the family runs another pass from a seeded-random choice
-among the solutions newly retained in the front, up to
-`neighborhood_max_passes`. The default threshold is 0 and the default pass cap
-is 3. Hypervolume uses minimization objectives normalized by total task reward
-and the maximum agent time budget, with reference point `(1, 1)`. The search
-loop records evaluation and front changes before moving to the next family or
-iteration.
+```text
+problem + configuration
+    -> Runner: initialization and adaptive search
+    -> candidate preparation / route edits / resource repair
+    -> kinematic reconstruction and resource checks
+    -> contact extraction and chronological information propagation
+    -> objectives + feasibility
+    -> feasible archive / auxiliary pool / incumbent
+    -> selection, perturbation, communication repair and neighborhoods
+```
 
-Run JSON stores `statistics.profiling` in wall-clock seconds. Its
-`search_loop_seconds` covers the complete local-search loop after seed
-construction. `evaluation_seconds` covers all candidate processing and archive updates. `evaluator_seconds` is the time inside
-the evaluation core. Each enabled neighborhood records call count and total,
-shake, generation, and evaluation durations. `shake_seconds` covers only the
-perturbation; evaluating the shaken solution belongs to `evaluation_seconds`.
-These phases are included in `total_seconds`. Top-level `elapsed_seconds` covers the full run, including
-seed construction and result packaging.
+This is a conceptual flow: preparation, evaluation, repair and integration recur during initialization and search. Consult the actual call graph for ordering and exceptions. In particular, a change to route geometry or timing can affect connectors, resource usage, downstream contacts, directed information age and cached evaluations.
 
-## Formulation map
+## Experiments and evidence
 
-The notation follows [docs/variables.md](docs/variables.md) and
-[docs/math_formulation.md](docs/math_formulation.md).
-
-| Symbol | Code |
+| Location | Responsibility |
 |---|---|
-| $\pi_m$, $\kappa_{mk}$, $\iota_{mk}$ | `Solution.routes[m]`, `Visit.kind`, `Visit.task_id` |
-| $z_{mk}$, $v_{mk}$ | `Visit.position`, `Visit.velocity` |
-| $\mathcal P$ | `Solution.meetings` |
-| $p_m(t)$, $v_m(t)$, $a_m(t)$ | `AgentTrajectory`, `MotionPiece` |
-| $c_m$, $B_m$ | `Evaluation.completion_times[m]`, `Problem.time_budgets[m]` |
-| $Q$, $\bar c$ | `Evaluation.reward`, `Evaluation.objectives[1]` |
-| $R$, $\delta$, $T_c$ | `Config.comm_range`, `handshake_time`, `recurrence_bound` |
-| $\mathcal C_{mn}$, $\mathcal I_{mn}$ | `ContactRecord.raw`, `ContactRecord.effective` |
-| $h_{nm}(\sigma)$, $\Delta$ | `CommunicationResult.final_clock`, `peak_staleness` |
-| $CV$ | `Evaluation.comm_violation`, sum of ordered-pair staleness excesses |
-| $F$ | `entities.archive.Archive.front`, feasible reward–time archive |
-| $P$ | `entities.pool.CoveragePool`, valid candidates outside $F$ |
+| `scripts/run_experiment.py` | Single TOP-ICC run and reproducibility bundle |
+| `scripts/chao_campaign.py` | Campaign protocol, stage planning and orchestration |
+| `scripts/chao_campaign_jobs.py` | Manifest-driven jobs, validation and job-level resume |
+| `scripts/chao_campaign_analysis.py`, `scripts/relay_offline.py` | Campaign analysis and relay replay |
+| `scripts/prepare_sisr_top.py`, `scripts/run_sisr_top.py`, `baselines/sisr-top/` | SISR-TOP integration |
+| `benchmarks/`, `maps/` | Benchmark sources, prepared instances and synthetic scenarios |
+| `tst/` | Verification and experiment utilities; inspect before use |
+| `results/` | Immutable run evidence, manifests, ledgers and derived analysis. Save `raw/` for execution results and `analysis/` for hypothesis results |
+| `paper/`, `spec/`, `docs/` | Manuscript, task contracts and supporting documentation |
 
-The full evaluator output for three ICC fixtures is compared exactly with
-the frozen record in `tests/data/evaluator_reference.json`. The same file
-retains two historical-mode records from before the ICC-only cleanup.
+The Chao runner may require a separate TOP-CC checkout. Locate its active configuration rather than assuming the external checkout exists. Resolve current campaign parameters from manifests and run configurations, not from this file. Time checkpoints need not contain resumable solver state; verify resume semantics before distributing work.
+
+Do not infer the method used in a completed run from the current branch. Resolve its revision and configuration from the saved run provenance. Historical artifacts remain valid evidence for their original protocol, not automatically for a new revision.
