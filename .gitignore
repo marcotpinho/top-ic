@@ -12,12 +12,6 @@ spec/*
 !spec/07-ctaea-feasible-archive.md
 !spec/09-internal-method-experiments-plan.md
 scripts/
-!scripts/
-scripts/*
-!scripts/run_experiment.py
-!scripts/chao_campaign_jobs.py
-!scripts/chao_campaign.py
-!scripts/chao_campaign_profile.py
 maps/
 benchmarks/
 paper/
