@@ -18,3 +18,4 @@ class CommunicationResult:
     index: PairContactIndex | None = None
     checkpoints: tuple[ClockCheckpoint, ...] = ()
     relay_policy: str = "full"
+    indirect_clock_updates: tuple[tuple[float, str, str, int, int, int | None], ...] = ()

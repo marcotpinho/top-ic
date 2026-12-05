@@ -60,6 +60,8 @@ def sweep(
     records: list[ContactRecord],
     recurrence_bound: float | None = None,
     relay_policy: str = "full",
+    *,
+    track_indirect_updates: bool = False,
 ) -> CommunicationResult:
     if num_agents < 1 or horizon < 0:
         raise ValueError("Invalid mission dimensions")
@@ -85,6 +87,44 @@ def sweep(
     excess = 0.0
     previous_ages = np.zeros((num_agents, num_agents))
     checkpoints = []
+    indirect_updates = set()
+
+    def apply_update(time, phase, edges):
+        before = clock.copy() if track_indirect_updates and relay_policy == "full" else None
+        update_information(clock, time, edges, relay_policy)
+        if before is not None:
+            direct_edges = {tuple(sorted(edge)) for edge in edges}
+            membership = {}
+            adjacency = [[] for _ in range(num_agents)]
+            for first, second in direct_edges:
+                adjacency[first].append(second)
+                adjacency[second].append(first)
+            for group_index, group in enumerate(components(num_agents, edges)):
+                for agent in group:
+                    membership[agent] = group_index
+            changed = np.argwhere(np.abs(clock - before) > 1e-12)
+            for receiver, source in changed:
+                if receiver == source or tuple(sorted((int(receiver), int(source)))) in direct_edges:
+                    continue
+                kind = (
+                    "simultaneous"
+                    if membership[int(receiver)] == membership[int(source)]
+                    else "temporal"
+                )
+                hops = None
+                if kind == "simultaneous":
+                    distances = {int(receiver): 0}
+                    queue = [int(receiver)]
+                    while queue and int(source) not in distances:
+                        node = queue.pop(0)
+                        for other in adjacency[node]:
+                            if other not in distances:
+                                distances[other] = distances[node] + 1
+                                queue.append(other)
+                    hops = distances.get(int(source))
+                indirect_updates.add(
+                    (float(time), phase, kind, int(source), int(receiver), hops)
+                )
 
     def age(time, phase):
         nonlocal delta, bottleneck
@@ -103,11 +143,10 @@ def sweep(
     for t in breakpoints:
         if t > previous:
             middle = (previous + t) / 2
-            update_information(
-                clock,
+            apply_update(
                 t,
+                "open_interval",
                 [(m, n) for m, n, s, e in links if s < middle < e],
-                relay_policy,
             )
         left_ages = np.where(mask, t - clock, 0.0)
         if recurrence_bound is not None and t > previous:
@@ -133,11 +172,10 @@ def sweep(
                 )
             )
         left = age(t, "left")
-        update_information(
-            clock,
+        apply_update(
             t,
+            "event",
             [(m, n) for m, n, s, e in links if s <= t <= e],
-            relay_policy,
         )
         exact = age(t, "event")
         history.append((float(t), left, exact))
@@ -165,6 +203,7 @@ def sweep(
         index=index,
         checkpoints=tuple(checkpoints),
         relay_policy=relay_policy,
+        indirect_clock_updates=tuple(sorted(indirect_updates)) if track_indirect_updates else (),
     )
 
 
