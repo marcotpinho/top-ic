@@ -1,4 +1,0 @@
-agents,policy,offline_trajectories,median_Amax,viable_count,viable_rate,dependent_trajectory_count,temporal_dependent_trajectory_count,infeasible_without_policy_count,full_viable_pair_denominator,median_delta_A_vs_full,median_delta_A_when_relay_dependent,reoptimized_pairs,median_reward_gain_from_full
-3,direct,49,1.1102230246251565e-16,41,0.8367346938775511,9,0,8,49,0.0,1.008872938363115,5,10.0
-3,full,49,0.0,49,1.0,9,0,0,0,,,0,
-3,simultaneous,49,0.0,49,1.0,9,0,0,49,0.0,0.0,5,0.0

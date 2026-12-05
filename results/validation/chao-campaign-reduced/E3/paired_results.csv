@@ -1,3 +1,0 @@
-instance_id,seed,variant,topicc_variant,topicc_status,baseline_status,topicc_reward,baseline_reward,topicc_q,baseline_q,reward_difference,relative_gain_pct,tie,topicc_ell,baseline_ell,topicc_c,baseline_c,paired,missing_reason
-p1.2.j,42,TOPCC-native,TOPICC-full,completed,completed,40.0,,0.14035087719298245,,,,,0.7681972358134685,,1.242301601682318,,False,one_or_both_jobs_have_no_validated_feasible_incumbent
-p1.2.j,42,TOPCC-matched,TOPICC-full,completed,failed_validation,40.0,,0.14035087719298245,,,,,0.7681972358134685,,1.242301601682318,,False,one_or_both_jobs_have_no_validated_feasible_incumbent

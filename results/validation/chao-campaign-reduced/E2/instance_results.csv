@@ -1,3 +1,0 @@
-instance_id,variant,regime,alpha,seed,status,time_limit_seconds,elapsed_seconds,reward,reference_reward,reference_job_id,relative_reward_pct,gap_pct,distance_max,ell,budget_valid,reference_kind,t90_seconds,t95_seconds,t99_seconds,anytime_available
-p1.2.j,SISR-TOP,TOP,,42,completed,2,2.3409659159951843,155.0,155.0,b0e90437deefe45994ab,100.0,0.0,24.880160674484586,0.9952064269793834,True,SISR_available_fallback,0.000773458,0.0008345,0.001226458,True
-p1.2.j,TOPICC-full,Off,0.25,42,completed,2,2.0017087910091504,100.0,155.0,b0e90437deefe45994ab,64.51612903225806,35.483870967741936,23.94064437083335,0.957625774833334,True,SISR_available_fallback,,,,True

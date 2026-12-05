@@ -1,5 +1,0 @@
-variant,family,agents,time_limit_seconds,jobs,valid_pairs,median_gap_pct,median_relative_reward_pct,median_t90_seconds,median_t95_seconds,median_t99_seconds,fixed_reference_600s_pairs,fallback_reference_pairs
-SISR-TOP,2,3,2,5,5,0.0,100.0,0.000240417,0.000240417,0.000240417,0,5
-TOPICC-full,1,2,2,1,0,,,,,,0,0
-TOPICC-full,2,3,10,5,5,0.0,100.0,0.6128753329976462,0.9895657920278609,0.9895657920278609,0,5
-TOPICC-full,2,3,2,5,5,0.0,100.0,0.7625981249730103,0.8106077499687672,0.8106077499687672,0,5

@@ -19,7 +19,6 @@ scripts/*
 !scripts/chao_campaign.py
 !scripts/chao_campaign_profile.py
 maps/
-topcc.egg-info/
 benchmarks/
 paper/*
 !paper/midpoint/

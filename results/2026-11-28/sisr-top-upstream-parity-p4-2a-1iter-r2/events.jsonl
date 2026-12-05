@@ -1,3 +1,0 @@
-{"distance":39.62421986613743,"elapsed_seconds":0.000196167,"iteration":0,"iterations_completed":0,"kind":"initial","reward":0,"routes":[[],[]],"seed":42}
-{"distance":49.77922446908736,"elapsed_seconds":0.000274917,"iteration":1,"iterations_completed":0,"kind":"incumbent","reward":194,"routes":[[14,52,55,78,24],[7,87,84,98,6,76,82]],"seed":42}
-{"distance":49.77922446908736,"elapsed_seconds":0.000302042,"iteration":-1,"iterations_completed":1,"kind":"final","reward":194,"routes":[[14,52,55,78,24],[7,87,84,98,6,76,82]],"seed":42}
