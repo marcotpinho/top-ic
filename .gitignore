@@ -5,13 +5,9 @@ __pycache__/
 .ruff_cache
 *.egg-info/
 .DS_Store
-results/
-spec/
-!spec/
-spec/*
-!spec/07-ctaea-feasible-archive.md
-!spec/09-internal-method-experiments-plan.md
-scripts/
+results
+spec
+scripts
 maps/
 benchmarks/
 paper/
