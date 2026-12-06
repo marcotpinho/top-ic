@@ -1,0 +1,79 @@
+\subsection{Cohort and protocol}
+We report the 52 Chao instances (of 387) with validated records for all 23 configurations at the 30 November 2026 cutoff. Each instance contributes 20 TOPICC-full jobs and three baseline records, for 1,196 records total; all use seed 42 and a 600\,s limit. The 20 TOPICC jobs cross four radii $R/D\in\{0.05,0.10,0.25,0.50\}$ with five age regimes: C0 has $T_c/T_{\rm ref}=0$, C1--C3 have $T_c/T_{\rm ref}=0.10,0.25,0.50$, and Off has $T_c=+\infty$. Here $D$ is the instance diameter, the maximum pairwise distance among all task sites and both depots, and $T_{\rm ref}$ is the mean distance budget divided by 3 distance units/s. C0 requires continuous modeled connectivity; Off removes the age bound. The records comprise 1,040 TOPICC-full jobs at revision \texttt{bacd882}, 104 TOP-CC jobs at \texttt{63d97df}, and 52 SISR-TOP records based on upstream commit \texttt{90e1f7d} with the campaign patch. The patch adds seed and wall-time controls, route snapshots and stopping guards; SISR-TOP remains geometric and has no kinematic or communication post-processing~\cite{pajersky2026sisr}.
+
+Across TOPICC-full jobs, common settings were one scalar evaluator worker, a 20\% initialization budget, archive and pool capacities of 100, $\epsilon=(1\text{ reward},0.1\text{ time})$, at most 120 candidates and three passes per neighborhood, three communication-repair rounds, and speed fractions $\{0.1,0.25,0.5,0.75,1\}$.
+
+The intended decoder aligns each interior velocity with the chord between its neighboring visits. Across 11,845 saved front entries, a frozen-cohort audit flagged 6,873 entries in 981 of 1,040 jobs: at least one interior visit had $\|v\|\,\|p_{k+1}-p_{k-1}\|>10^{-8}$ and cosine similarity below 0.99999 between its stored velocity and route chord. All maximum-reward front entries were flagged in 843 jobs; 5 of the 12 entries later identified as temporal-relay-dependent were flagged. For example, one saved entry stores velocity $(0.3,0.3)$ at agent 3's visit 4, with neighboring positions $(2,-3)$ and $(3,0)$, giving cosine similarity 0.8944 to the route chord. The audit confirms that post-repair routes could retain headings inconsistent with the intended rule. Rewards, replays, and archive summaries below describe the historical decoder and its recorded checks; they do not establish feasibility under strict post-repair heading alignment, and unflagged entries are not thereby certified under every other physical or modeling assumption.
+
+\subsection{Reward across radius and age bound}
+All 52 instances had at least one recorded feasible solution in each radius--regime condition. We normalize best recorded reward as $q=Q/Q_{\rm total}$. At $R/D=0.05$, mean $q$ rose from 0.068 in C0 to 0.092 in C3 and 0.146 in Off. At $R/D=0.50$, means rounded to 0.146 in C0, C3, and Off; the median was 0.139 (IQR 0.078--0.216) in all five regimes. At that radius, Off had higher reward in four instances, tied in 41, and lower reward in seven than C0. Since configurations use separate heuristic searches, these are observed rewards, not a causal estimate of relaxing the bound. Figure~\ref{fig:chao52-e1} shows that the observed reward increase with relaxed age bounds was concentrated at the shortest radius.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=.49\textwidth]{figures/chao52-e1-normalized-reward.pdf}\hfill
+\includegraphics[width=.49\textwidth]{figures/chao52-radius-e1-heatmap.pdf}
+\caption{Historical-decoder results on the same 52 instances: normalized reward by recurrence setting at $R/D=0.50$ (left; points are instances, diamonds medians, bars IQR) and mean normalized reward by radius and setting (right). C0 denotes continuous modeled connectivity; Off has no age bound.}
+\label{fig:chao52-e1}
+\end{figure*}
+
+\subsection{Paired routing baselines}
+SISR-TOP used the common polygonal budget. Preprocessing certified zero reward on \texttt{p1.2.a} and left too few tasks for the implementation on \texttt{p1.2.b}, leaving 51 comparable pairs. Its median elapsed time was 1.00\,s and it stopped at its iteration limit in 50 runs. Off tied SISR-TOP in 37 pairs and lost the other 14 (eight in family 4, six in family 6); the largest gap was 372 versus 528 points on \texttt{p6.4.k}. Among 50 positive SISR references, Off reached at least 90\%, 95\%, and 99\% in 47, 38, and 36 cases, respectively. These single-seed outcomes do not establish comparable search effort.
+
+Figure~\ref{fig:chao52-e2} shows how quickly the searches approached the final SISR incumbent. Its short median runtime and iteration-limit stops make the curve a description of these runs, not a time-matched solver comparison.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/chao52-e2-anytime.pdf}
+\caption{Best reward at each checkpoint as a fraction of the final SISR reward on the same instance. Lines show medians and shading the IQR for 50 positive-reference pairs; time is logarithmic.}
+\label{fig:chao52-e2}
+\end{figure}
+
+C0 earned more reward than TOPCC-matched in 26/52 pairs and tied in 26; versus TOPCC-native it won 45 and tied seven. TOPCC-matched uses the shared kinematic decoder but optimizes reward and maximum route length; TOPCC-native uses constant-speed straight segments. The comparison criterion is continuous modeled connectivity. For archive comparison, we projected each front to minimization coordinates $(1-q,\ell)$ with $\ell=\max_m(L_m/B_m^L)$ and reference point $(1,1)$. TOPCC-matched had higher projected hypervolume in 38 pairs, C0 in 10, and four tied (tolerance $10^{-12}$). This projection compares different time and distance objectives and is descriptive. Table~\ref{tab:baseline-pairs} summarizes paired outcomes. Figure~\ref{fig:chao52-e3} shows paired reward trajectories and final saved rewards. The TOPCC-native curve uses periodic snapshots screened offline for connectivity and budget eligibility at each checkpoint; this screening is not a hard search constraint.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/chao52-e3-anytime-paired-reward.pdf}
+\caption{Normalized reward under continuous modeled connectivity. Curves show the median and IQR of best feasible reward at each checkpoint across 52 pairs; accumulated reward is zero until a feasible result is recorded. The scatter compares best feasible reward in saved outputs. TOPCC-native checkpoints are periodic archive snapshots screened for connectivity and budget compliance.}
+\label{fig:chao52-e3}
+\end{figure*}
+
+\begin{table}[!htbp]
+\centering
+\caption{Paired outcomes on saved historical-decoder records. W/T/L gives TOPICC-full wins/ties/losses in reward, except HV W/T/L, which gives wins/ties/losses for the named baseline against C0.}
+\label{tab:baseline-pairs}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Comparator & Pairs & Reward W/T/L & HV W/T/L\\
+\midrule
+SISR-TOP (Off) & 51 & 0/37/14 & --\\
+TOPCC-matched (C0) & 52 & 26/26/0 & 38/4/10\\
+TOPCC-native (C0) & 52 & 45/7/0 & 24/2/26\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Relay on saved trajectories}
+We replayed 4,222 archive entries from 384 TOPICC-full runs spanning 32 three- or four-agent instances at radii 0.05--0.50 and regimes C1--C3. The saved trajectories, contact intervals, and age bounds were held fixed. Direct exchange sends each source's current snapshot to neighbors; simultaneous relay also passes snapshots through a connected component; temporal relay forwards stored snapshots at later encounters. Direct exchange exceeded $T_c$ in 1,559 entries. Simultaneous relay recovered 1,547 of those; the remaining 12 entries from six instances required later forwarding (six at $R/D=0.05$, six at 0.10). Five of these 12 entries were among those flagged by the heading audit. By radius, direct exchange failed on 424/637 entries (66.6\%) at 0.05 and 54/1,318 (4.1\%) at 0.50; entries with a recorded indirect update numbered 444 and 84, respectively. The replay assesses communication on fixed historical trajectories, not reward after reoptimization. Table~\ref{tab:chao52-relay} gives the full strata. Figure~\ref{fig:chao52-relay} shows simultaneous relay on a saved route; this differs from the 12 entries that required later forwarding.
+
+\begin{table*}[!htbp]
+\centering
+\caption{Relay replay among saved entries in C1--C3. Indirect counts entries with an indirect clock update. Direct/Sim. fails count full-relay-feasible entries whose age exceeds $T_c+10^{-9}$\,s under that policy. Peak reductions are seconds on the same trajectory.}
+\label{tab:chao52-relay}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{figures/chao52-relay-replay.tex}
+\end{table*}
+
+Constructed schedules illustrate the order effect: later forwarding reduces a directed peak from 5 to 3\,s, and simultaneous relay reduces a network peak from 4 to 2\,s. Even if the union of contacts over $[0,3]$ is connected, contacts 1--2 at 1\,s then 2--3 at 2\,s do not deliver source 3's update to agent 1 in time.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=.82\textwidth]{figures/chao46-e4-relay.pdf}
+\caption{Saved TOPICC-full route for Chao instance \texttt{p6.3.h}, three agents, C2, historical reward 342. Direct exchange gives a 3.41\,s peak age for agent 3's information at agent 1, above $T_c=1.39$\,s; simultaneous and full relay produce overlapping age curves.}
+\label{fig:chao52-relay}
+\end{figure*}
+
+\subsection{Scope}
+The cohort is completion-selected, limited to 52/387 instances, and uses one seed with a 600\,s limit. The model assumes known geometry, deterministic motion, perfect localization, isotropic range communication, and instantaneous lossless exchange; the radio-contact depot hold is an idealization. Baselines differ in their objectives, motion models, and stopping rules. The cohort audit shows that many historical post-repair front entries do not satisfy the intended heading rule; no population-level results under strict heading enforcement are available. Repeated seeds, repaired-and-revalidated routes, and physical trials are needed to assess performance beyond these saved outcomes.

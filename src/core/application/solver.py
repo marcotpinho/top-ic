@@ -171,9 +171,45 @@ def result_to_dict(result: RunResult) -> dict:
     }
 
 
-def save_result(result: RunResult, path: str | Path) -> None:
+def campaign_statistics(statistics: dict) -> dict:
+    omitted = {
+        "accepted_history", "objective_history", "metrics_history", "selection_history",
+        "initialization_history", "budget_repairs", "neighborhood_executions",
+        "evaluation_history", "communication_repair_history",
+    }
+    summary = {key: value for key, value in statistics.items() if key not in omitted}
+    summary["metrics_history"] = statistics.get("metrics_history", [])[-1:]
+    summary["budget_repair_count"] = len(statistics.get("budget_repairs", []))
+    summary["communication_repair_history_count"] = len(statistics.get("communication_repair_history", []))
+    events = []
+    best = float("-inf")
+    last = None
+    for row in statistics.get("evaluation_history", []):
+        reward = row.get("archive_best_reward")
+        if reward is None or not row.get("within_runtime_limit", True):
+            continue
+        last = row
+        if reward > best:
+            best = reward
+            events.append(row)
+    if last is not None and last is not events[-1]:
+        events.append(last)
+    summary["evaluation_history"] = [
+        {key: row[key] for key in ("elapsed_seconds", "exact_evaluations", "archive_best_reward")}
+        for row in events
+    ]
+    return summary
+
+
+def save_result(result: RunResult, path: str | Path, *, campaign_output: bool = False) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if campaign_output:
+        data = result_to_dict(result)
+        data["artifact_profile"] = "campaign"
+        data["statistics"] = campaign_statistics(result.statistics)
+        path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
+        return
     neighborhood_log = path.with_name(f"{path.stem}_neighborhoods.json")
     executions = result.statistics.get("neighborhood_executions", [])
     neighborhood_log.write_text(

@@ -1,0 +1,62 @@
+\subsection{Search and archives}
+The seeded multi-objective variable-neighborhood search (MOVNS) stores each agent's ordered START/TASK/FREE/END occurrences, visit positions, and boundary velocities. Task occurrences earn reward; FREE occurrences are reward-free waypoints. In candidate preparation, interior velocity directions are aligned with the chord between adjacent visits, while their speed fractions remain decisions. The search combines direct, density, partition, cooperative, and reward-oriented seeds with ruin-and-recreate, assignment and ordering moves, free-waypoint changes, velocity changes, and bounded communication repair.
+
+The feasible archive $\mathcal F$ approximates the Pareto set for unique team reward and mean completion time. A candidate enters only if its dynamics, route-length budget, and directed age bound pass the configured checks. The archive removes dominated candidates and retains one representative per $\epsilon$ box, widening boxes when needed to respect capacity. A separate bounded pool $\mathcal P$ retains physically valid candidates with communication violation, reward, and completion time as search coordinates. The violation guides repair but is not rewarded in $\mathcal F$.
+
+Route-length repair removes FREE visits first when their removal preserves local contacts, then TASK visits ranked by reward lost per unit of distance budget saved. Communication repair tries assignment, 2-opt, velocity changes, then a FREE waypoint near the directed bottleneck, accepting a strict violation reduction for at most three rounds.
+
+Base selection mixes three sources: the highest-reward feasible archive member (breaking ties by completion time), a diverse archive member, and a nondominated pool member. Source weights adapt to smoothed search success; pool selection favors lower violation, higher reward, and shorter completion time, with crowding used to preserve diversity. Ruin-and-recreate removes 10--40\% of task visits using route, spatial-sequence, or spatiotemporal relatedness, then uses regret-2 insertion to reassign removed unique tasks at low-detour positions with seeded noise. Each neighborhood samples at most $K_N$ candidates. A family repeats only while communication violation strictly falls from an infeasible base or feasible-front hypervolume improves by more than $\tau$, up to $p_{\max}$ passes; each next passage base is sampled from improving entrants. Free-waypoint and velocity neighborhoods run every $k_{\rm kin}$ iterations, or every iteration while the selected base violates communication.
+
+Algorithm~\ref{alg:movns} summarizes this search loop.
+\begin{algorithm}[t]
+\caption{TOP-ICC multi-objective variable-neighborhood search}
+\label{alg:movns}
+\begin{algorithmic}[1]
+\Require Problem data, neighborhoods $\mathcal N$, limits, seed
+\Ensure Feasible epsilon archive $\mathcal F$
+\State Initialize seeded stream and construct diverse routes
+\While{time, evaluation, and iteration limits remain}
+  \State Select a feasible or pool base; apply ruin-and-recreate
+  \State Repair route-length violations and evaluate communication
+  \If{communication is violated} \State Apply bounded communication repair \EndIf
+  \ForAll{$N\in\mathcal N$}
+    \If{$N$ is kinematic and neither scheduled nor communication-infeasible} \State Skip $N$ \EndIf
+    \State Generate at most $K_N$ candidates and evaluate in order
+    \State Integrate into $\mathcal F$ or $\mathcal P$
+    \State Repeat family while $CV$ strictly falls or feasible hypervolume gain exceeds $\tau$; cap at $p_{\max}$
+    \State Sample next passage base from improving entrants
+  \EndFor
+\EndWhile
+\State \Return $\mathcal F$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Continuous-time communication evaluation}
+For fixed endpoint states, each connector uses the KOP classical and synchronization bang--zero--bang patterns on both axes and selects the shortest common feasible duration~\cite{meyer2022kop}. Acceleration is piecewise constant, so position is quadratic within each motion piece. Over an overlap of duration $D$, let $r^p_{mn},r^v_{mn},r^a_{mn}$ denote relative position, velocity, and acceleration for agents $m,n$. Their range-contact condition is
+\begin{align}
+ r_{mn}(\tau)&=r^p_{mn}+r^v_{mn}\tau+\tfrac12r^a_{mn}\tau^2,\nonumber\\
+ g_{mn}(\tau)&=\|r_{mn}(\tau)\|_2^2-R^2\le0,\quad 0\le\tau\le D.
+ \label{eq:contact_polynomial}
+\end{align}
+The quartic-or-lower polynomial's real roots partition each overlap into intervals of constant sign. The evaluator checks interval interiors, retains tangential contacts by checking derivative roots, validates roots against separation, and merges intervals across motion-piece boundaries. Thus contacts are extracted without a uniform time grid. Numerically unresolved near-multiple roots make a candidate unresolved.
+
+The evaluator sorts all contact endpoints with $0$ and the horizon $T$. Between events the contact graph is fixed, so timestamps propagate within each connected component. At an event, it records left-limit ages before exchanging the newest timestamps through all active links; connected-component exchange implements instantaneous simultaneous relay. Stored snapshots persist after separation and can be forwarded at later contacts. The output is the peak age $P_{nm}$ for each directed source--receiver pair and $CV=\sum_{n\ne m}\max(0,P_{nm}-T_c)$. Algorithm~\ref{alg:communication} states the event sweep.
+
+\begin{algorithm}[t]
+\caption{Chronological information-age evaluation}
+\label{alg:communication}
+\begin{algorithmic}[1]
+\Require Trajectories, range $R$, bound $T_c$
+\Ensure Directed peaks $P_{nm}$ and violation $CV$
+\State Extract maximal range-contact intervals for every pair
+\State Sort their endpoints together with $0,T$; initialize $h_{nm}=0$
+\ForAll{event times in chronological order}
+  \State Propagate newest timestamps over links active between events
+  \State Record ages immediately before the event
+  \State Exchange newest timestamps through every active component
+\EndFor
+\State \Return $P,CV$
+\end{algorithmic}
+\end{algorithm}
+
+\noindent\textbf{Exactness.} Given exact maximal contact intervals, the sweep returns exact peak ages for the represented trajectories: ages are affine between events, so maxima occur at event limits or at $T$, and component exchange accounts for simultaneous relay. This guarantee concerns communication evaluation only; it does not certify a route whose stored headings violate the intended geometric rule after a route edit.

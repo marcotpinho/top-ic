@@ -1,0 +1,141 @@
+TOP-ICC asks a team to collect valuable tasks and reach a common destination within individual polygonal route-length budgets. Routes may contain reward-free waypoints that create useful encounters. Agents exchange their latest snapshots whenever their trajectories are within range and may forward received snapshots at later encounters. A solution is communication-feasible when every directed source--receiver information age stays at or below a prescribed bound. Among feasible solutions, we seek the trade-off between collected team reward and mean completion time.
+
+Let $\mathcal A=\{1,\ldots,M\}$ index agents, $\mathcal V=\{1,\ldots,N\}$ index tasks, and $\mathcal D=\{x,y\}$ index spatial axes. Task $i$ has position $z_i\in\mathbb R^2$ and reward $r_i\ge0$. All agents share start $z_S$ and destination $z_E$. Agent $m$ has initial velocity $v_m^S$, polygonal distance budget $B_m^L$, and componentwise velocity and acceleration limits $\bar v_{md}$ and $\bar a_{md}$. The effective communication range is $R$ and the peak-age bound is $T_c$.
+
+\begin{table}[t]
+\centering
+\caption{Principal notation.}
+\label{tab:notation}
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$\pi_m,B_m^L$ & visit sequence and polygonal route-length budget of agent $m$\\
+$p_m,v_m,a_m$ & position, velocity, and acceleration\\
+$d_{mk},\rho_{mk}$ & interior velocity direction and speed fraction\\
+$c_m,\bar c,T$ & completion time, mean completion time, and horizon\\
+$R,T_c$ & radio range and peak-age bound\\
+$h_{nm}(t),A_{nm}(t),P_{nm}$ & held timestamp, age, and directed peak for source $m$ at receiver $n$\\
+$Q(S),CV(S)$ & unique team reward and communication violation\\
+$\mathcal F,\mathcal P$ & feasible archive and repair-guidance pool\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A solution $S$ assigns each agent an ordered sequence $\pi_m=(\nu_{m0},\ldots,\nu_{m,K_m-1})$. The first occurrence for all agents is at $z_S$, the last is at $z_E$, and each interior occurrence is either a task fixed at some $z_i$ or a free waypoint whose position is chosen by the search and earns no reward. Every occurrence has a nonzero boundary velocity $v_{mk}$. The route sequence, task assignment, free-waypoint coordinates, and interior velocity magnitudes are decisions. Interior velocity directions are derived from adjacent route positions. At both route endpoints, the connector boundary velocity is $v_{m0}=v_{m,K_m-1}=v_m^S$. Arrival and departure coincide at every interior visit, so one velocity state is shared by the incoming and outgoing connectors.
+
+\subsection{Reward and completion time}
+Let $\mathcal Q_m$ be the task IDs represented by explicit task occurrences in $\pi_m$. Repeated or shared visits credit each task once:
+\begin{equation}
+ Q(S)=\sum_{i\in\cup_{m\in\mathcal A}\mathcal Q_m}r_i,
+ \qquad \bar c(S)=\frac{1}{M}\sum_{m\in\mathcal A}c_m.
+ \label{eq:reward}
+\end{equation}
+The feasible archive has one scalar function for each reported objective:
+\begin{align}
+ f_Q^{\mathcal F}(S)&=Q(S) &&\text{(maximize)},\nonumber\\
+ f_c^{\mathcal F}(S)&=\bar c(S) &&\text{(minimize)}.
+ \label{eq:objectives}
+\end{align}
+The search approximates the nondominated feasible reward--time set with the bounded $\epsilon$-box archive $\mathcal F$ described in Section~\ref{sec:method}.
+
+\subsection{Motion, budget, and reward constraints}
+Consecutive visits are joined by a double-integrator trajectory. During flight, the dynamics in~\eqref{eq:dynamics} hold wherever the derivatives exist, and the componentwise bounds hold throughout.
+\begin{equation}
+ \begin{aligned}
+  \dot p_m(t) &= v_m(t),\\
+  \dot v_m(t) &= a_m(t),\\
+  |v_{md}(t)| &\le \bar v_{md},\\
+  |a_{md}(t)| &\le \bar a_{md}.
+ \end{aligned}
+ \label{eq:dynamics}
+\end{equation}
+These constraints enforce continuous position and velocity and bound each velocity and acceleration component. For an interior occurrence, let
+\begin{equation}
+ d_{mk}=\frac{p_{m,k+1}-p_{m,k-1}}{\|p_{m,k+1}-p_{m,k-1}\|_2}
+ \label{eq:geometric_heading}
+\end{equation}
+be its geometric velocity direction when the denominator is nonzero. The decoder's unit-vector operation treats norms at or below $10^{-12}$ as degenerate. If the chord is degenerate, it normalizes the first usable vector in this order: outgoing $p_{m,k+1}-p_{m,k}$, incoming $p_{m,k}-p_{m,k-1}$, stored velocity, then $(1,0)$. Given an optimized speed fraction $\rho_{mk}$, the boundary velocity is
+\begin{equation}
+ v_{mk}=\rho_{mk}s^{\max}_{mk}d_{mk},\qquad
+ s^{\max}_{mk}=\min_{e\in\mathcal D:\,|d_{mke}|>0}\frac{\bar v_{me}}{|d_{mke}|}.
+ \label{eq:visit_velocity}
+\end{equation}
+Thus $\rho_{mk}$ controls timing while the selected route direction controls heading. The stored speed fraction is preserved; at a sharp turn, the implementation caps $\rho_{mk}$ using the incident-segment angle when that angle is defined.
+
+For fixed endpoint states, we use the KOP time-optimal connector~\cite{meyer2022kop}. For each axis $d$, it considers the classical and synchronization acceleration patterns
+\begin{equation}
+ \mathcal B_{md}=\left\{
+ \begin{aligned}
+  &(+\bar a_{md},0,-\bar a_{md}),\\
+  &(-\bar a_{md},0,+\bar a_{md}),\\
+  &(+\bar a_{md},0,+\bar a_{md}),\\
+  &(-\bar a_{md},0,-\bar a_{md})
+ \end{aligned}
+ \right\}.
+ \label{eq:kop_patterns}
+\end{equation}
+For a pattern $b\in\mathcal B_{md}$, durations $t_{1,md},t_{2,md},t_{3,md}\ge0$ must satisfy the endpoint position and velocity, the componentwise bounds, and
+\begin{equation}
+ t_{1,md}+t_{2,md}+t_{3,md}=D_{mk}.
+ \label{eq:axis_synchronization}
+\end{equation}
+The same $D_{mk}$ is imposed on both axes. We enumerate analytical boundaries of the reachable-duration sets and choose the smallest duration for which at least one pattern is feasible on every axis. Combining the axis switching times yields finitely many vector pieces with quadratic position, linear velocity, and acceleration components in $\{-\bar a_{md},0,+\bar a_{md}\}$. Acceleration may jump at switching times, so jerk is not bounded.
+
+The route-length budget includes both depot legs and every free waypoint:
+\begin{equation}
+ L_m=\sum_{k=0}^{K_m-2}\|p_{m,k+1}-p_{m,k}\|_2\le B_m^L.
+ \label{eq:budget}
+\end{equation}
+If $D_{mk}$ is the connector duration from occurrence $k$ to $k+1$, then
+\begin{equation}
+  \begin{aligned}
+    \alpha_{m0} &= 0, \\
+    \alpha_{m,k+1} &= \alpha_{mk} + D_{mk}, \\
+    c_m &= \alpha_{m,K_m-1}.
+  \end{aligned}
+  \label{eq:completion}
+\end{equation}
+Mean completion time is an objective, and the maximum completion time $T=\max_m c_m$ is the communication horizon. A separate temporal-budget mode can impose $c_m\le B_m^T$; it is not used in the Chao experiments. Budget checks use tolerance $10^{-7}$ in the corresponding budget unit.
+
+The double-integrator bounds apply through arrival at $z_E$. For radio-contact evaluation only, on $(c_m,T]$ an early-arriving agent is treated as remaining at the depot; this convention does not model a physical braking or landing maneuver. Reward is earned only by explicit task occurrences.
+
+\subsection{Temporal communication constraint}
+We use the deterministic isotropic log-distance model shared with TOP-CC~\cite{topcc}. For inter-agent distance $d$ in meters,
+\begin{equation}
+  \begin{aligned}
+    \operatorname{RSSI}(d) &= P_0 - 10\eta\log_{10}
+      \left(\frac{\max\{d,d_{\min}\}}{1\,\mathrm{m}}\right), \\
+    &\qquad P_0 = -30\,\mathrm{dBm},\quad \eta = 2,\quad d_{\min} = 0.1\,\mathrm{m}.
+  \end{aligned}
+  \label{eq:rssi}
+\end{equation}
+The RSSI distance floor makes any configured range below $d_{\min}$ equivalent to $R=d_{\min}$.
+The effective range $R$ defines the receiver threshold $\gamma_R=\operatorname{RSSI}(R)$. At time $t$, the pair $(m,n)$ has a direct communication link exactly when
+\begin{equation}
+  \begin{aligned}
+    \operatorname{RSSI}(\|p_m(t)-p_n(t)\|_2) &\ge \gamma_R \\
+    &\Longleftrightarrow\quad \|p_m(t)-p_n(t)\|_2 \le R.
+  \end{aligned}
+  \label{eq:contact}
+\end{equation}
+Each agent stores its newest snapshot of every agent. Let $h_{nm}(t)$ be the timestamp of the newest snapshot originating at source $m$ that receiver $n$ holds. The agents start synchronized with $h_{nm}(0)=0$ for all $n,m$. For $0<t\le T$, let $\widehat h_{qm}(t)$ be the timestamp available at agent $q$ just before the exchange. Each source makes its current snapshot available, so $\widehat h_{mm}(t)=t$. For $q\ne m$, $\widehat h_{qm}(t)=h_{qm}(t^-)$. Every connected component $C$ of the instantaneous range graph then merges the available snapshots. For every receiver $n\in C$ and source $m\in\mathcal A$,
+\begin{equation}
+ h_{nm}(t^+)=\max_{q\in C}\widehat h_{qm}(t).
+ \label{eq:snapshot_exchange}
+\end{equation}
+Thus an agent $q$ may transmit its stored snapshot of source $m$ even when $q\ne m$. Snapshots are retained after separation and can be forwarded again at later contacts. Define the age of information (AoI) for source $m$ at receiver $n$ as
+\begin{equation}
+ A_{nm}(t)=t-h_{nm}(t),\qquad
+ P_{nm}(S)=\sup_{0\le t\le T} A_{nm}(t).
+ \label{eq:staleness}
+\end{equation}
+The supremum includes the left limit immediately before an exchange. Communication feasibility is represented by
+\begin{equation}
+ CV(S)=\sum_{n\ne m}\max\{0,P_{nm}(S)-T_c\}=0.
+ \label{eq:communication_constraint}
+\end{equation}
+This constraint requires every directed information-age peak to remain within $T_c$. For $T_c>0$, every full mission window of length $T_c$ must admit time-respecting propagation between every ordered pair. At $T_c=0$, the instantaneous range graph must remain connected throughout the mission. When $M=1$, we define $CV=0$. Eligibility for the archive requires the computed $CV$ to be within the configured numerical tolerance, which defaults to $10^{-13}$.
+
+\subsection{Assumptions}
+We assume known task positions and rewards, deterministic double-integrator motion, perfect localization, isotropic range communication, instantaneous lossless exchange while in range, and initial synchronization. Polygonal route length is the benchmark resource; energy, obstacles, collisions, jerk, and bandwidth are outside the model. Visit velocities use a finite speed-fraction menu, while free-waypoint coordinates are continuous decisions sampled within a bounded workspace.

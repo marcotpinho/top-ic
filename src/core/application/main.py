@@ -13,6 +13,7 @@ def _parser() -> argparse.ArgumentParser:
         description="TOP-ICC sampled MOVNS search",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
+    parser.add_argument("--campaign-output", action="store_true", help="save scientific campaign artifacts")
     parser.add_argument(
         "--instance",
         help="instance JSON path; omitting it runs the built-in two-agent smoke map",
@@ -329,7 +330,7 @@ def main() -> int:
         )
         result = run_optimization(problem, config)
         if args.output:
-            save_result(result, args.output)
+            save_result(result, args.output, campaign_output=args.campaign_output)
         summary = {
             "status": result.status,
             "elapsed_seconds": result.elapsed_seconds,

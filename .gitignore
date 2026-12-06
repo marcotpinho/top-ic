@@ -10,7 +10,6 @@ spec
 scripts
 maps/
 benchmarks/
-paper/
 .agent/
 graphify-out
 .codex
