@@ -1,127 +1,157 @@
-\noindent\textbf{Benchmark and protocol.}
-We report the 56 Chao instances for which all 29 configurations of the corrected solver campaign had passed validation by 21:21 BRT on 6 December 2026. Of the 387 benchmark instances, 22 have a depot-to-depot distance exceeding the route budget, leaving 365 eligible for execution. The cohort covers all seven families, with 19 two-agent, 19 three-agent and 18 four-agent teams. The queue prioritized instances expected to admit nontrivial comparisons. The median ratio of route budget to instance diameter was 0.434 in this cohort, compared with 0.924 across all 365 eligible instances.
+Figure~\ref{fig:case-radius} illustrates intermittent communication for three agents on Chao instance \texttt{p7.3.h}. The saved feasible solutions collect 373, 377, 394 and 409 reward points under C0, C1, C2 and Off, respectively. Under C2, peak information age is 4.438\,s, within the $T_c=4.442$\,s bound; direct-only replay on the same routes peaks at 15.566\,s, while simultaneous relay suffices to meet the bound.
 
-Each instance contributed 20 TOP-ICC-full searches, four TOP-CC-native searches, four TOP-CC-matched searches and one SISR-TOP search. All 1,624 runs used seed 42 and a 600\,s search limit. Relative communication radii were $R/D\in\{0.05,0.10,0.25,0.50\}$, where $D$ is the maximum distance between task sites or depots. The age bounds for C0, C1, C2, C3 and Off were $0$, $0.10T_{\rm ref}$, $0.25T_{\rm ref}$, $0.50T_{\rm ref}$ and infinity. Here $T_{\rm ref}$ is the mean distance budget divided by the reference speed of 3 distance units/s. C0 requires continuous modeled connectivity. Off removes the age bound. We compared Off with SISR at the reference radius $R/D=0.50$ and compared C0 with both TOP-CC variants at each matching physical radius.
+\subsection{Benchmark and protocol}
+The benchmark comprises 131 Chao instances spanning all seven families, with 44, 44 and 43 instances for teams of two, three and four agents, respectively. The median ratio of route budget to map diameter is 0.580.
 
-TOP-ICC-full revision \texttt{d045467} realigns the visit velocities affected by budget repair. Independent validation of its 1,120 final archives checked 85,238 interior visit velocities across 13,400 entries. The largest discrepancy from the velocity recomputed on the saved route was below $1.01\times10^{-12}$. TOP-CC used revision \texttt{63d97df}. SISR-TOP used revision \texttt{90e1f7d} with the campaign's seed, timing and output instrumentation~\cite{pajersky2026sisr}.
+Each instance contributed 20 TOP-ICC-full runs, four TOP-CC-native runs, four TOP-CC-matched runs and one SISR-TOP run. All used seed 42 and a 600\,s search limit. Relative radii were $R/D\in\{0.05,0.10,0.25,0.50\}$, where $D$ is the maximum distance between task sites or depots. Table~\ref{tab:age-regimes} defines the age regimes using $T_{\mathrm{ref}}$, the mean distance budget divided by 3 distance units/s. C0 requires continuous modeled connectivity, C1--C3 bound age by the listed ratios, and Off removes the age bound. Off is paired with SISR-TOP at $R/D=0.50$; C0 is paired with TOP-CC at each matching $R/D$.
 
-% E1 hypothesis: Relaxing the information-age bound yields larger reward gains at shorter communication radii.
-\subsection{E1: Reward under relaxed communication bounds}
-To assess how radio range affects the reward recovered by relaxing the age bound, we compared Off with C0 and found higher reward under Off on all 56 instances at $R/D=0.05$ but on only seven at $R/D=0.50$.
-
-For each run we normalized the greatest saved feasible reward $Q$ by the sum of all task rewards, $q=Q/Q_{\rm total}$. Every TOP-ICC-full run returned a feasible incumbent. At $R/D=0.05$, mean $q$ was 0.072, 0.099 and 0.155 for C0, C3 and Off, respectively. At $R/D=0.50$, the corresponding means were 0.154, 0.154 and 0.155. At the largest radius, the remaining comparisons comprised 42 ties and seven instances where C0 scored higher. Figure~\ref{fig:rerun-e1} shows how the observed cost of continuous connectivity depends on range. Independent heuristic searches can return a lower reward under a relaxed bound.
-
-\begin{figure}[t]
+\begin{table}[b]
 \centering
-\includegraphics[width=\columnwidth]{figures/e1.pdf}
-\caption{Mean normalized reward by relative communication radius and age regime. Each cell averages the best feasible normalized reward over the same 56 instances.}
-\label{fig:rerun-e1}
-\end{figure}
-
-% E2 hypothesis: With the communication bound removed, TOP-ICC-full can recover rewards comparable to those of a geometric TOP solver.
-\subsection{E2: Routing reward without a communication bound}
-To evaluate routing performance with communication off, we compared TOP-ICC-full with SISR-TOP at the reference radius and found equal rewards on 41 of 56 instances and lower TOP-ICC-full rewards on the remaining 15. The losses occurred in family 4 (9) and family 6 (6). Among 56 positive SISR references, Off attained at least 90\%, 95\% and 99\% of the final SISR reward on 53, 47 and 42 instances, respectively. The methods share a polygonal route budget. TOP-ICC-full additionally enforces its motion model. All 56 SISR runs stopped at their native iteration limit, with median elapsed time 1.33\,s. Figure~\ref{fig:rerun-e2} compares progress under these stopping rules. Eight of the 56 Off runs improved their reward after 300\,s.
-
-Table~\ref{tab:rerun-sisr} reports the family and team-size breakdown. SISR preprocessing retained a median of 45 individually reachable tasks on the 15 instances where Off lost, compared with seven on the 41 tied instances. The losses thus occurred where more candidate visits survived the budget filter. These observations cannot isolate the effects of route choice, motion constraints and search effort.
-
-\begin{table}[t]
-\centering
-\caption{Mean final reward in points by Chao family and team size. Each cell shows mean TOP-ICC-full Off/SISR-TOP rewards over the same instances. Three pairs contribute to each team-size cell, except family 5 with three, three and two pairs and families 6 and 7 with two pairs per cell. W/T/L pools paired rewards across team sizes.}
-\label{tab:rerun-sisr}
-\scriptsize
-\begin{tabular}{@{}rcccc@{}}
+\caption{Information-age regimes.}
+\label{tab:age-regimes}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Family & 2 agents & 3 agents & 4 agents & W/T/L\\
+Regime & C0 & C1 & C2 & C3 & Off\\
 \midrule
-1 & 51.7/51.7 & 40.0/40.0 & 35.0/35.0 & 0/9/0\\
-2 & 116.7/116.7 & 81.7/81.7 & 70.0/70.0 & 0/9/0\\
-3 & 140.0/140.0 & 126.7/126.7 & 110.0/110.0 & 0/9/0\\
-4 & 305.7/333.0 & 309.3/332.0 & 293.0/322.7 & 0/0/9\\
-5 & 50.0/50.0 & 31.7/31.7 & 20.0/20.0 & 0/8/0\\
-6 & 270.0/276.0 & 348.0/363.0 & 393.0/447.0 & 0/0/6\\
-7 & 82.5/82.5 & 98.0/98.0 & 101.0/101.0 & 0/6/0\\
+$T_c/T_{\mathrm{ref}}$ & 0 & 0.10 & 0.25 & 0.50 & $\infty$\\
 \bottomrule
 \end{tabular}
 \end{table}
 
+% E1 hypothesis: Relaxing the information-age bound yields larger reward gains at shorter communication radii.
+\subsection{Reward and route length under relaxed information-age bounds}
+Best recorded feasible reward under Off exceeded that under C0 on 131 of 131 instances at $R/D=0.05$ and on 38 at $R/D=0.50$ (Fig.~\ref{fig:rerun-e1-reward}).
+
+For each instance, $R/D$, and age regime, we selected the maximum-reward feasible incumbent, resolving reward ties by shorter mean completion time. We normalized reward as $q=Q/Q_{\rm total}$ and route length as $\bar L/D$, where $\bar L$ is the mean polygonal route length across robots and $D$ is the instance diameter. Heatmap values are averages of these per-instance quantities within each $R/D$ and age-regime cell. Every TOP-ICC-full run returned a feasible incumbent. At $R/D=0.05$, mean $q$ was 0.091, 0.145 and 0.249 under C0, C3 and Off, respectively; at $R/D=0.50$, mean $q$ was 0.242, 0.244 and 0.247 (Fig.~\ref{fig:rerun-e1-reward}). Off tied C0 in reward at $R/D=0.50$ on 73 instances and scored lower on 20. The feasible set under Off contains that under C0, but separate heuristic searches can return lower rewards. Recorded normalized mean route length was 0.508 under C0 and 0.631 under Off at $R/D=0.05$, and 0.628 and 0.631, respectively, at $R/D=0.50$ (Fig.~\ref{fig:rerun-e1-length}).
+
+How much reward can a team collect by the same deadline if it can tolerate older information? Fig.~\ref{fig:rerun-e1-delta} compares saved C2 routes under three peak-age limits at a fixed radio range, $R/D=0.25$. With mean completion time limited to $1.5T_{\mathrm{ref}}$, at least half of the 131 instances reached 14.3\% of total reward under continuous connectivity, 15.8\% with peak age up to $0.5T_c$, and 17.0\% with the full $T_c$ allowance. At that deadline, 45 instances had a saved route that earned more reward with intermittent communication than any saved continuously connected route. The other 86 tied.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=.90\columnwidth]{figures/e1.pdf}
+\caption{Mean per-instance best recorded feasible reward, normalized as $q=Q/Q_{\rm total}$, by $R/D$ and age regime across the same 131 instances.}
+\label{fig:rerun-e1-reward}
+\end{figure}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=.90\columnwidth]{figures/e1-length.pdf}
+\caption{Mean per-instance normalized mean polygonal route length $\bar L/D$ by $R/D$ and age regime across the same 131 instances.}
+\label{fig:rerun-e1-length}
+\end{figure}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/e1-aggregate-tradeoff.pdf}
+\caption{Reward attainable within a mean completion time limit for C2 at $R/D=0.25$. At each deadline, the curve gives the largest $q=Q/Q_{\rm total}$ reached in at least 66 of the 131 instances. All three curves use the same saved feasible solutions, filtered by observed peak age with limits of 0, $0.5T_c$ and $T_c$.}
+\label{fig:rerun-e1-delta}
+\end{figure}
+
+% E2 hypothesis: With the communication bound removed, TOP-ICC-full can recover rewards comparable to those of a geometric TOP solver.
+\subsection{Routing reward under Off}
+Under Off, TOP-ICC-full earned higher reward than SISR-TOP on 0 instances, equal reward on 74, and lower reward on 57. Among 131 positive SISR-TOP references, TOP-ICC-full reached at least 90\%, 95\% and 99\% of the reference reward on 117, 97 and 76 instances, respectively. Both solvers enforce a polygonal route budget. TOP-ICC-full also enforces its motion model. All 131 SISR-TOP runs reached their native iteration limit, with a median elapsed time of 3.14\,s (Fig.~\ref{fig:rerun-e2}). At $R/D=0.50$, 30 of the 131 TOP-ICC-full Off runs with a feasible reward at 300\,s improved on that reward by the end of the search.
+
+The losses were distributed across Chao families as follows: 1 (7), 3 (3), 4 (18), 5 (2), 6 (15), 7 (12). On instances where TOP-ICC-full lost, a median of 49 tasks were individually reachable within the route budget, compared with 10.5 on tied instances. This association does not isolate the contributions of route choice, motion constraints and search effort.
+
+% \begin{table}[t]
+% \centering
+% \caption{Mean final reward in points by Chao family and team size. Each cell shows mean TOP-ICC-full Off/SISR-TOP rewards over the same instances. W/T/L pools paired rewards across team sizes.}
+% \label{tab:rerun-sisr}
+% \scriptsize
+% \begin{tabular}{@{}rcccc@{}}
+% \toprule
+% Family & 2 agents & 3 agents & 4 agents & W/T/L\\
+% \midrule
+% 1 & 90.0/92.1 & 75.0/77.9 & 65.0/65.7 & 0/14/7\\
+% 2 & 157.1/157.1 & 105.0/105.0 & 87.1/87.1 & 0/21/0\\
+% 3 & 198.3/200.0 & 178.3/180.0 & 161.7/163.3 & 0/15/3\\
+% 4 & 429.3/472.5 & 433.7/492.8 & 416.7/488.0 & 0/0/18\\
+% 5 & 143.3/148.3 & 80.8/80.8 & 70.0/70.0 & 0/16/2\\
+% 6 & 571.0/578.0 & 646.0/682.0 & 607.2/714.0 & 0/2/15\\
+% 7 & 235.2/248.5 & 221.5/231.2 & 194.3/205.7 & 0/6/12\\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/e2.pdf}
-\caption{TOP-ICC-full Off and SISR-TOP on the same 56 instances. Left: median and interquartile range of reward divided by total available reward. Right: paired final normalized rewards. The SISR-TOP iteration limit led to shorter runs.}
+\caption{TOP-ICC-full under Off at $R/D=0.50$ and SISR-TOP on the same 131 instances. Left: median and interquartile range of reward divided by total available reward. Right: paired final normalized rewards. The SISR-TOP iteration limit led to shorter runs.}
 \label{fig:rerun-e2}
 \end{figure}
 
 % E3 hypothesis: Under continuous connectivity, TOP-ICC-full can match or exceed TOP-CC final reward at the same physical radius.
-\subsection{E3: Routing reward under continuous connectivity}
-To assess reward under continuous connectivity, we compared C0 with both TOP-CC baselines at matching radii and found that at the reference radius C0 earned more reward in 50 of 55 native pairs and 28 of 56 kinematically matched pairs, with ties in the remaining pairs.
+\subsection{Routing reward against continuous-connectivity baselines}
+At $R/D=0.50$, TOP-ICC-full under C0 won, tied and lost on 118, 9 and 0 paired instances against TOP-CC-native. Against TOP-CC-matched, the corresponding counts were 89, 41 and 1.
 
-Under C0, TOP-CC-native uses constant-speed straight segments. TOP-CC-matched uses the shared kinematic decoder. Table~\ref{tab:rerun-pairs} compares final rewards and archives at all four radii. We projected each archive onto minimization coordinates $(1-q,\ell)$ with reference $(1,1)$, where $\ell=\max_m(L_m/B_m^L)$ is the greatest fraction of an agent's distance budget used. This projected hypervolume credits alternatives that consume less budget. Only runs with a saved, feasible, continuously connected incumbent contribute to reward pairs. This gives 43 comparable native pairs at the smallest radius and 55 at the largest. At that radius, the matched baseline attained greater projected hypervolume on 44 pairs, TOP-ICC-full on ten, with two ties. Figure~\ref{fig:rerun-e3} shows reward curves and final paired rewards at all four radii. Tables~\ref{tab:family-05}--\ref{tab:family-50} report mean reward by family and team size for each baseline and radius. In the matched comparison, nine of the 56 C0 runs improved their reward after 300\,s. A plateau in reward alone does not establish optimality or convergence of the full archive.
+Under C0, TOP-CC-native uses constant-speed straight segments. TOP-CC-matched uses the shared kinematic decoder. Table~\ref{tab:rerun-pairs} compares final rewards and archives at all four $R/D$ values. We projected each archive onto minimization coordinates $(1-q,\ell)$ with reference $(1,1)$, where $\ell=\max_m(L_m/B_m^L)$ is the greatest fraction of an agent's distance budget used. This projected hypervolume credits alternatives that consume less budget. Only runs with a saved, feasible, continuously connected incumbent contribute to reward pairs. The native baseline supplied 79 comparable pairs at $R/D=0.05$ and 127 at $R/D=0.50$. At $R/D=0.50$, TOP-CC-matched had greater projected hypervolume on 103 pairs and TOP-ICC-full on 26, with 2 ties. At the 60\,s checkpoint and $R/D=0.10$, TOP-ICC C0 had greater accumulated reward than TOP-CC-matched on 110 of 131 paired instances, tied on 11, and was lower on 10. At $R/D=0.50$, 35 of the 131 TOP-ICC-full C0 runs with a feasible reward at 300\,s improved on that reward by the end of the search.
 
-\begin{table}[t]
+\begin{table}[b]
 \centering
-\caption{TOP-ICC-full wins/ties/losses under C0 in final reward and projected hypervolume (HV). Parentheses give comparable pairs out of 56. Higher is better for both metrics. HV differences within $10^{-12}$ count as ties.}
+\caption{TOP-ICC-full wins/ties/losses under C0 at each $R/D$ in final reward and projected hypervolume (HV). Parentheses give comparable pairs out of 131. Higher is better for both metrics. HV differences within $10^{-12}$ count as ties.}
 \label{tab:rerun-pairs}
 \scriptsize
 \begin{tabular}{@{}rlll@{}}
 \toprule
 $R/D$ & Comparator & Reward W/T/L ($n$) & HV W/T/L ($n$)\\
 \midrule
-0.05 & Native & 43/0/0 (43) & 43/0/0 (43)\\
-0.05 & Matched & 56/0/0 (56) & 56/0/0 (56)\\
-0.10 & Native & 47/3/0 (50) & 44/0/6 (50)\\
-0.10 & Matched & 48/8/0 (56) & 32/0/24 (56)\\
-0.25 & Native & 50/5/0 (55) & 32/0/23 (55)\\
-0.25 & Matched & 32/24/0 (56) & 10/2/44 (56)\\
-0.50 & Native & 50/5/0 (55) & 32/0/23 (55)\\
-0.50 & Matched & 28/28/0 (56) & 10/2/44 (56)\\
+0.05 & Native & 79/0/0 (79) & 79/0/0 (79)\\
+0.05 & Matched & 130/1/0 (131) & 131/0/0 (131)\\
+0.10 & Native & 93/4/0 (97) & 90/0/7 (97)\\
+0.10 & Matched & 116/10/5 (131) & 90/0/41 (131)\\
+0.25 & Native & 107/7/0 (114) & 70/0/44 (114)\\
+0.25 & Matched & 93/36/2 (131) & 27/2/102 (131)\\
+0.50 & Native & 118/9/0 (127) & 78/0/49 (127)\\
+0.50 & Matched & 89/41/1 (131) & 26/2/103 (131)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/e3/final/e3.pdf}
+\caption{Final normalized rewards for TOP-ICC C0 and TOP-CC baselines using the continuous-connectivity criterion, paired at each $R/D$. Markers distinguish TOP-CC native and matched. Counts exclude runs without a saved feasible incumbent.}
+\label{fig:rerun-e3}
+\end{figure}
+
+\input{figures/e3-family-tables.tex}
+
+% E4 hypothesis: Some trajectories satisfy their age bound only when agents can forward information acquired at an earlier encounter.
+\subsection{Dependence on simultaneous and temporal relay}
+
+We replayed 17,661 archive entries from 1,044 TOP-ICC-full runs in C1--C3 on 87 instances with three or four agents. For each entry, we held the trajectory, contacts, and age bound fixed and compared direct exchange, simultaneous relay within connected components, and full relay, which can forward updates acquired at earlier encounters. Direct exchange failed on 8,311 entries. Simultaneous relay restored feasibility for 8,250. The remaining 61 entries, from 23 instances, required later forwarding. Of these, 57 occurred at $R/D=0.05$ and $R/D=0.10$ (Table~\ref{tab:rerun-relay}).
+
+The search values updates through their effect on information age and assigns no separate reward to forwarding. The replay shows when later forwarding changes communication feasibility on a fixed trajectory, as illustrated in Fig.~\ref{fig:rerun-e4}. Archive entries can contain repeated trajectories, and measuring any gain in mission reward would require reoptimization.
+
+\begin{table}[t]
+\centering
+\caption{Relay replay on C1--C3 archive entries that were feasible under full relay. Policies are evaluated on the same trajectories and age bounds; a failure means peak age exceeds $T_c+10^{-9}$\,s.}
+\label{tab:rerun-relay}
+\scriptsize
+\begin{tabular}{@{}r r r r@{}}
+\toprule
+$R/D$ & Entries & Direct failures $n$ (\%) & Simultaneous failures $n$ (\%)\\
+\midrule
+0.05 & 2462 & 1773 (72.0\%) & 35 (1.42\%)\\
+0.10 & 3790 & 2594 (68.4\%) & 22 (0.58\%)\\
+0.25 & 5534 & 2771 (50.1\%) & 4 (0.07\%)\\
+0.50 & 5875 & 1173 (20.0\%) & 0 (0\%)\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.87\textwidth]{figures/e3.pdf}
-\caption{Continuous connectivity across four communication radii. Each row shows one radius. For each baseline, the left panel gives median and interquartile range of observed feasible reward divided by total available reward, and the right panel shows paired final rewards. The native curve uses periodic archive snapshots screened for connectivity and budget. Pair counts exclude runs without a saved feasible incumbent.}
-\label{fig:rerun-e3}
-\end{figure*}
-
-% E4 hypothesis: Some trajectories satisfy their age bound only when agents can forward information acquired at an earlier encounter.
-\input{figures/e3-family-tables.tex}
-
-\subsection{E4: Dependence on simultaneous and temporal relay}
-To determine whether simultaneous exchange suffices on fixed trajectories, we replayed the three policies and found that six of 4,796 archive entries required forwarding information across successive encounters to satisfy the age bound.
-
-We replayed 4,796 feasible archive entries from 444 TOP-ICC-full runs in C1--C3 on 37 instances with three or four agents. Each replay holds trajectories, contact intervals and age bound fixed. Direct exchange refreshes information only between neighbors. Simultaneous relay additionally propagates current source timestamps within a connected component. Full relay can also forward a timestamp acquired at an earlier encounter.
-
-All selected entries satisfied their age bound under full relay. Direct exchange exceeded the bound on 1,803 entries. Simultaneous relay restored feasibility on 1,797 of them, and the six entries requiring temporal relay came from four instances (Fig.~\ref{fig:rerun-e4}). An indirect timestamp update occurred on 2,080 entries. That count includes trajectories that would also satisfy the bound under direct exchange. Table~\ref{tab:rerun-relay} gives results by radius and team size. These are archive entries and may include repeated trajectories. Reward changes from reoptimizing under different exchange rules require separate searches.
-
-\begin{table*}[t]
-\centering
-\caption{Relay replay on C1--C3 archive entries. Indirect counts entries with an indirect timestamp update. Failures exceed $T_c+10^{-9}$\,s. Reductions compare network peak ages on identical trajectories, in seconds.}
-\label{tab:rerun-relay}
-\scriptsize
-\begin{tabular}{@{}rrrrrrrrrr@{}}
-\toprule
-$R/D$ & Agents & Runs & Entries & Indirect & Direct fails & Sim. fails & Median direct reduction & Max direct reduction & Max sim. reduction\\
-\midrule
-0.05 & 3 & 57 & 411 & 315 & 284 & 2 & 1.27 & 5.57 & 1.70\\
-0.05 & 4 & 54 & 343 & 263 & 253 & 3 & 1.73 & 6.44 & 0.71\\
-0.10 & 3 & 57 & 592 & 408 & 347 & 0 & 1.22 & 8.36 & 0.00\\
-0.10 & 4 & 54 & 555 & 400 & 371 & 0 & 1.80 & 9.67 & 0.02\\
-0.25 & 3 & 57 & 741 & 256 & 202 & 0 & 0.00 & 8.72 & 0.00\\
-0.25 & 4 & 54 & 685 & 290 & 255 & 1 & 0.00 & 7.75 & 0.88\\
-0.50 & 3 & 57 & 787 & 78 & 56 & 0 & 0.00 & 4.66 & 0.00\\
-0.50 & 4 & 54 & 682 & 70 & 35 & 0 & 0.00 & 3.57 & 0.00\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{figure*}[t]
-\centering
 \includegraphics[width=.91\textwidth]{figures/e4.pdf}
-\caption{Saved C3 trajectory for \texttt{p4.3.e} at $R/D=0.05$. This illustrative entry had the largest network peak-age reduction from simultaneous to full relay in the cohort. Network peak ages were 7.43, 6.60 and 4.90\,s under direct, simultaneous and full relay, against $T_c=5.00$\,s. Panel (c) shows the directed pair with the largest direct-to-simultaneous peak reduction.}
+\caption{Temporal relay on a saved feasible C3 trajectory of \texttt{p4.3.e} at $R/D=0.05$. At $t=8.27$ s, agent 1 receives agent 2's update. At $t=9.27$ s, agent 1 forwards that stored update to agent 3. Arrows show the direction of the illustrated information transfer. The update generated at $t=8.27$ s reaches agent 3 approximately 1.00 s later.}
 \label{fig:rerun-e4}
 \end{figure*}
 
-\noindent\textbf{Scope of the four comparisons.}
-These results describe a completion-selected, single-seed cohort under deterministic motion and idealized range communication. Pairing controls the instance and radius within each TOP-CC comparison. The overrepresentation of tighter budgets limits population-level estimates of reward differences. Independent seeds, longer searches and policy reoptimization address distinct questions from the fixed-trajectory replays reported here.
+% Hypothesis: Free waypoints help high-reward routes meet communication bounds at short radio ranges.
+\subsection{Free waypoints and communication feasibility}
+Free waypoints let agents adjust where and when they meet while retaining their task order. For each instance, $R/D$, and age regime, we removed all free waypoints from every saved solution tied for the highest feasible reward, realigned visit velocities and recomputed trajectories and contacts.
+
+At $R/D=0.05$ under C0, waypoint removal made every such route infeasible on 106 of 131 instances (81\%). At $R/D=0.05$ under C3, which permits temporary disconnection, this occurred on 63 of 131 (48\%). Under Off, at least one route retained the best reward on all 131 instances (100\%) at every $R/D$. At $R/D=0.50$, the same held under every age regime.
+
+\noindent\textbf{Scope of the comparisons.}
+Each comparison uses one seed under deterministic motion and idealized range communication. Pairing controls for instance and $R/D$. The replay isolates the effect of the exchange policy on a fixed trajectory.

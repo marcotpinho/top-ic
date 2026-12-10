@@ -6,10 +6,12 @@
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\providecommand{\missingfigure}[2][]{\fbox{\parbox[c][6cm][c]{0.9\columnwidth}{\centering #2}}}
 
 \title{Team Orienteering with Intermittent Communication and Acceleration-Constrained Motion}
 \author{Anonymous Submission}
@@ -20,7 +22,6 @@
 \pagestyle{empty}
 
 \input{abstract}
-\noindent\textbf{Keywords---} Multi-Robot Systems; Motion and Path Planning; Team Orienteering; Information Age.
 \section{Introduction}\label{sec:introduction}
 \input{intro}
 \section{Related Work}\label{sec:related}
@@ -31,14 +32,11 @@
 \input{method}
 \section{Experiments}\label{sec:experiments}
 \input{experiments}
+\FloatBarrier
 \section{Conclusion and Future Work}\label{sec:conclusion}
 \input{conclusion}
 
-\begin{samepage}
-\section*{Acknowledgments}
-OpenAI Codex assisted with revisions to the abstract and drafting and revision of Sections I--VI. It also assisted with the archived-heading analysis reported in Section V (Experiments).
-\end{samepage}
-
+\clearpage
 \bibliographystyle{IEEEtran}
 \bibliography{bibliography}
 \end{document}

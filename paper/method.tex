@@ -112,6 +112,13 @@ Neighborhoods insert tasks, remove visits, reorder routes by 2-opt, reassign tas
 Search stops at its computational limits or when no base remains; the best feasible incumbent is retained separately from $\mathcal F$ and ranked by reward, mean completion time, then maximum route length.
 
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/e1/case/p7.3.h.pdf}
+\caption{Best saved feasible TOP-ICC solutions for Chao instance \texttt{p7.3.h} at $R/D=0.25$ with three agents under C0, C1, C2 and Off. Top: agent trajectories and task locations; circles indicate visited tasks and diamonds unvisited tasks. Bottom: RSSI for each agent pair, the range threshold, and shaded intervals during which the effective communication graph is disconnected. The common mission-time axis extends to the latest completion across the four solutions; agents remain at the destination after arrival.}
+\label{fig:case-radius}
+\end{figure*}
+
 \subsection{Continuous-time communication evaluation}
 
 To find when two robots enter or leave radio range, the evaluator compares their trajectories over each overlap of two constant-acceleration pieces. Let $u$ be the time since the overlap began and let $\Delta p$, $\Delta v$, and $\Delta a$ be the relative position, velocity, and acceleration at its start. The relative position $r(u)$ is quadratic in $u$, so the squared-distance test $g(u)\leq 0$ uses a polynomial of degree at most four.
@@ -158,26 +165,4 @@ The directed information-age peaks are accumulated before and after each event:
 
 This distinction preserves the age peaks immediately preceding reconnections while accounting for simultaneous and temporally separated information relays.
 
-\begin{algorithm}[t]
-\caption{Event-based communication evaluation}
-\label{alg:communication}
-\begin{algorithmic}[1]
-\Require Continuous trajectories, $R$, $T_c$
-\Ensure Directed information-age peaks and $CV$
-\State Extract and merge pairwise contact intervals
-\State Sort contact endpoints together with $0$ and $T$
-\State Initialize $H\gets0$, $P\gets0$
-\ForAll{events $t_i$ in chronological order}
-    \If{$i>0$}
-        \State Propagate through the preceding open interval
-    \EndIf
-    \State $P_{nm}\gets\max(P_{nm},t_i-H_{nm})$
-    \State Exchange information through $G(t_i)$
-    \State $P_{nm}\gets\max(P_{nm},t_i-H_{nm})$
-\EndFor
-\State Compute $CV$ using~\eqref{eq:communication_violation}
-\State \Return $P,CV$
-\end{algorithmic}
-\end{algorithm}
-
-Between consecutive contact events, instantaneous, lossless exchange keeps the age at zero for receivers in the source's connected component, while all other receivers retain a fixed timestamp and their age increases linearly. Given exact contact intervals, Algorithm~\ref{alg:communication} therefore captures each directed peak by checking the left limits at contact events and the age at the mission horizon.
+Between consecutive contact events, instantaneous, lossless exchange keeps the age at zero for receivers in the source's connected component, while all other receivers retain a fixed timestamp and their age increases linearly. Given exact contact intervals, the event-based evaluation therefore captures each directed peak by checking the left limits at contact events and the age at the mission horizon.
