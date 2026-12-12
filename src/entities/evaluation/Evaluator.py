@@ -7,6 +7,7 @@ from math import inf
 
 from ..problem.Config import Config
 from ..problem.Problem import Problem
+from ...core.evaluation.contacts import set_contact_kernel
 from ...core.evaluation.communication import evaluate_communication
 from ...core.evaluation.contact_index import (
     build_contact_certificates,
@@ -30,6 +31,7 @@ class Evaluator:
     """Cache complete evaluations by physical solution identity."""
 
     def __init__(self, problem: Problem, config: Config) -> None:
+        set_contact_kernel(config.contact_kernel)
         self.problem = problem
         self.config = config
         self.cache: dict[object, Evaluation] = {}
