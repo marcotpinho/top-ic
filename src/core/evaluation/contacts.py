@@ -21,6 +21,25 @@ Interval = tuple[float, float]
 ROOT_TOL = 2e-13
 RESIDUAL_TOL = 2e-11
 
+_kernel = None
+
+
+def set_contact_kernel(name: str) -> None:
+    """Select "python" (reference) or "numba" (compiled, optional) contacts."""
+    global _kernel
+    if name == "python":
+        _kernel = None
+    elif name == "numba":
+        try:
+            from . import contacts_kernel
+        except ImportError as error:
+            raise RuntimeError(
+                "contact_kernel='numba' requires numba (pip install topcc[fast])"
+            ) from error
+        _kernel = contacts_kernel
+    else:
+        raise ValueError("Contact kernel must be python or numba")
+
 
 _REAL = np.longdouble if np.finfo(np.longdouble).bits > 64 else float
 _SPLIT = 134217729.0
@@ -118,6 +137,8 @@ def range_intervals(
     radius: float,
 ) -> tuple[Interval, ...]:
     """Relative motion -> local closed contact intervals in seconds."""
+    if _kernel is not None:
+        return _kernel.range_intervals(position, velocity, acceleration, duration, radius)
     if not math.isfinite(duration) or duration < 0 or radius <= 0:
         raise ValueError("Invalid contact duration/range")
     if duration == 0:
@@ -235,6 +256,8 @@ def _pair_contacts(
     start_time: float,
 ) -> tuple[Interval, ...]:
     radius = distance_at_rssi(rssi_threshold)
+    if _kernel is not None and horizon != 0:
+        return _kernel.pair_sweep(first, second, horizon, radius, start_time)
     a, b = trajectory_pieces(first, horizon), trajectory_pieces(second, horizon)
     if horizon == 0:
         return (

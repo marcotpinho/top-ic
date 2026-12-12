@@ -67,6 +67,7 @@ class Config:
     structural_decoder: bool = False
     objective_mode: str = "reward_time"
     route_only: bool = False
+    contact_kernel: str = "python"
 
     @property
     def communication_rssi_threshold(self) -> float:
@@ -87,6 +88,8 @@ class Config:
             object.__setattr__(self, "structural_decoder", True)
         if self.objective_mode not in ("reward_time", "reward_length", "reward_only"):
             raise ValueError("Unsupported objective mode")
+        if self.contact_kernel not in ("python", "numba"):
+            raise ValueError("Contact kernel must be python or numba")
         if self.relay_policy not in ("direct", "simultaneous", "full"):
             raise ValueError("Relay policy must be direct, simultaneous, or full")
         # JSON arrays must not leave mutable containers inside a frozen config.

@@ -172,6 +172,12 @@ def _parser() -> argparse.ArgumentParser:
         help="information relay semantics used during search and evaluation",
     )
     parser.add_argument(
+        "--contact-kernel",
+        choices=("python", "numba"),
+        default="python",
+        help="contact computation backend; numba is an optional float64 compiled kernel",
+    )
+    parser.add_argument(
         "--dominated-archive-size",
         type=int,
         default=100,
@@ -297,6 +303,7 @@ def _config(args: argparse.Namespace) -> Config:
         rssi_threshold=args.rssi_threshold,
         recurrence_bound=args.recurrence_bound,
         relay_policy=args.relay_policy,
+        contact_kernel=args.contact_kernel,
         free_moves_enabled=not (args.disable_free_moves or args.route_only),
         optimize_velocities=not args.fixed_velocities,
         dominated_archive_size=args.dominated_archive_size,
