@@ -92,6 +92,16 @@ def plot_tc_sweep(data, output_dir):
         fig.savefig(output / "pareto-evolution.png", dpi=150)
         plt.close(fig)
 
+    plot_delta_tradeoff(data, output)
+
+
+def plot_delta_tradeoff(data, output_dir):
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    front = data.get("front", [])
+    slices = data.get("tc_slices", [])
+    if not front:
+        return
     fig, ax = plt.subplots(figsize=(8, 5))
     scatter = ax.scatter(
         [s["peak_staleness"] for s in front],

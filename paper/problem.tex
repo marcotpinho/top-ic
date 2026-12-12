@@ -6,6 +6,7 @@ Let $\mathcal A=\{1,\ldots,M\}$ denote the set of agents and $\mathcal V=\{1,\ld
 
 A solution $S$ comprises an ordered sequence of visits for each agent,
 
+% Each agent m visits the ordered sequence of states from index 0 through K_m−1; this defines the discrete route used by the continuous-motion model.
 \begin{equation}
     \pi_m=(\nu_{m0},\ldots,\nu_{m,K_m-1}),
 \end{equation}
@@ -16,6 +17,7 @@ The decision variables comprise task selection, assignment and ordering, the num
 
 Let $\mathcal Q_m\subseteq\mathcal V$ denote the set of tasks explicitly visited by agent $m$, and let $c_m$ denote its completion time. The objectives are
 
+% The objectives maximize the total reward of visited tasks and minimize average completion time across agents.
 \begin{align}
     \max_S\quad Q(S)
     &=\sum_{i\in\bigcup_{m\in\mathcal A}\mathcal Q_m}r_i,
@@ -31,6 +33,7 @@ Each task contributes its reward at most once, regardless of how many agents vis
 
 The trajectory of agent $m$ is described by a double-integrator model,
 
+% These equations specify double-integrator motion and componentwise bounds on velocity and acceleration for each agent.
 \begin{equation}
 \begin{aligned}
     \dot p_m(t)&=v_m(t),\\
@@ -47,6 +50,7 @@ Consecutive visits share a common velocity state, ensuring velocity continuity a
 
 Following the local route geometry, the velocity direction at an intermediate visit is defined as
 
+% At an intermediate visit, d_mk is the unit heading from the previous to the next route position; the formula applies when this chord is nonzero.
 \begin{equation}
     d_{mk}=
     \frac{p_{m,k+1}-p_{m,k-1}}
@@ -58,6 +62,7 @@ When the numerator vanishes, the outgoing segment direction is used instead, fol
 
 The boundary velocity is parameterized as
 
+% The boundary velocity at visit k points along the local route heading and has magnitude rho_mk times its direction-dependent speed limit.
 \begin{equation}
     v_{mk}=\rho_{mk}s_{mk}^{\max}d_{mk},
     \label{eq:visit_velocity}
@@ -65,6 +70,7 @@ The boundary velocity is parameterized as
 
 where
 
+% This expression computes the largest speed along heading d_mk that satisfies every nonzero component velocity bound.
 \begin{equation}
     s_{mk}^{\max}=
     \min_{d:\,|d_{mk,d}|>0}
@@ -75,6 +81,7 @@ is the maximum admissible speed along direction $d_{mk}$.
 
 To limit the speed at sharp turns, the speed fraction $\rho_{mk}$ satisfies
 
+% The speed fraction rho_mk is bounded below by 0.1 and above according to the local turn angle theta_mk.
 \begin{equation}
     0.1\leq\rho_{mk}\leq
     \max\left\{0.1,\cos\left(\frac{\theta_{mk}}{2}\right)\right\},
@@ -82,10 +89,11 @@ To limit the speed at sharp turns, the speed fraction $\rho_{mk}$ satisfies
 
 where $\theta_{mk}\in[0,\pi]$ is the angle between the incoming and outgoing route segments. When either segment has zero length, the angular restriction is omitted and $\rho_{mk}\in[0.1,1]$.
 
-Consecutive visits are connected using the time-optimal trajectory generation method of the Kinematic Orienteering Problem (KOP)~\cite{kop}. Given the endpoint positions and velocities, the connector considers classical and synchronization bang--zero--bang acceleration profiles and determines the minimum common feasible duration across both spatial axes. When multiple profiles are feasible at the same minimum duration, a fixed selection order is adopted.
+Consecutive visits are connected using the time-optimal trajectory generation method of the Kinematic Orienteering Problem (KOP)~\cite{meyer2022kop}. Given the endpoint positions and velocities, the connector considers classical and synchronization bang--zero--bang acceleration profiles and determines the minimum common feasible duration across both spatial axes. When multiple profiles are feasible at the same minimum duration, a fixed selection order is adopted.
 
 Let $D_{mk}$ denote the duration of the connection between visits $k$ and $k+1$. The corresponding visit times and route completion time are
 
+% Arrival time starts at zero, accumulates each connector duration D_mk, and ends at the agent completion time c_m.
 \begin{equation}
 \begin{aligned}
     \alpha_{m0}&=0,\\
@@ -98,6 +106,7 @@ The resulting trajectory satisfies $p_m(\alpha_{mk})=p_{mk}$ and $v_m(\alpha_{mk
 
 The resource constraint is defined by the polygonal length of each route, including all task visits and free waypoints:
 
+% The polygonal route length for each agent must not exceed its individual distance budget B_m.
 \begin{equation}
     L_m(S)=
     \sum_{k=0}^{K_m-2}
@@ -107,6 +116,8 @@ The resource constraint is defined by the polygonal length of each route, includ
     \label{eq:budget}
 \end{equation}
 
+We use polygonal route length so that TOP-ICC, SISR-TOP~\cite{pajersky2026sisr}, and the TOP-CC baselines~\cite{topcc} can be compared under the same per-agent distance budgets.
+
 Unlike the polygonal length, the completion time depends on both route geometry and boundary velocities. Its minimization therefore accounts for combinatorial and kinematic decisions simultaneously.
 
 The mission horizon is defined as $T=\max_{m\in\mathcal A}c_m$. After completing its route, an agent remains available for communication at $z_E$ until $T$. This stationary presence is a communication-model abstraction outside the modeled flight dynamics and does not consume additional route budget.
@@ -115,6 +126,7 @@ The mission horizon is defined as $T=\max_{m\in\mathcal A}c_m$. After completing
 
 We adopt the deterministic isotropic log-distance propagation model used in TOP-CC~\cite{topcc}. The received signal strength indicator (RSSI) at distance $d$ is given by
 
+% This path-loss model maps inter-agent distance d, floored at d_min, to received signal strength relative to reference distance d_0.
 \begin{equation}
     \operatorname{RSSI}(d)=P_0-10\eta\log_{10}
     \left(\frac{\max\{d,d_{\min}\}}{d_0}\right),
@@ -125,6 +137,7 @@ where $P_0$ is the reference received power at distance $d_0$, $\eta$ is the pat
 
 An effective communication range $R\geq d_{\min}$ defines the receiver threshold $\gamma_R=\operatorname{RSSI}(R)$. The instantaneous communication network is represented by an undirected graph $G(t)=(\mathcal A,E(t))$, where
 
+% An undirected communication edge exists exactly when the RSSI threshold is met, equivalently when agent separation is at most range R.
 \begin{equation}
 \begin{aligned}
     \{m,n\}\in E(t)
@@ -142,6 +155,7 @@ All agents are initially synchronized, such that $h_{nm}(0)=0$ for every $n,m\in
 
 Under instantaneous and lossless communication, agents belonging to the same connected component of $G(t)$ exchange their newest information. Let $C_n(t)$ denote the connected component containing agent $n$. The information update rule is
 
+% At time t, receiver n takes the freshest timestamp for source m held by any robot in its connected component C_n(t).
 \begin{equation}
     h_{nm}(t)=
     \max_{q\in C_n(t)}
@@ -151,6 +165,7 @@ Under instantaneous and lossless communication, agents belonging to the same con
 
 where
 
+% During a snapshot exchange, each source contributes its current timestamp t while other robots retain their timestamp immediately before exchange.
 \begin{equation}
     \widehat h_{qm}(t)=
     \begin{cases}
@@ -165,6 +180,7 @@ This update rule allows information to propagate through simultaneous multi-hop 
 
 The information age at receiver $n$ associated with source $m$ is
 
+% The age A_nm(t) is the current time minus the newest timestamp from source m held by receiver n.
 \begin{equation}
     A_{nm}(t)=t-h_{nm}(t).
     \label{eq:staleness}
@@ -172,13 +188,14 @@ The information age at receiver $n$ associated with source $m$ is
 
 Communication feasibility requires the information age of every ordered pair of distinct agents to remain bounded throughout the mission:
 
+% For every distinct receiver and source pair, the maximum age over the mission horizon must not exceed T_c.
 \begin{equation}
     \sup_{t\in[0,T]}A_{nm}(t)\leq T_c,
     \quad \forall n,m\in\mathcal A,\ n\neq m.
     \label{eq:communication_constraint}
 \end{equation}
 
-The supremum accounts for information-age peaks immediately before communication updates. Unlike connectivity evaluated over a time-aggregated graph, this constraint explicitly accounts for the chronological order of communication events.
+Costa et al.\ define peak AoI at individual update receptions~\cite{costa2016peak}. Our finite-horizon supremum covers all pre-update peaks and any final interval without a fresh update. Its value depends on the chronological order of communication events.
 
 The recurrence bound $T_c$ controls the communication requirements of the mission. Under the adopted communication model, $T_c=0$ corresponds to continuous connectivity, whereas $T_c>0$ permits temporary disconnections. Setting $T_c=\infty$ removes the communication restriction.
 

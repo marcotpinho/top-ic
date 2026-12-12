@@ -12,6 +12,8 @@ fixtures. Historical single-agent, team-only, and LNS runs remain at the
 
 To find the saved results for stages 2–4, use the [results index](results/README.md). To run the eight synthetic scenario maps and interpret saved fronts, paths, and communication timelines, follow the [scenario tutorial](maps/scenarios/README.md).
 
+To extract Chao campaign tables from saved runs or regenerate figures from exported CSVs, see the [saved campaign analysis guide](src/core/evaluation/README.saved-campaign.md).
+
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e '.[test]'

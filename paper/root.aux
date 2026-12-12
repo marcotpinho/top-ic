@@ -1,0 +1,125 @@
+\relax 
+\providecommand\babel@aux[2]{}
+\@nameuse{bbl@beforestart}
+\citation{chao1996team}
+\citation{topcc}
+\citation{hollinger2012periodic}
+\citation{rossano2026mace}
+\citation{liu2025espc}
+\citation{liu2026timeaggregated}
+\babel@aux{english}{}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\newlabel{sec:introduction}{{I}{1}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Illustrative distance-adapted synthetic scenario with two robots, ten tasks, a 90\,m route budget per robot, and $T_c=7.5\,\mathrm  {s}$. The C2 solution collects all 19 reward units and has a peak information age of 6.225\,s. The two disconnected intervals are 5.750--11.587\,s and 12.212--18.436\,s; the first robot arrives at 16.245\,s and the mission ends at 20.987\,s.}}{1}{}\protected@file@percent }
+\newlabel{fig:introduction}{{1}{1}}
+\citation{chao1996team}
+\citation{gunawan2016survey}
+\citation{meyer2022kop}
+\citation{nekovar2026dvop}
+\citation{topcc}
+\citation{rossano2026mace}
+\citation{hollinger2012periodic}
+\citation{kantaros2017temporal}
+\citation{liu2025espc}
+\citation{liu2026timeaggregated}
+\citation{tolstaya2021learning}
+\citation{srivastava2026kinetic}
+\citation{diller2026dora}
+\citation{tripathi2023age}
+\citation{hansen2017vns}
+\citation{duarte2015movns}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{}\protected@file@percent }
+\newlabel{sec:related}{{II}{2}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}Problem Formulation}{2}{}\protected@file@percent }
+\newlabel{sec:problem_formulation}{{III}{2}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-A}Route representation and objectives}{2}{}\protected@file@percent }
+\newlabel{eq:reward}{{2}{2}}
+\newlabel{eq:objectives}{{3}{2}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-B}Kinematic motion and resource constraints}{2}{}\protected@file@percent }
+\newlabel{eq:dynamics}{{4}{2}}
+\newlabel{eq:geometric_heading}{{5}{2}}
+\citation{kop}
+\citation{topcc}
+\citation{yates2021age}
+\newlabel{eq:visit_velocity}{{6}{3}}
+\newlabel{eq:budget}{{10}{3}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-C}Temporal communication constraints}{3}{}\protected@file@percent }
+\newlabel{eq:rssi}{{11}{3}}
+\newlabel{eq:contact}{{12}{3}}
+\newlabel{eq:snapshot_exchange}{{13}{3}}
+\newlabel{eq:staleness}{{15}{3}}
+\citation{golden1987orienteering}
+\citation{hansen2017vns}
+\citation{duarte2015movns}
+\newlabel{eq:communication_constraint}{{16}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {III-D}Assumptions and computational complexity}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Proposed Method}{4}{}\protected@file@percent }
+\newlabel{sec:method}{{IV}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-A}Method overview}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-B}Solution representation and initialization}{4}{}\protected@file@percent }
+\newlabel{eq:solution_representation}{{17}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-C}Feasible archive and auxiliary pool}{4}{}\protected@file@percent }
+\newlabel{eq:communication_violation}{{18}{4}}
+\newlabel{eq:archive_objectives}{{19}{4}}
+\newlabel{eq:pool_objectives}{{20}{4}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-D}Adaptive base selection}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-E}Perturbation and repair}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-F}Neighborhood exploration}{5}{}\protected@file@percent }
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces TOP-ICC multi-objective variable neighborhood search}}{5}{}\protected@file@percent }
+\newlabel{alg:movns}{{1}{5}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {IV-G}Continuous-time communication evaluation}{5}{}\protected@file@percent }
+\newlabel{eq:contact_polynomial}{{21}{5}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {IV-G.1}Temporal information propagation}{5}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Illustrative distance-adapted synthetic agriculture scenario with three robots, 180 tasks, a 465\,m route budget per robot, and $R/D=0.25$. The columns show saved C0, C1, C2 and Off solutions, with rewards of 396, 341, 453 and 545; the omitted C3 solution collects 510. The time axis extends to the latest completion, with robots remaining at their destination after arrival. These scenarios are separate from the aggregate Chao cohort.}}{6}{}\protected@file@percent }
+\newlabel{fig:case-radius}{{2}{6}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Experiments}{6}{}\protected@file@percent }
+\newlabel{sec:experiments}{{V}{6}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-A}Benchmark and protocol}{6}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Information-age regimes.}}{6}{}\protected@file@percent }
+\newlabel{tab:age-regimes}{{I}{6}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-B}Reward and route length under relaxed information-age bounds}{6}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Mean paired difference in normalized reward (percentage points), computed as direct search at the target regime minus search under the filtered source regime. Each entry uses 1,005 paired instance--radius observations (252 instances at $R/D=0.05$ and 251 at each other radius). Dashes mark untested comparisons.}}{7}{}\protected@file@percent }
+\newlabel{tab:e1-age-planning-gains}{{II}{7}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Mean per-instance best recorded feasible reward share $q=Q/Q_{\rm  total}$ by $R/D$ and age regime among completed validated TOP-ICC-full runs. Sample sizes are 252 for all regimes at $R/D=0.05$; 252 for C0 and 251 for the other regimes at $0.10$; and 251 for every regime at $0.25$ and $0.50$.}}{7}{}\protected@file@percent }
+\newlabel{fig:rerun-e1-reward}{{3}{7}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-C}Routing reward under Off}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-D}Routing reward against continuous-connectivity baselines}{7}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Deadline-limited normalized reward for the validated cohort, with one panel for each $R/D\in \{0.05,0.10,0.25,0.50\}$ and a shared legend for C0, C1, C2, C3 and Off. The vertical guide marks $1.5T_{\mathrm  {ref}}$, where markers show the fixed-rank empirical thresholds (rank 126 in descending reward order). Cell sample sizes are 252 at $R/D=0.05$, 252 for C0 and 251 for other regimes at $0.10$, and 251 at $0.25$ and $0.50$. At each deadline, we take each instance's best saved feasible reward by that deadline and plot the reward attained by the fixed-rank fraction of instances. Solid curves interpolate thresholds sampled every $0.1T_{\mathrm  {ref}}$; sparse archives may understate attainable reward.}}{8}{}\protected@file@percent }
+\newlabel{fig:rerun-e1-delta}{{4}{8}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Mean fraction of the convex-hull area of all positive-reward task sites covered by the hull of visited positive-reward sites. For each instance and condition, we selected the highest-reward saved feasible solution with mean completion time at most $1.5T_{\mathrm  {ref}}$, resolving reward ties by shorter mean completion time. The 5,026 instance--regime--radius outcomes have $n=252$ at $R/D=0.05$; at $0.10$, $n=252$ for C0 and 251 for other regimes; and $n=251$ at $0.25$ and $0.50$.}}{8}{}\protected@file@percent }
+\newlabel{fig:e1-team-dispersion}{{5}{8}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces TOP-ICC-full under Off and SISR-TOP at $R/D=0.50$ on the 250 complete paired instances. Left: median and interquartile range of reward divided by total available reward over elapsed time. Right: paired final normalized rewards. SISR-TOP runs stopped at their native iteration limit (median runtime 8.06\,s).}}{8}{}\protected@file@percent }
+\newlabel{fig:rerun-e2}{{6}{8}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Final normalized rewards for TOP-ICC C0 and TOP-CC baselines, paired by $R/D$. Markers distinguish TOP-CC-native and TOP-CC-matched; pair counts vary by radius and baseline and exclude runs without a saved feasible incumbent.}}{8}{}\protected@file@percent }
+\newlabel{fig:rerun-e3}{{7}{8}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces TOP-ICC-full wins/ties/losses under C0 at each $R/D$ in final reward and projected hypervolume (HV). Parentheses give comparable pairs out of the planned cohort; counts vary because runs without comparable saved feasible solutions are excluded. Higher is better for both metrics. HV differences within $10^{-12}$ count as ties.}}{8}{}\protected@file@percent }
+\newlabel{tab:rerun-pairs}{{III}{8}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Temporal relay on a saved feasible C3 trajectory of \texttt  {p4.3.e} at $R/D=0.05$. At $t=8.27$ s, agent 1 receives agent 2's update. At $t=9.27$ s, agent 1 forwards that stored update to agent 3. Arrows show the direction of the illustrated information transfer. The update generated at $t=8.27$ s reaches agent 3 approximately 1.00 s later.}}{9}{}\protected@file@percent }
+\newlabel{fig:rerun-e4}{{8}{9}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-E}Dependence on simultaneous and temporal relay}{9}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Relay replay on 49,715 C1--C3 archive entries feasible under full relay. Policies are evaluated on the same trajectories and age bounds; a failure means peak age exceeds $T_c+10^{-9}$\,s. Direct failures count entries violating the bound under direct exchange; simultaneous failures count entries still violating it under simultaneous relay.}}{9}{}\protected@file@percent }
+\newlabel{tab:rerun-relay}{{IV}{9}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {V-F}Free waypoints and communication feasibility}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Conclusion and Future Work}{9}{}\protected@file@percent }
+\newlabel{sec:conclusion}{{VI}{9}}
+\bibstyle{IEEEtran}
+\bibdata{bibliography}
+\bibcite{chao1996team}{1}
+\bibcite{topcc}{2}
+\bibcite{hollinger2012periodic}{3}
+\bibcite{rossano2026mace}{4}
+\bibcite{liu2025espc}{5}
+\bibcite{liu2026timeaggregated}{6}
+\bibcite{gunawan2016survey}{7}
+\bibcite{meyer2022kop}{8}
+\bibcite{nekovar2026dvop}{9}
+\bibcite{kantaros2017temporal}{10}
+\bibcite{tolstaya2021learning}{11}
+\bibcite{srivastava2026kinetic}{12}
+\bibcite{diller2026dora}{13}
+\bibcite{tripathi2023age}{14}
+\bibcite{hansen2017vns}{15}
+\bibcite{duarte2015movns}{16}
+\bibcite{golden1987orienteering}{17}
+\@writefile{toc}{\contentsline {section}{References}{10}{}\protected@file@percent }
+\gdef \@abspage@last{10}

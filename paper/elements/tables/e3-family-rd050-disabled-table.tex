@@ -1,0 +1,27 @@
+% Rows are Chao families; each team-size column gives mean TOP-ICC/baseline reward and comparable-pair count at R/D=0.50, while the last column gives pooled paired wins/ties/losses. Disabled.
+\begin{table*}[t]
+\centering
+\caption{Mean final reward by Chao family and team size at $R/D=0.50$. Each cell reports TOP-ICC full / baseline reward and number of comparable pairs. W/T/L pools the paired outcomes across team sizes.}
+\label{tab:family-50}
+\scriptsize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Family & Baseline & 2 agents & 3 agents & 4 agents & W/T/L\\
+\midrule
+1 & TOP-CC native & 86.4/47.9 (7) & 74.3/33.6 (7) & 64.3/30.7 (7) & 21/0/0\\
+1 & TOP-CC matched & 86.4/75.7 (7) & 74.3/68.6 (7) & 64.3/59.3 (7) & 11/9/1\\
+2 & TOP-CC native & 157.1/127.9 (7) & 105.0/92.9 (7) & 87.1/85.0 (7) & 12/9/0\\
+2 & TOP-CC matched & 157.1/147.1 (7) & 105.0/104.3 (7) & 87.1/87.1 (7) & 4/17/0\\
+3 & TOP-CC native & 196.7/140.0 (6) & 175.0/141.7 (6) & 161.7/115.0 (6) & 18/0/0\\
+3 & TOP-CC matched & 196.7/183.3 (6) & 175.0/166.7 (6) & 161.7/150.0 (6) & 12/6/0\\
+4 & TOP-CC native & 392.8/80.4 (5) & 425.2/143.8 (6) & 405.3/150.5 (6) & 17/0/0\\
+4 & TOP-CC matched & 425.8/138.0 (6) & 425.2/178.3 (6) & 405.3/181.5 (6) & 18/0/0\\
+5 & TOP-CC native & 130.8/54.2 (6) & 80.8/26.7 (6) & 70.0/25.0 (6) & 18/0/0\\
+5 & TOP-CC matched & 130.8/90.0 (6) & 80.8/64.2 (6) & 70.0/62.5 (6) & 11/7/0\\
+6 & TOP-CC native & 470.0/146.0 (3) & 612.0/162.0 (6) & 615.6/151.2 (5) & 14/0/0\\
+6 & TOP-CC matched & 494.0/355.0 (6) & 612.0/268.0 (6) & 615.6/346.8 (5) & 17/0/0\\
+7 & TOP-CC native & 236.0/109.8 (6) & 219.7/116.2 (6) & 195.5/89.8 (6) & 18/0/0\\
+7 & TOP-CC matched & 236.0/146.2 (6) & 219.7/140.0 (6) & 195.5/122.8 (6) & 16/2/0\\
+\bottomrule
+\end{tabular}
+\end{table*}

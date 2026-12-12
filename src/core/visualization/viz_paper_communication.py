@@ -1,7 +1,6 @@
 """Paper-ready trajectory and temporal-contact figures from saved results."""
 
 from argparse import ArgumentParser
-import json
 from pathlib import Path
 
 import matplotlib
@@ -12,6 +11,9 @@ from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 import numpy as np
 
+from ..application.result_io import read_result
+from ..evaluation.communication import update_information
+from ..evaluation.relay_replay import replay_policies
 from .viz_paths import (
     ARTICLE_COLORS,
     COMMUNICATION_COLORS,
@@ -46,8 +48,7 @@ def _style():
 
 
 def _load(path):
-    with Path(path).open(encoding="utf-8") as stream:
-        return json.load(stream)
+    return read_result(path)
 
 
 def _representative(data):
@@ -211,70 +212,10 @@ def _draw_contact_on_routes(ax, solution, pair=(0, 1)):
             )
 
 
-def plot_tc_sweep(result_paths, destination):
-    data = [_load(path) for path in result_paths]
-    solutions = [_representative(result) for result in data]
-    if any(result["problem"] != data[0]["problem"] for result in data[1:]):
-        raise ValueError("The Tc panels must use the same physical instance")
-    figure = plt.figure(figsize=(11, 7.8), facecolor="white")
-    grid = figure.add_gridspec(2, 3, height_ratios=(3.2, 1.3), left=0.065, right=0.91, bottom=0.18, top=0.91, hspace=0.36, wspace=0.25)
-    axes = [figure.add_subplot(grid[0, index]) for index in range(3)]
-    radio_axes = [figure.add_subplot(grid[1, index]) for index in range(3)]
-    points = np.vstack([np.asarray([task["position"] for task in data[0]["problem"]["tasks"]] + [data[0]["problem"]["start"], data[0]["problem"]["end"]]), *[_sample(trajectory)[1] for solution in solutions for trajectory in solution["trajectories"]]])
-    minima, maxima = points.min(axis=0), points.max(axis=0)
-    margins = np.maximum(0.5, (maxima - minima) * 0.06)
-    labels = ("(a)", "(b)", "(c)")
-    task_colors = None
-    for label, ax, radio, result, solution in zip(labels, axes, radio_axes, data, solutions):
-        problem = result["problem"]
-        reached = set().union(*(set(tasks) for tasks in solution["reached_tasks"]))
-        task_colors = draw_task_markers(ax, problem["tasks"], reached, color_by_reward=True)
-        draw_speed_paths(ax, solution["trajectories"], communication=solution.get("communication"))
-        ax.scatter(*problem["start"], marker="s", color="#ff6361", edgecolors="black", s=110, zorder=5)
-        ax.scatter(*problem["end"], marker="X", color="#58508d", edgecolors="black", s=110, zorder=5)
-        tc = result["config"]["recurrence_bound"]
-        tc = float("inf") if tc in ("inf", "infinity") else float(tc)
-        delta = solution["peak_staleness"]
-        ax.set_title(rf"{label} $T_c={tc:g}$ s; $Q={solution['reward']:g}$" + "\n" + rf"$\bar c={np.mean(solution['completion_times']):.2f}$ s; $\Delta={delta:.2f}$ s", fontsize=12)
-        ax.set(xlabel="$x$ (m)", xlim=(minima[0] - margins[0], maxima[0] + margins[0]), ylim=(minima[1] - margins[1], maxima[1] + margins[1]))
-        ax.set_aspect("equal", adjustable="box")
-        ax.set_facecolor("white")
-        ax.grid(alpha=0.25)
-        ax.tick_params(labelsize=11)
-        ax.xaxis.label.set_size(12)
-        horizon = max(solution["completion_times"])
-        times = np.linspace(0, horizon, 600)
-        _, pair_rssi = communication_rssi_history(solution["trajectories"], times)
-        gamma = result.get("communication_rssi_threshold", -30 - 20 * np.log10(result["config"]["comm_range"]))
-        radio.plot(times, pair_rssi, color="#1f77b4", linewidth=5)
-        radio.axhline(gamma, color="#d55e00", linestyle="--", linewidth=1.8)
-        radio.set(xlabel="Mission time (s)", xlim=(0, horizon))
-        radio.set_ylim(min(float(pair_rssi.min()), gamma) - 1.5, -7)
-        radio.grid(alpha=0.2)
-        radio.tick_params(labelsize=11)
-        radio.xaxis.label.set_size(12)
-    radio_lower = min(axis.get_ylim()[0] for axis in radio_axes)
-    radio_horizon = max(max(solution["completion_times"]) for solution in solutions)
-    for radio in radio_axes:
-        radio.set(ylim=(radio_lower, -7), xlim=(0, radio_horizon))
-    axes[0].set_ylabel("$y$ (m)", fontsize=12)
-    radio_axes[0].set_ylabel("RSSI (dBm)", fontsize=12)
-    if task_colors is not None:
-        bar = figure.colorbar(task_colors, cax=figure.add_axes((0.94, 0.435, 0.015, 0.43)))
-        bar.set_label("Task reward", fontsize=12)
-        bar.ax.tick_params(labelsize=11)
-    handles = [
-        Line2D([], [], color=AGENT_COLORS[0], linewidth=5, label="Agent 1"),
-        Line2D([], [], color=AGENT_COLORS[1], linewidth=5, label="Agent 2"),
-        Line2D([], [], color=CONTACT_COLOR, linewidth=5, label="In-contact path"),
-        Line2D([], [], color="#d55e00", linestyle="--", linewidth=1.8, label="RSSI threshold"),
-        Line2D([], [], marker="D", linestyle="none", color="0.5", markeredgecolor="black", label="Unvisited task"),
-        Line2D([], [], marker="o", linestyle="none", color="0.5", markeredgecolor="black", label="Visited task"),
-        Line2D([], [], marker="s", linestyle="none", color="#ff6361", markeredgecolor="black", label="Start"),
-        Line2D([], [], marker="X", linestyle="none", color="#58508d", markeredgecolor="black", label="Goal"),
-    ]
-    figure.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.015), ncol=4, frameon=False, fontsize=11)
-    _save(figure, destination)
+def plot_path(result_paths, destination):
+    from scripts.saved_campaign import plot_path as generate
+
+    return generate(result_paths, destination)
 
 
 def _indirect_interval(solution):
@@ -283,21 +224,29 @@ def _indirect_interval(solution):
     candidates = []
     for first in agents:
         for second in range(first + 1, len(solution["trajectories"])):
-            relay = next(agent for agent in agents if agent not in (first, second))
-            direct = _record(solution, (first, second))["raw"]
-            first_relay = _record(solution, (first, relay))["raw"]
-            second_relay = _record(solution, (second, relay))["raw"]
-            for start, end in _complement(direct, horizon):
-                if _covers(first_relay, start, end) and _covers(second_relay, start, end):
-                    candidates.append((end - start, start, end, first, second, relay))
+            gaps = _complement(_record(solution, (first, second))["raw"], horizon)
+            for relay in agents:
+                if relay in (first, second):
+                    continue
+                first_relay = _record(solution, (first, relay))["raw"]
+                second_relay = _record(solution, (second, relay))["raw"]
+                for start, end in gaps:
+                    if _covers(first_relay, start, end) and _covers(second_relay, start, end):
+                        candidates.append((end - start, start, end, first, second, relay))
     if not candidates:
         raise ValueError("No indirect-only interval found")
     return max(candidates)
 
 
-def plot_indirect_communication(result_path, destination):
+def _front_solution(data, solution_index):
+    if solution_index is not None and not 0 <= solution_index < len(data["front"]):
+        raise ValueError("Solution index is outside the saved front")
+    return _representative(data) if solution_index is None else data["front"][solution_index]
+
+
+def plot_indirect_communication(result_path, destination, solution_index=None):
     data = _load(result_path)
-    solution = _representative(data)
+    solution = _front_solution(data, solution_index)
     _, start, end, first, second, relay = _indirect_interval(solution)
     instant = (start + end) / 2
     figure, (path_ax, time_ax) = plt.subplots(
@@ -400,6 +349,53 @@ def plot_indirect_communication(result_path, destination):
     _save(figure, destination)
 
 
+# E4: How does forwarding change peak information age on the same trajectories?
+def plot_relay_replay(result_path, destination, solution_index=None):
+    data = _load(result_path)
+    solution = _front_solution(data, solution_index)
+    if len(solution["trajectories"]) < 2:
+        raise ValueError("A relay comparison requires at least two agents")
+    bound = float(data["config"]["recurrence_bound"])
+    policies = replay_policies(solution, bound if np.isfinite(bound) else None)
+    gain = np.asarray(policies["direct"].pair_peaks) - np.asarray(policies["simultaneous"].pair_peaks)
+    np.fill_diagonal(gain, -np.inf)
+    receiver, source = np.unravel_index(np.argmax(gain), gain.shape)
+    fig, (paths, intervals, ages) = plt.subplots(1, 3, figsize=(11, 3.4), constrained_layout=True)
+    _draw_routes(paths, data, solution)
+    paths.set(title="(a) Physical trajectories", xlabel="x (m)", ylabel="y (m)")
+    paths.legend(frameon=False)
+    contacts = solution["communication"]["contacts"]
+    labels = []
+    for index, contact in enumerate(contacts):
+        labels.append("–".join(str(i + 1) for i in contact["agents"]))
+        for start, end in contact.get("effective", contact["raw"]):
+            intervals.plot([start, end], [index, index], linewidth=4, color=CONTACT_COLOR)
+    intervals.set(yticks=range(len(labels)), yticklabels=labels, title="(b) Effective contact intervals",
+                  xlabel="Mission time (s)", ylabel="Agent pair")
+    for name, policy in policies.items():
+        times, values = [], []
+        previous = None
+        for point in policy.checkpoints:
+            if previous is not None:
+                middle = (previous.time + point.time) / 2
+                edges = [c["agents"] for c in contacts
+                         if any(a < middle < b for a, b in c.get("effective", c["raw"]))]
+                clock = np.array(previous.clock)
+                update_information(clock, point.time, edges, name)
+                times.append(point.time)
+                values.append(point.time - clock[receiver, source])
+            times.append(point.time)
+            values.append(point.time - point.clock[receiver][source])
+            previous = point
+        ages.plot(times, values, linestyle={"direct": "-", "simultaneous": "--", "full": ":"}[name], label=name)
+    if np.isfinite(bound):
+        ages.axhline(bound, linestyle="--", color="black", label=f"$T_c$ = {bound:.2f} s")
+    ages.set(title=f"(c) Age of agent {source + 1} at agent {receiver + 1}",
+             xlabel="Mission time (s)", ylabel="Information age (s)")
+    ages.legend(frameon=False)
+    _save(fig, destination)
+
+
 def _save(figure, destination):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -410,15 +406,23 @@ def _save(figure, destination):
 
 def main():
     parser = ArgumentParser()
-    parser.add_argument("--tc-results", nargs=3, required=True)
-    parser.add_argument("--indirect-result", required=True)
+    parser.add_argument("--tc-results", nargs=3)
+    parser.add_argument("--indirect-result")
+    parser.add_argument("--relay-result", help="Saved result for the trajectory, contacts and age figure")
+    parser.add_argument("--solution-index", type=int, help="Zero-based front entry for trajectory figures")
     parser.add_argument("--output-dir", type=Path, default=Path("paper/figures"))
     arguments = parser.parse_args()
+    if not any((arguments.tc_results, arguments.indirect_result, arguments.relay_result)):
+        parser.error("provide --tc-results, --indirect-result or --relay-result")
+    if arguments.solution_index is not None and not (arguments.indirect_result or arguments.relay_result):
+        parser.error("--solution-index requires --indirect-result or --relay-result")
     _style()
-    plot_tc_sweep(arguments.tc_results, arguments.output_dir / "tc-contact-sweep")
-    plot_indirect_communication(
-        arguments.indirect_result, arguments.output_dir / "indirect-communication"
-    )
+    if arguments.tc_results:
+        plot_path(arguments.tc_results, arguments.output_dir / "tc-contact-sweep")
+    if arguments.relay_result:
+        plot_relay_replay(arguments.relay_result, arguments.output_dir / "relay-replay", arguments.solution_index)
+    if arguments.indirect_result:
+        plot_indirect_communication(arguments.indirect_result, arguments.output_dir / "indirect-communication", arguments.solution_index)
 
 
 if __name__ == "__main__":

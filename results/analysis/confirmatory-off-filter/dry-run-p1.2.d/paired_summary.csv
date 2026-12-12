@@ -1,0 +1,6 @@
+comparison,alpha,n_jointly_feasible,mean_delta_normalized_reward,wins,ties,losses
+C3_minus_C0,0.05,1,0.0,0,1,0
+C3_minus_C0,0.5,1,0.0,0,1,0
+C3_minus_Off,0.05,1,0.03508771929824561,1,0,0
+C3_minus_Off,0.5,1,0.0,0,1,0
+C3_minus_C0_short_minus_long_interaction,0.05 vs 0.5,1,0.0,,,

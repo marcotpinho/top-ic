@@ -1,0 +1,116 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{#1}
+\csname url@rmstyle\endcsname
+\providecommand{\newblock}{\relax}
+\providecommand{\bibinfo}[2]{#2}
+\providecommand\BIBentrySTDinterwordspacing{\spaceskip=0pt\relax}
+\providecommand\BIBentryALTinterwordstretchfactor{4}
+\providecommand\BIBentryALTinterwordspacing{\spaceskip=\fontdimen2\font plus
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
+  \fontdimen4\font\relax}
+\providecommand\BIBforeignlanguage[2]{{%
+\expandafter\ifx\csname l@#1\endcsname\relax
+\typeout{** WARNING: IEEEtran.bst: No hyphenation pattern has been}%
+\typeout{** loaded for the language `#1'. Using the pattern for}%
+\typeout{** the default language instead.}%
+\else
+\language=\csname l@#1\endcsname
+\fi
+#2}}
+
+\bibitem{chao1996team}
+I.-M. Chao, B.~L. Golden, and E.~A. Wasil, ``The team orienteering problem,''
+  \emph{European Journal of Operational Research}, vol.~88, no.~3, pp.
+  464--474, 1996.
+
+\bibitem{topcc}
+M.~T. P.~T. Trist{\~a}o and D.~G. Macharet, ``Team orienteering problem with
+  communication constraints,'' in \emph{2025 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems (IROS)}, 2025, pp. 12\,675--12\,680.
+
+\bibitem{hollinger2012periodic}
+G.~A. Hollinger and S.~Singh, ``Multirobot coordination with periodic
+  connectivity: Theory and experiments,'' \emph{IEEE Transactions on Robotics},
+  vol.~28, no.~4, pp. 967--973, 2012.
+
+\bibitem{rossano2026mace}
+\BIBentryALTinterwordspacing
+B.~Rossano, J.~Lim, and J.~P. How, ``Communication-constrained multi-robot
+  exploration with adaptive communication windows,'' \emph{arXiv preprint
+  arXiv:2609.12502}, 2026. [Online]. Available:
+  \url{https://arxiv.org/abs/2609.12502}
+\BIBentrySTDinterwordspacing
+
+\bibitem{liu2025espc}
+Y.~Liu and Z.~Ren, ``Multi-robot ergodic trajectory optimization with relaxed
+  periodic connectivity,'' in \emph{2025 IEEE/RSJ International Conference on
+  Intelligent Robots and Systems (IROS)}, 2025, pp. 8652--8659.
+
+\bibitem{liu2026timeaggregated}
+H.~Liu, Y.~Yang, Y.~Zhang, Y.~Lyu, and W.~Luo, ``Time-aggregated connectivity
+  maintenance for multi-robot networks,'' in \emph{Proceedings of Robotics:
+  Science and Systems XXII}, Sydney, Australia, July 2026.
+
+\bibitem{gunawan2016survey}
+A.~Gunawan, H.~C. Lau, and P.~Vansteenwegen, ``Orienteering problem: A survey
+  of recent variants, solution approaches and applications,'' \emph{European
+  Journal of Operational Research}, vol. 255, no.~2, pp. 315--332, 2016.
+
+\bibitem{meyer2022kop}
+F.~Meyer and K.~Glock, ``Kinematic orienteering problem with time-optimal
+  trajectories for multirotor uavs,'' \emph{IEEE Robotics and Automation
+  Letters}, vol.~7, no.~4, pp. 11\,402--11\,409, 2022.
+
+\bibitem{nekovar2026dvop}
+\BIBentryALTinterwordspacing
+F.~Nekov{\'a}{\v r}, M.~Novosad, M.~Saska, and R.~P{\v e}ni{\v c}ka,
+  ``Dynamical vehicle orienteering problem for multi-rotor unmanned aerial
+  vehicles,'' \emph{arXiv preprint arXiv:2607.13789}, 2026. [Online].
+  Available: \url{https://arxiv.org/abs/2607.13789}
+\BIBentrySTDinterwordspacing
+
+\bibitem{kantaros2017temporal}
+Y.~Kantaros, M.~Guo, and M.~M. Zavlanos, ``Temporal logic task planning and
+  intermittent connectivity control of mobile robot networks,'' \emph{IEEE
+  Transactions on Automatic Control}, vol.~64, no.~10, pp. 4105--4120, 2019.
+
+\bibitem{tolstaya2021learning}
+E.~I. Tolstaya, L.~Butler, D.~Mox, J.~Paulos, V.~Kumar, and A.~Ribeiro,
+  ``Learning connectivity for data distribution in robot teams,'' in \emph{2021
+  IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  2021, pp. 413--420.
+
+\bibitem{srivastava2026kinetic}
+\BIBentryALTinterwordspacing
+A.~K. Srivastava and P.~Dames, ``A kinetic theory of encounter-based
+  information propagation in multi-robot systems,'' \emph{arXiv preprint
+  arXiv:2606.02296}, 2026. [Online]. Available:
+  \url{https://arxiv.org/abs/2606.02296}
+\BIBentrySTDinterwordspacing
+
+\bibitem{diller2026dora}
+J.~Diller, F.~Cladera, C.~J. Taylor, and V.~Kumar, ``Dora: Divergence-oriented
+  data-relay algorithm for partially connected robot teams,'' \emph{arXiv
+  preprint arXiv:2609.36395}, 2026, under review.
+
+\bibitem{tripathi2023age}
+V.~Tripathi, R.~Talak, and E.~Modiano, ``Age optimal information gathering and
+  dissemination on graphs,'' \emph{IEEE Transactions on Mobile Computing},
+  vol.~22, no.~1, pp. 54--68, 2023.
+
+\bibitem{hansen2017vns}
+P.~Hansen, N.~Mladenovi{\'c}, R.~Todosijevi{\'c}, and S.~Hanafi, ``Variable
+  neighborhood search: Basics and variants,'' \emph{EURO Journal on
+  Computational Optimization}, vol.~5, no.~3, pp. 423--454, 2017.
+
+\bibitem{duarte2015movns}
+A.~Duarte, J.~Pantrigo, E.~Pardo, and N.~Mladenovi{\'c}, ``Multi-objective
+  variable neighborhood search: An application to combinatorial optimization
+  problems,'' \emph{Journal of Global Optimization}, vol.~63, no.~3, pp.
+  515--536, 2015.
+
+\bibitem{golden1987orienteering}
+B.~L. Golden, L.~Levy, and R.~Vohra, ``The orienteering problem,'' \emph{Naval
+  Research Logistics (NRL)}, vol.~34, no.~3, pp. 307--318, 1987.
+
+\end{thebibliography}

@@ -1,0 +1,5 @@
+instance_id,seed,alpha,comparison,jointly_feasible,delta_normalized_reward,winner,c3_reward,other_reward,denominator_included
+p1.2.d,42,0.05,C3_minus_Off,True,0.03508771929824561,W,0.03508771929824561,0.0,True
+p1.2.d,42,0.05,C3_minus_C0,True,0.0,T,0.03508771929824561,0.03508771929824561,True
+p1.2.d,42,0.5,C3_minus_Off,True,0.0,T,0.05263157894736842,0.05263157894736842,True
+p1.2.d,42,0.5,C3_minus_C0,True,0.0,T,0.05263157894736842,0.05263157894736842,True

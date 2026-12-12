@@ -1,0 +1,7 @@
+instance_id,seed,alpha,arm,job_id,status,source_kind,reuse_status,eligible_candidate_count,selected_reward
+p1.2.d,42,0.05,C0,07c2ce37edb89a5388b9,analyzed_validated,wide29,validated_complete,2,10.0
+p1.2.d,42,0.05,C3,899525f5abd6f0804fe1,analyzed_validated,wide29,validated_complete,2,10.0
+p1.2.d,42,0.05,Off,b399682802e5c2b4b85c,analyzed_validated,wide29,validated_complete,1,0.0
+p1.2.d,42,0.5,C0,8a88df7fbafb5f08d06c,analyzed_validated,wide29,validated_complete,3,15.0
+p1.2.d,42,0.5,C3,2b117b286c9eedc4c00e,analyzed_validated,wide29,validated_complete,3,15.0
+p1.2.d,42,0.5,Off,a78f212db4fbfb3fd1f6,analyzed_validated,wide29,validated_complete,3,15.0

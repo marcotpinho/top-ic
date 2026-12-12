@@ -1,0 +1,134 @@
+{
+  "age_tolerance_seconds": 1e-09,
+  "analysis": "confirmatory_off_filter",
+  "analyzed_rows": 6,
+  "artifacts": [
+    {
+      "alpha": 0.05,
+      "arm": "C0",
+      "artifact_dir": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/07c2ce37edb89a5388b9",
+      "instance_id": "p1.2.d",
+      "job_id": "07c2ce37edb89a5388b9",
+      "radius": 1.0827049459571152,
+      "result_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/07c2ce37edb89a5388b9/result.json",
+      "result_sha256": "5380f9339dd415870850a0c5b4eab17a40a7189995c79636705a02105a856f4f",
+      "reuse_status": "validated_complete",
+      "revision": "d045467694b8b6722024f7eb81a5483d1aab2d35",
+      "seed": 42,
+      "source_kind": "wide29",
+      "validation_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/07c2ce37edb89a5388b9/validation.json"
+    },
+    {
+      "alpha": 0.05,
+      "arm": "C3",
+      "artifact_dir": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/899525f5abd6f0804fe1",
+      "instance_id": "p1.2.d",
+      "job_id": "899525f5abd6f0804fe1",
+      "radius": 1.0827049459571152,
+      "result_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/899525f5abd6f0804fe1/result.json",
+      "result_sha256": "d207999fc3b823f2dde6d9ff9beb89c6569dbe37dbd2af2477db632cf0473553",
+      "reuse_status": "validated_complete",
+      "revision": "d045467694b8b6722024f7eb81a5483d1aab2d35",
+      "seed": 42,
+      "source_kind": "wide29",
+      "validation_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/899525f5abd6f0804fe1/validation.json"
+    },
+    {
+      "alpha": 0.05,
+      "arm": "Off",
+      "artifact_dir": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/b399682802e5c2b4b85c",
+      "instance_id": "p1.2.d",
+      "job_id": "b399682802e5c2b4b85c",
+      "radius": 1.0827049459571152,
+      "result_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/b399682802e5c2b4b85c/result.json",
+      "result_sha256": "96b7bac09f7ddd6d239d1454167b3601f2dffc0d019b4d6e0d8b5a1982c8351a",
+      "reuse_status": "validated_complete",
+      "revision": "d045467694b8b6722024f7eb81a5483d1aab2d35",
+      "seed": 42,
+      "source_kind": "wide29",
+      "validation_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/b399682802e5c2b4b85c/validation.json"
+    },
+    {
+      "alpha": 0.5,
+      "arm": "C0",
+      "artifact_dir": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/8a88df7fbafb5f08d06c",
+      "instance_id": "p1.2.d",
+      "job_id": "8a88df7fbafb5f08d06c",
+      "radius": 10.827049459571152,
+      "result_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/8a88df7fbafb5f08d06c/result.json",
+      "result_sha256": "1186a9c2806c6670fb1381d209942d0662bd0bc8eb2914e92c3dfdf9ecf2773d",
+      "reuse_status": "validated_complete",
+      "revision": "d045467694b8b6722024f7eb81a5483d1aab2d35",
+      "seed": 42,
+      "source_kind": "wide29",
+      "validation_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/8a88df7fbafb5f08d06c/validation.json"
+    },
+    {
+      "alpha": 0.5,
+      "arm": "C3",
+      "artifact_dir": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/2b117b286c9eedc4c00e",
+      "instance_id": "p1.2.d",
+      "job_id": "2b117b286c9eedc4c00e",
+      "radius": 10.827049459571152,
+      "result_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/2b117b286c9eedc4c00e/result.json",
+      "result_sha256": "1ad10b5005d37fc79566988fedee67d70fef23b1f5d8122efd27a2bacd7afa20",
+      "reuse_status": "validated_complete",
+      "revision": "d045467694b8b6722024f7eb81a5483d1aab2d35",
+      "seed": 42,
+      "source_kind": "wide29",
+      "validation_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/2b117b286c9eedc4c00e/validation.json"
+    },
+    {
+      "alpha": 0.5,
+      "arm": "Off",
+      "artifact_dir": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/a78f212db4fbfb3fd1f6",
+      "instance_id": "p1.2.d",
+      "job_id": "a78f212db4fbfb3fd1f6",
+      "radius": 10.827049459571152,
+      "result_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/a78f212db4fbfb3fd1f6/result.json",
+      "result_sha256": "fc079c567c3d3aab72a83072748ad89acbcdf557e22807ac318e6d8af2fd079d",
+      "reuse_status": "validated_complete",
+      "revision": "d045467694b8b6722024f7eb81a5483d1aab2d35",
+      "seed": 42,
+      "source_kind": "wide29",
+      "validation_path": "/Users/marcotuliopin/Projects/top-icc-e07-rerun-20261205/results/raw/pre-rerun-20261205/a78f212db4fbfb3fd1f6/validation.json"
+    }
+  ],
+  "candidate_audit_rows": 32,
+  "contact_replay": "saved contact event schedules independently checked against exact pair_contacts extraction from each saved trajectory using the campaign result's RSSI threshold; campaign-pinned communication.sweep semantics verified by native C3 peak on C3 rows",
+  "deadline_factor_of_mean_completion_time_over_tref": 1.5,
+  "eligibility": "saved complete routes passing campaign motion_budget_valid and independent trajectory/budget checks; full-relay age replays at C0 (0), C3 finite bound, or matched finite C3 bound for Off; mean completion time <= 1.5 Tref",
+  "expected_grid": {
+    "alphas": [
+      0.05,
+      0.5
+    ],
+    "arms": [
+      "C0",
+      "C3",
+      "Off"
+    ],
+    "cells": 6,
+    "instances": [
+      "p1.2.d"
+    ],
+    "seeds": [
+      42
+    ],
+    "validated_cells": 6
+  },
+  "inputs": {
+    "index_path": "/tmp/confirmatory-off-filter-p1.2.d.json",
+    "index_sha256": "e13b5fd3a35448710c78c04dd00336b0556c197e8a1971526e68603e707f643a",
+    "ledger_path": null,
+    "ledger_sha256": null,
+    "selection_path": null,
+    "selection_sha256": null
+  },
+  "retention_scope": "front + candidate_bank + dominated_archive + best_feasible_incumbent; exact route-and-trajectory duplicates removed",
+  "revisions": [
+    "d045467694b8b6722024f7eb81a5483d1aab2d35"
+  ],
+  "schema_version": 1,
+  "selected_jobs": 6
+}

@@ -9,12 +9,13 @@ from pathlib import Path
 from statistics import median
 
 from ...entities.evaluation.ContactRecord import ContactRecord
+from ..application.result_io import read_result
 from .communication import sweep
 
 POLICIES = ("direct", "simultaneous", "full")
 
 
-def replay_solution(solution: dict, recurrence_bound: float | None) -> dict:
+def replay_policies(solution: dict, recurrence_bound: float | None) -> dict:
     trajectories = solution.get("trajectories") or []
     communication = solution.get("communication") or {}
     if not trajectories:
@@ -29,13 +30,17 @@ def replay_solution(solution: dict, recurrence_bound: float | None) -> dict:
             for row in contact.get("effective", contact.get("raw", []))
         )
         records.append(ContactRecord(agents, raw, effective))
-    policies = {
+    return {
         name: sweep(
             len(trajectories), horizon, records, recurrence_bound,
             relay_policy=name, track_indirect_updates=True,
         )
         for name in POLICIES
     }
+
+
+def replay_solution(solution: dict, recurrence_bound: float | None) -> dict:
+    policies = replay_policies(solution, recurrence_bound)
     full = policies["full"]
     direct_dependent = []
     temporal_dependent = []
@@ -80,7 +85,7 @@ def replay_solution(solution: dict, recurrence_bound: float | None) -> dict:
 
 
 def replay_result(path: Path) -> dict:
-    data = json.loads(path.read_text())
+    data = read_result(path)
     tc = data.get("config", {}).get("recurrence_bound")
     if tc in ("inf", "infinity", math.inf):
         tc = None
@@ -99,58 +104,58 @@ def replay_result(path: Path) -> dict:
     }
 
 
-def replay_inputs_manifest(path: Path) -> dict:
-    """Replay every qualifying saved result named in a chao-52 inputs.json."""
-    entries = json.loads(path.read_text())
-    root = path.resolve().parents[3]
+def _relay_team_size(job: dict) -> int:
+    if job.get("variant") != "TOPICC-full" or job.get("regime") not in ("C1", "C2", "C3"):
+        return 0
+    try:
+        return int(job.get("instance_id", "").split(".")[1])
+    except (IndexError, ValueError):
+        return 0
+
+
+def replay_entry_rows(job: dict, result: dict) -> list[dict]:
+    """Replay feasible archive entries of a saved C1–C3 Chao job."""
+    agents = _relay_team_size(job)
+    if agents < 3:
+        return []
     rows = []
-    for entry in entries:
-        job = entry["job"]
-        instance = job.get("instance_id", "")
-        regime = job.get("regime")
-        if job.get("variant") != "TOPICC-full" or regime not in ("C1", "C2", "C3"):
+    instance = job["instance_id"]
+    regime = job["regime"]
+    tc = result.get("config", {}).get("recurrence_bound", job.get("tc"))
+    if tc in ("inf", "infinity"):
+        tc = None
+    elif tc is not None:
+        tc = float(tc)
+    alpha = job.get("alpha")
+    for index, solution in enumerate(result.get("front", [])):
+        if not solution.get("feasible"):
             continue
-        try:
-            agents = int(instance.split(".")[1])
-        except (IndexError, ValueError):
-            continue
-        if agents < 3:
-            continue
-        result_path = Path(entry["path"]) / "result.json"
-        if not result_path.is_absolute():
-            result_path = root / result_path
-        result = json.loads(result_path.read_text())
-        tc = result.get("config", {}).get("recurrence_bound", job.get("tc"))
-        if tc in ("inf", "infinity"):
-            tc = None
-        elif tc is not None:
-            tc = float(tc)
-        alpha = job.get("alpha")
-        for index, solution in enumerate(result.get("front", [])):
-            if not solution.get("feasible"):
-                continue
-            policies = replay_solution(solution, tc)
-            peaks = {name: policies[name]["peak_age"] for name in POLICIES}
-            evidence = policies["relay_evidence"]
-            rows.append({
-                "instance_id": instance,
-                "agents": agents,
-                "alpha": alpha,
-                "regime": regime,
-                "job_id": job["job_id"],
-                "solution_index": index,
-                "recurrence_bound": tc,
-                "source_reward": solution.get("reward"),
-                **{f"{name}_peak": value for name, value in peaks.items()},
-                "direct_fails": tc is not None and peaks["direct"] > tc + 1e-9,
-                "simultaneous_fails": tc is not None and peaks["simultaneous"] > tc + 1e-9,
-                "full_feasible": tc is None or peaks["full"] <= tc + 1e-9,
-                "indirect_clock_updates": evidence["indirect_clock_updates"],
-                "simultaneous_indirect_updates": evidence["simultaneous_indirect_updates"],
-                "temporal_indirect_updates": evidence["temporal_indirect_updates"],
-                "direct_dependent_pairs": len(evidence["direct_dependent_pairs"]),
-                "temporal_dependent_pairs": len(evidence["temporal_dependent_pairs"]),
-            })
+        policies = replay_solution(solution, tc)
+        peaks = {name: policies[name]["peak_age"] for name in POLICIES}
+        evidence = policies["relay_evidence"]
+        rows.append({
+            "instance_id": instance,
+            "agents": agents,
+            "alpha": alpha,
+            "regime": regime,
+            "job_id": job["job_id"],
+            "solution_index": index,
+            "recurrence_bound": tc,
+            "source_reward": solution.get("reward"),
+            **{f"{name}_peak": value for name, value in peaks.items()},
+            "direct_fails": tc is not None and peaks["direct"] > tc + 1e-9,
+            "simultaneous_fails": tc is not None and peaks["simultaneous"] > tc + 1e-9,
+            "full_feasible": tc is None or peaks["full"] <= tc + 1e-9,
+            "indirect_clock_updates": evidence["indirect_clock_updates"],
+            "simultaneous_indirect_updates": evidence["simultaneous_indirect_updates"],
+            "temporal_indirect_updates": evidence["temporal_indirect_updates"],
+            "direct_dependent_pairs": len(evidence["direct_dependent_pairs"]),
+            "temporal_dependent_pairs": len(evidence["temporal_dependent_pairs"]),
+        })
+    return rows
+
+
+def summarize_replay(rows: list[dict]) -> list[dict]:
     groups = {}
     for row in rows:
         key = (row["alpha"], row["agents"])
@@ -176,6 +181,21 @@ def replay_inputs_manifest(path: Path) -> dict:
             "max_direct_to_full": max(direct_deltas),
             "max_simultaneous_to_full": max(simultaneous_deltas),
         })
+    return summary
+
+
+def replay_inputs_manifest(path: Path) -> dict:
+    """Replay every qualifying saved result named in a historical cohort manifest."""
+    entries = json.loads(path.read_text())
+    root = path.resolve().parents[3]
+    rows = []
+    for entry in entries:
+        job = entry["job"]
+        if _relay_team_size(job) < 3:
+            continue
+        result_path = root / entry["path"] / "result.json"
+        rows.extend(replay_entry_rows(job, read_result(result_path)))
+    summary = summarize_replay(rows)
     return {"schema_version": 1, "inputs_manifest": str(path), "entry_count": len(rows), "summary": summary, "entries": rows}
 
 

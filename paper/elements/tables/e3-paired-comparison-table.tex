@@ -1,0 +1,21 @@
+% Rows pair each R/D and baseline; reward and hypervolume columns report TOP-ICC-full wins/ties/losses, with comparable-pair counts in parentheses. This table remains active.
+\begin{table}[!htbp]
+\centering
+\caption{TOP-ICC-full wins/ties/losses under C0 at each $R/D$ in final reward and projected hypervolume (HV). Parentheses give comparable pairs out of the planned cohort; counts vary because runs without comparable saved feasible solutions are excluded. Higher is better for both metrics. HV differences within $10^{-12}$ count as ties.}
+\label{tab:rerun-pairs}
+\scriptsize
+\begin{tabular}{@{}rlll@{}}
+\toprule
+$R/D$ & Comparator & Reward W/T/L ($n$) & HV W/T/L ($n$)\\
+\midrule
+0.05 & Native & 106/0/0 (106) & 106/0/0 (106)\\
+0.05 & Matched & 250/2/0 (252) & 251/0/1 (252)\\
+0.10 & Native & 128/4/0 (132) & 125/0/7 (132)\\
+0.10 & Matched & 232/11/8 (251) & 199/0/52 (251)\\
+0.25 & Native & 171/10/1 (182) & 121/0/61 (182)\\
+0.25 & Matched & 207/42/2 (251) & 84/2/165 (251)\\
+0.50 & Native & 222/12/0 (234) & 160/0/74 (234)\\
+0.50 & Matched & 201/49/1 (251) & 78/2/171 (251)\\
+\bottomrule
+\end{tabular}
+\end{table}

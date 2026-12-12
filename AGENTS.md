@@ -39,6 +39,11 @@
 - On macOS, use `caffeinate -i` for long-lived experiment processes when possible. Do not start long campaigns, incur cloud costs or consume unapproved resources unless the task authorizes them.
 - Keep specs in `spec/`. Update the architecture map only after durable changes to module boundaries or contracts. Do not rewrite documentation merely to describe routine edits.
 
+## Route visualization
+
+- Save all standalone figures and previews in the project workspace under `figures/`.
+- For route plots, follow [ROUTE_VISUALIZATION.md](ROUTE_VISUALIZATION.md).
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

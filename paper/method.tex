@@ -1,6 +1,6 @@
 \subsection{Method overview}
 
-We propose a multi-objective variable neighborhood search (MOVNS)~\cite{hansen2017vns,duarte2015movns} that jointly optimizes task allocation, visit sequences, free-waypoint positions, and boundary velocities. The method combines diverse solution initialization, adaptive base selection, ruin-and-recreate perturbation, budget and communication repair, and neighborhood exploration.
+We propose a multi-objective variable neighborhood search (MOVNS)~\cite{hansen2017vns,duarte2015movns} to jointly optimize task allocation, visit order, free-waypoint positions, and boundary velocities.
 
 Two complementary solution sets guide the search: a feasible archive $\mathcal F$, which approximates the reward--completion-time Pareto front, and an auxiliary pool $\mathcal P$, which retains promising solutions that are not represented in $\mathcal F$, including communication-infeasible solutions. This separation allows the search to exploit partially coordinated solutions without treating communication violation as an additional mission objective.
 
@@ -8,6 +8,7 @@ Two complementary solution sets guide the search: a feasible archive $\mathcal F
 \subsection{Solution representation and initialization}
 
 Each candidate comprises one ordered sequence of visit states per agent:
+% A solution S contains one route per agent; each route is an ordered column of visit identity, position, and boundary velocity states.
 \begin{equation}
     \begin{aligned}
         S &= (\pi_1,\ldots,\pi_M),\\
@@ -29,6 +30,7 @@ We initialize the search with direct routes from start to destination. Additiona
 
 Communication violation is quantified by
 
+% Communication violation sums each directed pair’s excess peak information age above T_c; [x]_+ discards nonpositive excess.
 \begin{equation}
     CV(S)=
     \sum_{\substack{n,m\in\mathcal A\\n\neq m}}
@@ -40,49 +42,38 @@ where $[x]_+=\max\{0,x\}$ and $P_{nm}(S)$ is the maximum directed information ag
 
 Candidates satisfying the physical and resource constraints are considered valid. Valid candidates satisfying the communication constraint, within a prescribed numerical tolerance, are eligible for $\mathcal F$. Their objective vector, expressed in minimization form, is
 
+% The feasible archive minimizes negative team reward and mean completion time, which is equivalent to maximizing reward and minimizing time.
 \begin{equation}
     f(S)=(-Q(S),\bar c(S)).
     \label{eq:archive_objectives}
 \end{equation}
 
-The archive applies Pareto dominance and groups solutions into boxes of width $\epsilon_j$ along objective $j$, indexed by $\lfloor f_j(S)/\epsilon_j\rfloor$.
+The archive uses $\epsilon$-box dominance~\cite{laumanns2002epsilon}, with boxes indexed by $\lfloor f_j(S)/\epsilon_j\rfloor$. It retains the candidate nearest each occupied box's lower corner in normalized objective coordinates and removes dominated boxes. If capacity is exceeded, both $\epsilon$ widths are doubled and filtering repeats.
 
-After removing dominated candidates, each occupied box retains the solution closest to its lower corner in normalized objective coordinates. Dominated boxes are also removed. Whenever the archive exceeds its capacity, both $\epsilon$ widths are doubled and the filtering procedure is repeated, trading objective-space resolution for bounded archive size.
+Valid candidates not retained in $\mathcal F$, together with displaced archive members, are considered for $\mathcal P$ using
 
-Valid candidates not retained in $\mathcal F$, together with displaced archive members, are considered for $\mathcal P$ according to the minimization vector
-
+% This vector orders auxiliary-pool candidates by communication violation, negative reward, and mean completion time; Pareto dominance compares all three components.
 \begin{equation}
     u(S)=(CV(S),-Q(S),\bar c(S)).
     \label{eq:pool_objectives}
 \end{equation}
 
-The pool retains nondominated candidates and uses crowding distance to maintain diversity when its capacity is exceeded. Each pool member also records the number of unsuccessful expansions since its last successful expansion. Candidates exceeding a prescribed age limit are removed.
-
-This mechanism allows high-reward solutions with communication violations to guide subsequent repair and neighborhood exploration, while preventing persistent unsuccessful candidates from occupying the pool indefinitely.
+The pool retains nondominated candidates, using the crowding distance from NSGA-II~\cite{deb2002nsga} when over capacity, and removes members after a prescribed number of unsuccessful expansions. This lets communication-infeasible candidates guide repair without occupying the pool indefinitely.
 
 
 \subsection{Adaptive base selection}
 
-Each iteration selects a base from the highest-reward feasible solution (elite), the remaining feasible archive, or the auxiliary pool. For each available source $s$, its initial weight $b_s$ is adjusted to $w_s=b_s\left(0.25+\frac{I_s+1}{A_s+2}\right)$, where $I_s$ and $A_s$ count successful and attempted expansions; the adjusted weights are normalized to probabilities. Archive selection uses a crowding-distance tournament; pool tournaments favor objective rank or crowding distance. An expansion succeeds if it adds a solution retained in $\mathcal F$ or a new nondominated objective vector in $\mathcal P$ that was not dominated by the pool's previous members. Repeated unsuccessful elite expansions temporarily disable elite selection.
+Each iteration chooses the elite (highest-reward feasible solution), another archive member, or a pool member as its base. For each available source $s$, the initial weight $b_s$ is adapted as $w_s=b_s\left(0.25+\frac{I_s+1}{A_s+2}\right)$, where $I_s$ and $A_s$ count successful and attempted expansions. The adjusted weights are normalized across sources. Archive selection uses a crowding-distance tournament. Pool selection favors objective rank or crowding distance. Success means retaining a candidate in $\mathcal F$ or adding a new nondominated vector to $\mathcal P$. Repeated failed elite expansions temporarily disable that source.
 
 
 \subsection{Perturbation and repair}
+The selected base is perturbed by removing task visits concentrated within a route, spatial region, or related group. Removal intensity increases with stagnation. Tasks are reinserted using randomized regret-2 insertion, following the destroy-and-repair pattern of large neighborhood search~\cite{ropke2006alns}. For an over-budget route, repair considers only deletions that shorten it: it first removes reward-free waypoints when local contacts are preserved within numerical tolerance, then removes tasks with the smallest team-reward loss per unit of distance saved. After each deletion, boundary velocities are updated from the edited route geometry and affected connectors are recomputed. Candidates that remain over any route budget are rejected. Those within budget proceed to the full temporal communication check.
 
-The selected base is perturbed by removing task visits concentrated within a route, spatial region, or group of related visits; the removal intensity increases with stagnation. Removed tasks are reinserted using randomized regret-2 insertion.
-
-\subsubsection{Budget repair}
-
-For routes exceeding their polygonal length budgets, repair considers only removals that shorten the route. It first removes reward-free waypoints whose deletion preserves local contacts within numerical tolerance, then selects task visits that minimize team reward lost per unit of distance saved. After each deletion, the method updates the affected boundary velocities from the new route geometry and recomputes the affected connectors. Candidates that meet all route budgets proceed to the full temporal communication check. The search rejects candidates that remain over budget.
-
-
-\subsubsection{Communication repair}
-
-For a valid candidate that violates the age bound, bounded communication repair targets the ordered pair with the largest age violation and tries task reassignment, route reordering, individual velocity adjustment, then free-waypoint insertion near compatible encounters of that pair. Valid repairs are ranked lexicographically by $(CV,-Q,\bar c)$; the first family producing a strict reduction in $CV$ supplies the next repair base. Repair stops when the candidate is feasible, no strict reduction is available, or the configured repair limit is reached.
-
+For a valid candidate that violates the age bound, bounded communication repair targets the ordered source--receiver pair with the largest age violation. It tries task reassignment, route reordering, individual velocity adjustment, and free-waypoint insertion near compatible encounters. Valid repairs are ranked lexicographically by $(CV,-Q,\bar c)$. The first family that yields a strict decrease in $CV$ supplies the next repair base. Repair ends when the candidate is feasible, no strict decrease is available, or the configured limit is reached.
 
 \subsection{Neighborhood exploration}
 
-Neighborhoods insert tasks, remove visits, reorder routes by 2-opt, reassign tasks, insert or relocate free waypoints, and modify intermediate speed fractions. Each passage samples at most $K_N$ candidates, with at most the configured number of passes per family. Free-waypoint and velocity neighborhoods run at each configured kinematic-refinement interval and whenever the base violates the communication constraint. From an infeasible base $S_b$, search continues only when a valid candidate reduces $CV$ by more than $\delta_{\mathrm{num}}$; the next base is sampled from candidates tied at the lowest $CV$. From a feasible base, it continues only when hypervolume increases by more than $\tau$ and at least one new solution enters the feasible archive; the next base is sampled from those archive entrants. These continuation tests govern local exploration, while every valid evaluation is considered separately for archive and pool admission.
+Neighborhoods insert tasks, remove visits, apply 2-opt or reassignment, insert or relocate free waypoints, and adjust speed fractions. Kinematic neighborhoods run periodically and whenever the base violates communication. Algorithm~\ref{alg:movns} summarizes candidate sampling and the pass limit. From an infeasible base, exploration continues only if a valid candidate reduces $CV$ by more than $\delta_{\mathrm{num}}$. The next base is selected among candidates tied at the lowest $CV$. From a feasible base, it continues only if the archive hypervolume~\cite{zitzler1999hypervolume} rises by more than $\tau$ and a new archive member appears. The next base is selected among those entrants. Every valid candidate remains eligible for archive and pool admission.
 
 \begin{algorithm}[t]
 \caption{TOP-ICC multi-objective variable neighborhood search}
@@ -112,17 +103,13 @@ Neighborhoods insert tasks, remove visits, reorder routes by 2-opt, reassign tas
 Search stops at its computational limits or when no base remains; the best feasible incumbent is retained separately from $\mathcal F$ and ranked by reward, mean completion time, then maximum route length.
 
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figures/e1/case/p7.3.h.pdf}
-\caption{Best saved feasible TOP-ICC solutions for Chao instance \texttt{p7.3.h} at $R/D=0.25$ with three agents under C0, C1, C2 and Off. Top: agent trajectories and task locations; circles indicate visited tasks and diamonds unvisited tasks. Bottom: RSSI for each agent pair, the range threshold, and shaded intervals during which the effective communication graph is disconnected. The common mission-time axis extends to the latest completion across the four solutions; agents remain at the destination after arrival.}
-\label{fig:case-radius}
-\end{figure*}
+\input{elements/figures/case-radius-figure}
 
 \subsection{Continuous-time communication evaluation}
 
-To find when two robots enter or leave radio range, the evaluator compares their trajectories over each overlap of two constant-acceleration pieces. Let $u$ be the time since the overlap began and let $\Delta p$, $\Delta v$, and $\Delta a$ be the relative position, velocity, and acceleration at its start. The relative position $r(u)$ is quadratic in $u$, so the squared-distance test $g(u)\leq 0$ uses a polynomial of degree at most four.
+Su et al.\ predict when a radio link expires from constant relative velocity~\cite{su2001mobility}. To find range entry and exit under acceleration, the evaluator compares trajectories over each overlap of two constant-acceleration pieces. Let $u$ be the time since the overlap began and let $\Delta p$, $\Delta v$, and $\Delta a$ be the relative position, velocity, and acceleration at its start. The relative position $r(u)$ is quadratic in $u$, so the squared-distance test $g(u)\leq 0$ uses a polynomial of degree at most four.
 
+% Relative position under constant relative acceleration is quadratic in elapsed overlap time; g(u) is nonpositive exactly inside radio range.
 \begin{equation}
 \begin{aligned}
     r(u)&=\Delta p+\Delta v u+\tfrac{1}{2}\Delta a u^2,\\
@@ -140,6 +127,7 @@ The event set consists of the distinct endpoints of all contact intervals togeth
 
 At each event, information is first propagated through the components active on the preceding open interval:
 
+% Immediately before event t_i, timestamps propagate over links active in the preceding open interval.
 \begin{equation}
     H_i^-=
     \Phi_{t_i}(G_{(t_{i-1},t_i)},H_{i-1}^+).
@@ -147,12 +135,14 @@ At each event, information is first propagated through the components active on 
 
 Information is then exchanged through all links active at the event itself:
 
+% At event t_i, timestamps then propagate over all links active at that exact instant.
 \begin{equation}
     H_i^+=\Phi_{t_i}(G(t_i),H_i^-).
 \end{equation}
 
 The directed information-age peaks are accumulated before and after each event:
 
+% For each directed pair, peak age is the maximum of its pre-event and post-event ages over all event times.
 \begin{equation}
     P_{nm}=
     \max_i

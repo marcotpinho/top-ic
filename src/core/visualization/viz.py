@@ -7,8 +7,9 @@ import numpy as np
 from matplotlib import gridspec
 from matplotlib import pyplot as plt
 
+from ..application.result_io import read_result
+from ..evaluation.communication import components
 from .viz_paths import (
-    communication_rssi_history,
     draw_speed_paths,
     draw_task_markers,
     save_agent_path_panels,
@@ -206,100 +207,137 @@ def _draw_communication_links(ax, solution):
             labelled = True
 
 
-def _plot_communication(solution, output_path):
-    """Plot raw/effective contact windows and the Delta history."""
-    communication = solution.get("communication") or {}
-    contacts = communication.get("contacts", [])
-    history = communication.get("history", [])
-    agent_pairs = [contact["agents"] for contact in contacts]
-    figure, (contact_axis, delta_axis) = plt.subplots(
-        2, 1, figsize=(10, 6), sharex=True, gridspec_kw={"height_ratios": [1, 2]}
-    )
-    for row, contact in enumerate(contacts):
-        for start, end in contact.get("raw", []):
-            contact_axis.barh(
-                row,
-                end - start,
-                left=start,
-                height=0.62,
-                color="tab:blue",
-                alpha=0.25,
-                label="Raw in-range contact" if row == 0 else None,
-            )
-        for start, end in contact.get("effective", []):
-            contact_axis.barh(
-                row,
-                end - start,
-                left=start,
-                height=0.34,
-                color="tab:blue",
-                alpha=0.9,
-                label="Effective communication" if row == 0 else None,
-            )
-    contact_axis.set_yticks(range(len(agent_pairs)))
-    contact_axis.set_yticklabels(
-        [f"Agent {first + 1} ↔ {second + 1}" for first, second in agent_pairs]
-    )
-    contact_axis.set_ylabel("Agent pair")
-    contact_axis.set_title("Communication contacts and staleness")
-    if contacts:
-        contact_axis.legend(loc="upper right", fontsize=8)
-    if history:
-        times = [row[0] for row in history]
-        left_limits = [row[1] for row in history]
-        exact_values = [row[2] for row in history]
-        delta_axis.step(
-            times,
-            left_limits,
-            where="post",
-            color="tab:orange",
-            label="Peak staleness Δ (left limit)",
+class EffectiveContactPanel:
+    """Draw saved effective contacts and reveal their history up to a time."""
+
+    def __init__(self, axis, solution, agent_count, horizon):
+        self.axis = axis
+        self.horizon = float(horizon)
+        self.pairs = [
+            (first, second)
+            for first in range(agent_count)
+            for second in range(first + 1, agent_count)
+        ]
+        self.bars = []
+        self.points = []
+        self.disconnected = []
+        self.active_intervals = {}
+
+        communication = solution.get("communication")
+        records = communication.get("contacts") if isinstance(communication, dict) else None
+        records = records or []
+        has_effective = bool(records) and all("effective" in contact for contact in records)
+        records_by_pair = {
+            tuple(sorted(map(int, contact["agents"]))): contact
+            for contact in records
+            if "agents" in contact
+        }
+        self.available = agent_count == 1 or (
+            has_effective
+            and all(pair in records_by_pair for pair in self.pairs)
         )
-        delta_axis.scatter(
-            times,
-            exact_values,
-            color="tab:green",
-            s=14,
-            label="Peak staleness Δ (at event)",
-            zorder=3,
+
+        if self.available:
+            self.active_intervals = {
+                pair: [tuple(map(float, interval)) for interval in records_by_pair[pair]["effective"]]
+                for pair in self.pairs
+            }
+            self._draw_contacts()
+            self._draw_disconnected_periods(agent_count)
+        else:
+            axis.text(
+                0.5, 0.5, "Contact data unavailable", ha="center", va="center",
+                transform=axis.transAxes,
+            )
+
+        network_row = len(self.pairs)
+        axis.set_yticks([*range(len(self.pairs)), network_row])
+        axis.set_yticklabels(
+            [f"{first + 1}–{second + 1}" for first, second in self.pairs]
+            + ["Disconnected"]
         )
-        delta_axis.legend(loc="upper right", fontsize=8)
-    delta_axis.set(xlabel="Mission time (s)", ylabel="Peak staleness Δ (s)")
-    delta_axis.grid(alpha=0.25)
-    figure.tight_layout()
-    figure.savefig(output_path, dpi=150)
-    plt.close(figure)
+        axis.set(
+            xlim=(0, max(self.horizon, 1e-9)),
+            ylim=(network_row + 0.55, -0.55),
+            xlabel="Mission time (s)",
+            ylabel="Agent pair",
+        )
+        axis.set_title("Effective contacts", fontsize=11)
+        axis.grid(True, axis="x", alpha=0.2)
+        axis.axhline(network_row - 0.5, color="0.7", linewidth=0.8)
+        if not self.pairs:
+            axis.text(
+                0.5, 0.5, "Single agent", ha="center", va="center",
+                transform=axis.transAxes,
+            )
+
+    def _draw_contacts(self):
+        for pair, intervals in self.active_intervals.items():
+            row = self.pairs.index(pair)
+            for start, end in intervals:
+                if end == start:
+                    point, = self.axis.plot(
+                        [start], [row], marker="|", markersize=12,
+                        color="tab:blue", linestyle="None", zorder=4,
+                    )
+                    self.points.append((pair, start, point))
+                else:
+                    bar = self.axis.barh(
+                        row, end - start, left=start, height=0.58,
+                        color="tab:blue", alpha=0.85, zorder=3,
+                    )[0]
+                    self.bars.append((pair, start, end, bar))
+
+    def _draw_disconnected_periods(self, agent_count):
+        if agent_count <= 1:
+            return
+        breakpoints = sorted({
+            0.0,
+            self.horizon,
+            *(time for intervals in self.active_intervals.values()
+              for interval in intervals for time in interval),
+        })
+        network_row = len(self.pairs)
+        for start, end in zip(breakpoints, breakpoints[1:]):
+            midpoint = (start + end) / 2
+            active_edges = [
+                pair for pair, intervals in self.active_intervals.items()
+                if any(left <= midpoint <= right for left, right in intervals)
+            ]
+            if len(components(agent_count, active_edges)) > 1 and end > start:
+                patch = self.axis.barh(
+                    network_row, end - start, left=start, height=0.58,
+                    color="tab:red", alpha=0.75, zorder=2,
+                )[0]
+                self.disconnected.append((start, end, patch))
+
+    def update(self, time):
+        time = min(max(float(time), 0.0), self.horizon)
+        for _, start, end, bar in self.bars:
+            visible_end = min(end, time)
+            bar.set_width(max(0.0, visible_end - start))
+            bar.set_visible(visible_end >= start)
+        active = set()
+        for pair, start, point in self.points:
+            point.set_visible(start <= time)
+            if np.isclose(time, start, rtol=0.0, atol=1e-9):
+                active.add(pair)
+        for pair, start, end, _ in self.bars:
+            if start <= time <= end:
+                active.add(pair)
+        for start, end, patch in self.disconnected:
+            visible_end = min(end, time)
+            patch.set_width(max(0.0, visible_end - start))
+            patch.set_visible(visible_end >= start)
+        return active
 
 
-def draw_solution_paths(
-    problem,
-    solution,
-    title,
-    output_path,
-    show_communication=False,
-    communication_rssi_threshold=None,
-):
-    """Render the white paper layout used by the original TOP-CC visualizer."""
-    fig = plt.figure(figsize=(16, 8), facecolor="white")
-    layout = gridspec.GridSpec(
-        2,
-        2,
-        figure=fig,
-        height_ratios=(1, 1),
-        width_ratios=(1.5, 1),
-        hspace=0.45,
-        wspace=0.45,
-    )
-    ax = fig.add_subplot(layout[:, 0])
-    legend_axis = fig.add_subplot(layout[0, 1])
-    communication_axis = fig.add_subplot(layout[1, 1])
+def draw_path_map(ax, problem, solution, show_communication=False, task_marker_scale=1.0):
     tasks = problem["tasks"]
     reached = set().union(*(set(ids) for ids in solution.get("reached_tasks", [])))
-    task_colors = draw_task_markers(ax, tasks, reached, color_by_reward=True)
-    if task_colors is not None:
-        colorbar = fig.colorbar(task_colors, ax=ax, shrink=0.78)
-        colorbar.set_label("Reward Value", fontsize=14)
-        colorbar.ax.tick_params(labelsize=11)
+    task_colors = draw_task_markers(
+        ax, tasks, reached, color_by_reward=True, marker_size_scale=task_marker_scale
+    )
     ax.scatter(
         *problem["start"], marker="s", color="#ff6361", edgecolors="black",
         s=130, label="Start", zorder=5,
@@ -338,18 +376,44 @@ def draw_solution_paths(
                 fontsize=8,
             )
             free_label = False
+    return sampled, reached, task_colors
+
+
+def _create_solution_paths_figure(
+    problem,
+    solution,
+    title,
+    show_communication=False,
+    communication_rssi_threshold=None,
+):
+    """Render the white paper layout used by the original TOP-CC visualizer."""
+    fig = plt.figure(figsize=(12, 5), facecolor="white", layout="constrained")
+    layout = gridspec.GridSpec(1, 2, figure=fig, width_ratios=(1.5, 1))
+    side = layout[0, 1].subgridspec(2, 1, height_ratios=(1, 3))
+    ax = fig.add_subplot(layout[0, 0])
+    legend_axis = fig.add_subplot(side[0])
+    communication_axis = fig.add_subplot(side[1])
+    sampled, reached, task_colors = draw_path_map(ax, problem, solution, show_communication)
+    if task_colors is not None:
+        colorbar = fig.colorbar(task_colors, ax=ax, shrink=0.78)
+        colorbar.set_label("Reward Value", fontsize=14)
+        colorbar.ax.tick_params(labelsize=11)
     horizon = max(
         trajectory["completion_time"] for trajectory in solution["trajectories"]
     )
-    times = np.linspace(0.0, horizon, 300)
-    _, rssi_history = communication_rssi_history(solution["trajectories"], times)
-    finite_rssi = rssi_history[np.isfinite(rssi_history)]
-    minimum_rssi = float(np.min(finite_rssi)) if len(finite_rssi) else float("nan")
+    min_rssi = solution.get("minimum_pair_rssi")
+    if min_rssi is None:
+        min_rssi = (solution.get("physical_metrics") or {}).get("minimum_pair_rssi")
+    try:
+        min_rssi = float(min_rssi)
+    except (TypeError, ValueError):
+        min_rssi = float("nan")
+    title_metrics = f"R: {solution['reward']:g}"
+    if np.isfinite(min_rssi):
+        title_metrics += f" | MIN RSSI: {min_rssi:.2f}"
+    title_metrics += f" | T: {solution['objectives'][1]:.2f} s"
     ax.set(
-        title=(
-            f"R: {solution['reward']:g} | MIN RSSI: {minimum_rssi:.2f} | "
-            f"T: {solution['objectives'][1]:.2f} s\n{title}"
-        ),
+        title=f"{title_metrics}\n{title}",
         xlabel="x (m)", ylabel="y (m)",
     )
     ax.set_aspect("equal")
@@ -357,83 +421,28 @@ def draw_solution_paths(
     ax.grid(True, alpha=0.35)
     legend_axis.axis("off")
     handles, labels = ax.get_legend_handles_labels()
-    legend_axis.legend(handles, labels, loc="center", fontsize=12)
-    if len(finite_rssi):
-        communication_axis.plot(times, rssi_history, color="red", alpha=0.7, linewidth=3)
-        if communication_rssi_threshold is not None:
-            communication_axis.axhline(
-                communication_rssi_threshold,
-                color="#e67e22",
-                linestyle="--",
-                linewidth=2.2,
-                label="Acceptable communication threshold",
-            )
-            communication_axis.legend(loc="lower right", fontsize=9)
-        lower_limit = min(
-            minimum_rssi,
-            communication_rssi_threshold
-            if communication_rssi_threshold is not None
-            else minimum_rssi,
-        )
-        communication_axis.set_ylim(lower_limit - 1, 0)
-        communication_axis.set_title(f"RSSI: {rssi_history[-1]:.2f}", fontsize=16)
-    else:
-        communication_axis.text(0.5, 0.5, "Single agent", ha="center", va="center")
-        communication_axis.set_title("RSSI")
-    communication_axis.set(
-        xlim=(0, horizon), xlabel="Mission time (s)", ylabel="RSSI (dBm)"
+    legend_axis.legend(handles, labels, loc="center", fontsize=9, ncol=2, frameon=False)
+    agent_count = len(solution["trajectories"])
+    contact_panel = EffectiveContactPanel(
+        communication_axis, solution, agent_count, horizon
     )
-    communication_axis.grid(True, alpha=0.2)
+    return fig, ax, communication_axis, sampled, reached, contact_panel
+
+
+def draw_solution_paths(
+    problem,
+    solution,
+    title,
+    output_path,
+    show_communication=False,
+    communication_rssi_threshold=None,
+):
+    fig, _, _, sampled, reached, _ = _create_solution_paths_figure(
+        problem, solution, title, show_communication, communication_rssi_threshold
+    )
     fig.savefig(output_path, dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return sampled, reached
-
-
-def plot_objective_history(
-    data_orpath: dict | str | Path, output_dir: str | Path
-) -> Path | None:
-    """Plot archived objective vectors at selected search iterations."""
-    data = (
-        json.loads(Path(data_orpath).read_text())
-        if isinstance(data_orpath, (str, Path))
-        else data_orpath
-    )
-    history = data.get("statistics", {}).get("objective_history")
-    if not history:
-        return None  # Older result files did not record iteration snapshots.
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    snapshots = [row for row in history if row.get("objectives")]
-    if not snapshots:
-        return None
-    selected = sorted(
-        {round(i * (len(snapshots) - 1) / 5) for i in range(min(6, len(snapshots)))}
-    )
-    fig, ax = plt.subplots(figsize=(9, 7))
-    colors = plt.get_cmap("viridis")
-    denominator = max(1, len(snapshots) - 1)
-    for index in selected:
-        row = snapshots[index]
-        vectors = row["objectives"]
-        ax.plot(
-            [vector[1] for vector in vectors],
-            [-vector[0] for vector in vectors],
-            color=colors(index / denominator),
-            label=f"Iteration {row['iteration']}",
-            alpha=0.8,
-            marker=".",
-        )
-    ax.set(
-        xlabel="Mean completion time (s; minimize)",
-        ylabel="Team reward (maximize)",
-        title="Feasible archive Pareto progression by iteration",
-    )
-    ax.legend(fontsize=8)
-    fig.tight_layout()
-    path = out / "pareto-improvement.png"
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
-    return path
 
 
 def plot_result(data_orpath, output_dir):
@@ -441,7 +450,7 @@ def plot_result(data_orpath, output_dir):
     from pathlib import Path
 
     data = (
-        json.loads(Path(data_orpath).read_text())
+        read_result(data_orpath)
         if isinstance(data_orpath, (str, Path))
         else data_orpath
     )
@@ -455,25 +464,7 @@ def plot_result(data_orpath, output_dir):
         "representative-paths.json",
     ):
         (out / obsolete_plot).unlink(missing_ok=True)
-    plot_objective_history(data, out)
-    if data.get("tc_slices"):
-        from .viz_sweep import plot_tc_sweep
-
-        plot_tc_sweep(data, out)
     front = data["front"]
-    fig, ax = plt.subplots(figsize=(7, 5))
-    ax.scatter([s["objectives"][1] for s in front], [s["reward"] for s in front])
-    ax.set(
-        xlabel="Average completion time (s; minimize)",
-        ylabel="Team reward (maximize)",
-        title="Epsilon-box archive representatives"
-        if data.get("statistics", {}).get("archive_policy") == "epsilon_box_dominance"
-        else "Nondominated solutions",
-    )
-    ax.grid(alpha=0.25)
-    fig.tight_layout()
-    fig.savefig(out / "pareto.png", dpi=150)
-    plt.close(fig)
     selected = select_path_representatives(data) if front else {}
     problem = data["problem"]
     if not selected:
@@ -489,7 +480,7 @@ def plot_result(data_orpath, output_dir):
     save_path_animation(
         problem,
         chosen,
-        out / "paths-animation.gif",
+        out / "paths-animation.mp4",
         communication_rssi_threshold=communication_rssi_threshold,
     )
     sampled, reached = draw_solution_paths(
@@ -499,30 +490,6 @@ def plot_result(data_orpath, output_dir):
         out / "paths.png",
         communication_rssi_threshold=communication_rssi_threshold,
     )
-    draw_solution_paths(
-        problem,
-        chosen,
-        "Maximum reward with effective communication links",
-        out / "paths-communication.png",
-        show_communication=True,
-        communication_rssi_threshold=communication_rssi_threshold,
-    )
-    _plot_communication(chosen, out / "communication.png")
-    fig2, speed = plt.subplots(figsize=(8, 4))
-    for m, (_, velocities, times) in enumerate(sampled):
-        # Plot components: model has axis limits, not a Euclidean speed cap.
-        speed.plot(times, velocities[:, 0], label=f"Agent {m + 1} vx")
-        speed.plot(times, velocities[:, 1], linestyle="--", label=f"Agent {m + 1} vy")
-    speed.set(
-        xlabel="Time (s)",
-        ylabel="Velocity components (m/s)",
-        title="Continuous piecewise acceleration trajectory",
-    )
-    speed.grid(alpha=0.2)
-    speed.legend(fontsize=8)
-    fig2.tight_layout()
-    fig2.savefig(out / "speed.png", dpi=150)
-    plt.close(fig2)
     save_agent_path_panels(
         problem,
         chosen["trajectories"],

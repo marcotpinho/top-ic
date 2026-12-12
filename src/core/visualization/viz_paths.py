@@ -30,7 +30,7 @@ COMMUNICATION_COLORS = (
 )
 
 
-def draw_task_markers(ax, tasks, reached_tasks, color_by_reward=False):
+def draw_task_markers(ax, tasks, reached_tasks, color_by_reward=False, marker_size_scale=1.0):
     """Draw rewards with the marker and color scheme used by TOP-CC."""
     reached = set(reached_tasks)
     collected = [task for task in tasks if task["id"] in reached]
@@ -48,9 +48,9 @@ def draw_task_markers(ax, tasks, reached_tasks, color_by_reward=False):
                 cmap="viridis",
                 norm=norm,
                 marker="D",
-                s=110,
+                s=110 * marker_size_scale,
                 edgecolors="black",
-                linewidths=.7,
+                linewidths=.7 * np.sqrt(marker_size_scale),
                 zorder=2,
                 label="PoI",
             )
@@ -62,9 +62,9 @@ def draw_task_markers(ax, tasks, reached_tasks, color_by_reward=False):
                 cmap="viridis",
                 norm=norm,
                 marker="o",
-                s=110,
+                s=110 * marker_size_scale,
                 edgecolors="black",
-                linewidths=.7,
+                linewidths=.7 * np.sqrt(marker_size_scale),
                 zorder=4,
                 label="Visited PoI",
             )
@@ -157,14 +157,7 @@ def _speed_color(color, velocity, maximum_speed):
 def agent_color_at_time(
     agent, time, communication, agent_count, velocity, maximum_speed
 ):
-    base = ARTICLE_COLORS[agent % len(ARTICLE_COLORS)]
-    for group_index, component in enumerate(
-        communication_components(communication, time, agent_count)
-    ):
-        if agent in component:
-            base = COMMUNICATION_COLORS[group_index % len(COMMUNICATION_COLORS)]
-            break
-    return _speed_color(base, velocity, maximum_speed)
+    return _speed_color(ARTICLE_COLORS[agent % len(ARTICLE_COLORS)], velocity, maximum_speed)
 
 
 def maximum_trajectory_speed(trajectories):

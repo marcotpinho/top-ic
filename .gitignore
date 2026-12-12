@@ -13,3 +13,10 @@ benchmarks/
 .agent/
 graphify-out
 .codex
+figures
+!paper/elements/
+!paper/elements/figures/
+paper/elements/figures/*
+!paper/elements/figures/*.tex
+!paper/elements/figures/*.pdf
+!paper/elements/figures/*/

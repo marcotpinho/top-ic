@@ -1,0 +1,17 @@
+% Rows give R/D values; columns count full-relay-feasible entries and direct or simultaneous-relay failures, with failure percentages in parentheses.
+\begin{table}[!htbp]
+\centering
+\caption{Relay replay on 49,715 C1--C3 archive entries feasible under full relay. Policies are evaluated on the same trajectories and age bounds; a failure means peak age exceeds $T_c+10^{-9}$\,s. Direct failures count entries violating the bound under direct exchange; simultaneous failures count entries still violating it under simultaneous relay.}
+\label{tab:rerun-relay}
+\scriptsize
+\begin{tabular}{@{}r r r r@{}}
+\toprule
+$R/D$ & Entries & Direct failures $n$ (\%) & Simultaneous failures $n$ (\%)\\
+\midrule
+0.05 & 6656 & 4501 (67.62\%) & 145 (2.18\%)\\
+0.10 & 10555 & 7438 (70.47\%) & 143 (1.35\%)\\
+0.25 & 15568 & 9203 (59.11\%) & 15 (0.10\%)\\
+0.50 & 16936 & 4553 (26.88\%) & 1 (0.01\%)\\
+\bottomrule
+\end{tabular}
+\end{table}
