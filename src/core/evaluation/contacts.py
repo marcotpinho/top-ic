@@ -22,17 +22,64 @@ ROOT_TOL = 2e-13
 RESIDUAL_TOL = 2e-11
 
 
+_REAL = np.longdouble if np.finfo(np.longdouble).bits > 64 else float
+_SPLIT = 134217729.0
+
+
+def _fma(a, b, c):
+    """Correctly rounded a*b + c, matching the fused kernel behind np.convolve."""
+    p = a * b
+    t = _SPLIT * a
+    ah = t - (t - a)
+    al = a - ah
+    t = _SPLIT * b
+    bh = t - (t - b)
+    bl = b - bh
+    pl = ((ah * bh - p) + ah * bl + al * bh) + al * bl
+    s = c + p
+    bb = s - c
+    e = (c - (s - bb)) + (p - bb)
+    v = e + pl
+    bb = v - e
+    err = (e - (v - bb)) + (pl - bb)
+    if err != 0.0 and not (math.frexp(v)[0] * 9007199254740992.0) % 2:
+        v = math.nextafter(v, math.inf if err > 0 else -math.inf)
+    return s + v
+
+
+def _mid(a0, a1, a2):
+    if _REAL is float:
+        return _fma(a2, a0, _fma(a1, a1, a0 * a2))
+    return a0 * a2 + a1 * a1 + a2 * a0
+
+
 def _value(coefficients, x):
-    return np.polynomial.polynomial.polyval(
-        np.longdouble(x), np.array(coefficients, dtype=np.longdouble)
-    )
+    x = _REAL(x)
+    it = reversed(coefficients)
+    value = _REAL(next(it))
+    for c in it:
+        value = c + value * x
+    return value
+
+
+def _horner(coefficients):
+    rev = tuple(reversed(coefficients))
+    head, tail = rev[0], rev[1:]
+
+    def evaluate(x):
+        value = head
+        for c in tail:
+            value = c + value * x
+        return float(value)
+
+    return evaluate
 
 
 def polynomial_roots(
     coefficients: list[float] | np.ndarray, check_uncertain: bool = True
 ) -> list[float]:
     """All real roots on [0,1], including derivative-root tangencies."""
-    coefficients = list(coefficients)
+    coefficients = [_REAL(c) for c in coefficients]
     while len(coefficients) > 1 and coefficients[-1] == 0:
         coefficients.pop()
     if len(coefficients) == 1:
@@ -43,8 +90,8 @@ def polynomial_roots(
     critical = polynomial_roots([i * c for i, c in enumerate(coefficients)][1:], False)
     nodes = sorted(set([0.0, 1.0, *critical]))
     roots = []
-    for t in nodes:
-        value = _value(coefficients, t)
+    values = [_value(coefficients, t) for t in nodes]
+    for t, value in zip(nodes, values):
         if value == 0:
             roots.append(t)
         elif t in critical and abs(value) < RESIDUAL_TOL:
@@ -52,17 +99,14 @@ def polynomial_roots(
             if check_uncertain:
                 raise ContactUncertain("Near-multiple polynomial root is unresolved")
             roots.append(t)
-    for left, right in zip(nodes, nodes[1:]):
-        fl, fr = _value(coefficients, left), _value(coefficients, right)
-        if fl * fr < 0:
-            root = brentq(
-                lambda x: float(_value(coefficients, x)),
-                left,
-                right,
-                xtol=ROOT_TOL,
-                rtol=1e-14,
+    evaluate = None
+    for k in range(len(nodes) - 1):
+        if values[k] * values[k + 1] < 0:
+            if evaluate is None:
+                evaluate = _horner(coefficients)
+            roots.append(
+                brentq(evaluate, nodes[k], nodes[k + 1], xtol=ROOT_TOL, rtol=1e-14)
             )
-            roots.append(root)
     return sorted(set(roots))
 
 
@@ -79,34 +123,36 @@ def range_intervals(
     if duration == 0:
         return ((0.0, 0.0),) if sum(x * x for x in position) <= radius * radius else ()
     q = [
-        np.array(
-            [position[d], velocity[d] * duration, 0.5 * acceleration[d] * duration**2],
-            dtype=np.longdouble,
+        (
+            _REAL(position[d]),
+            _REAL(velocity[d] * duration),
+            _REAL(0.5 * acceleration[d] * duration**2),
         )
         for d in range(2)
     ]
-    c = np.zeros(5, dtype=np.longdouble)
-    for axis in q:
-        c += np.convolve(axis, axis)
-    c[0] -= np.longdouble(radius) ** 2
-    if not np.isfinite(c).all():
+    c0 = c1 = c2 = c3 = c4 = _REAL(0)
+    for a0, a1, a2 in q:
+        c0 += a0 * a0
+        c1 += a0 * a1 + a1 * a0
+        c2 += _mid(a0, a1, a2)
+        c3 += a1 * a2 + a2 * a1
+        c4 += a2 * a2
+    radius2 = _REAL(radius) ** 2
+    c = [c0 - radius2, c1, c2, c3, c4]
+    if not all(math.isfinite(x) for x in c):
         raise ContactUncertain("Nonfinite contact polynomial")
-    scale = max(float(np.max(np.abs(c))), 1.0)
-    c = c / scale
+    scale = max(float(max(abs(x) for x in c)), 1.0)
+    c = [x / scale for x in c]
     if all(x == 0 for x in c):
         return ((0.0, duration),)
     roots = polynomial_roots(c)
     for root in roots:
         if abs(_value(c, root)) > RESIDUAL_TOL:
             raise ContactUncertain("Root residual outside numerical policy")
-        relative = np.array(
-            [np.polynomial.polynomial.polyval(np.longdouble(root), axis) for axis in q],
-            dtype=np.longdouble,
-        )
-        if (
-            abs(np.dot(relative, relative) - np.longdouble(radius) ** 2)
-            > scale * RESIDUAL_TOL
-        ):
+        r = _REAL(root)
+        x0 = q[0][0] + r * (q[0][1] + r * q[0][2])
+        x1 = q[1][0] + r * (q[1][1] + r * q[1][2])
+        if abs(x0 * x0 + x1 * x1 - radius2) > scale * RESIDUAL_TOL:
             raise ContactUncertain(
                 "Reconstructed range residual outside numerical policy"
             )
