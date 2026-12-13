@@ -48,6 +48,11 @@ const Task* Problem::find_task(const std::string& id) const {
   return nullptr;
 }
 
+FixedPointDistances& Problem::distances() const {
+  if (!distances_) distances_ = std::make_shared<FixedPointDistances>(*this);
+  return *distances_;
+}
+
 void Problem::finalize() {
   vector2(start[0], start[1]);
   vector2(end[0], end[1]);

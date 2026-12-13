@@ -64,6 +64,12 @@ struct Config {
   std::string objective_mode = "reward_time";
   bool route_only = false;
   std::string contact_kernel = "python";  // accepted for schema compatibility; unused
+  // Variant "cached insertion distances" (appended after contact_kernel, same order as the Python dataclass)
+  std::string reconstruction_policy = "legacy";  // "legacy" | "expanded"
+  bool elite_reward_stagnation = false;
+  std::optional<double> max_cpu_seconds;
+  int shake_duplicate_retries = 0;  // 0, 1 or 2
+  std::optional<int> max_neighbors_per_iteration;
 
   // Implemented in config.cpp
   void finalize();  // __post_init__: route_only overrides, validation, rssi -> comm_range

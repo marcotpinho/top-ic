@@ -13,6 +13,11 @@ namespace topcc {
 
 namespace {
 
+long long floor_div(long long a, long long b) {
+  long long q = a / b;
+  return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
+}
+
 struct VisitPair {
   double time_gap, distance;
   int source, source_index, receiver, receiver_index;
@@ -59,35 +64,49 @@ std::vector<VisitPair> ranked_visit_pairs(const Solution& solution, std::size_t 
   return pairs;
 }
 
-std::vector<Solution> invitation_set(Runner& runner, const Solution& solution) {
-  double radius = 0.9 * runner.config.comm_range;
+struct Placement {
+  int host, host_index, guest, guest_index;
+  double offset;
+};
+
+std::vector<Placement> invitation_placements(const Solution& solution) {
   const double offsets[3] = {-0.25, 0.0, 0.25};
+  std::vector<Placement> placements;
+  for (const auto& pair : ranked_visit_pairs(solution))
+    for (double offset : offsets)
+      placements.push_back(Placement{pair.source, pair.source_index, pair.receiver, pair.receiver_index, offset});
+  return placements;
+}
+
+std::optional<Solution> invitation_candidate(Runner& runner, const Solution& solution, const Placement& pl) {
+  double radius = 0.9 * runner.config.comm_range;
+  const Visit& host_visit = solution.r()[pl.host][pl.host_index];
+  const Visit& guest_visit = solution.r()[pl.guest][pl.guest_index];
+  double angle = std::atan2(guest_visit.position[1] - host_visit.position[1],
+                            guest_visit.position[0] - host_visit.position[0]);
+  Vec2 point{host_visit.position[0] + radius * py_cos(angle + pl.offset),
+             host_visit.position[1] + radius * py_sin(angle + pl.offset)};
+  if (!port::in_workspace(point, runner.config.waypoint_workspace)) return std::nullopt;
+  Route guest_route = solution.r()[pl.guest];
+  std::size_t at = static_cast<std::size_t>(std::max(1, pl.guest_index));
+  Visit v;
+  v.id = port::fresh_id(solution, "invite");
+  v.kind = Kind::Free;
+  v.position = vector2(point[0], point[1]);
+  v.velocity = guest_route[at - 1].velocity;
+  v.validate();
+  guest_route.insert(guest_route.begin() + at, std::move(v));
+  Routes routes = solution.r();
+  routes[pl.guest] = std::move(guest_route);
+  return Solution(std::move(routes));
+}
+
+std::vector<Solution> invitation_set(Runner& runner, const Solution& solution) {
   std::vector<Solution> values;
   std::unordered_set<std::string> keys;
-  for (const auto& pair : ranked_visit_pairs(solution)) {
-    int host = pair.source, host_index = pair.source_index, guest = pair.receiver, guest_index = pair.receiver_index;
-    const Visit& host_visit = solution.r()[host][host_index];
-    const Visit& guest_visit = solution.r()[guest][guest_index];
-    double angle = std::atan2(guest_visit.position[1] - host_visit.position[1],
-                              guest_visit.position[0] - host_visit.position[0]);
-    for (double angle_offset : offsets) {
-      Vec2 point{host_visit.position[0] + radius * py_cos(angle + angle_offset),
-                 host_visit.position[1] + radius * py_sin(angle + angle_offset)};
-      if (!port::in_workspace(point, runner.config.waypoint_workspace)) continue;
-      Route guest_route = solution.r()[guest];
-      std::size_t at = static_cast<std::size_t>(std::max(1, guest_index));
-      Visit v;
-      v.id = port::fresh_id(solution, "invite");
-      v.kind = Kind::Free;
-      v.position = vector2(point[0], point[1]);
-      v.velocity = guest_route[at - 1].velocity;
-      v.validate();
-      guest_route.insert(guest_route.begin() + at, std::move(v));
-      Routes routes = solution.r();
-      routes[guest] = std::move(guest_route);
-      Solution candidate(std::move(routes));
-      if (keys.insert(candidate.key).second) values.push_back(std::move(candidate));
-    }
+  for (const auto& pl : invitation_placements(solution)) {
+    std::optional<Solution> candidate = invitation_candidate(runner, solution, pl);
+    if (candidate && keys.insert(candidate->key).second) values.push_back(std::move(*candidate));
   }
   runner.rng.shuffle(values);
   std::size_t cap = static_cast<std::size_t>(std::max(0, runner.config.neighborhood_candidates));
@@ -95,22 +114,48 @@ std::vector<Solution> invitation_set(Runner& runner, const Solution& solution) {
   return values;
 }
 
-std::vector<Solution> repair_candidates(Runner& runner, const Solution& solution, const std::string& family) {
-  if (family == "free_invitation") return invitation_set(runner, solution);
+// Variant: islice(_invitation_candidates(randomized=True), limit); the shuffle runs only once the generator is resumed.
+std::vector<Solution> randomized_invitation_set(Runner& runner, const Solution& solution, long long limit) {
+  std::vector<Solution> values;
+  if (limit <= 0) return values;
+  std::vector<Placement> placements = invitation_placements(solution);
+  runner.rng.shuffle(placements);
+  for (const auto& pl : placements) {
+    std::optional<Solution> candidate = invitation_candidate(runner, solution, pl);
+    if (!candidate) continue;
+    values.push_back(std::move(*candidate));
+    if (static_cast<long long>(values.size()) >= limit) break;
+  }
+  return values;
+}
+
+std::vector<Solution> repair_candidates(Runner& runner, const Solution& solution, const std::string& family,
+                                        std::optional<long long> candidate_limit) {
+  if (family == "free_invitation")
+    return candidate_limit ? randomized_invitation_set(runner, solution, *candidate_limit)
+                           : invitation_set(runner, solution);
   const auto& names = runner.neighborhood.names;
   if (std::find(names.begin(), names.end(), family) == names.end()) return {};
-  std::size_t limit = static_cast<std::size_t>(std::max(1, runner.config.neighborhood_candidates / 4));
+  long long limit = std::max(1, runner.config.neighborhood_candidates / 4);
+  if (candidate_limit) limit = std::min(limit, *candidate_limit);
   std::vector<Solution> out;
-  generate_until(runner.neighborhood, family, solution, "communication_repair", std::nullopt, std::nullopt,
-                 [&](Solution candidate) {
-                   out.push_back(std::move(candidate));
-                   return out.size() < limit;
-                 });
+  if (limit <= 0) return out;
+  try {
+    runner.neighborhood.generate(family, solution, "communication_repair", std::nullopt, std::nullopt,
+                                 candidate_limit ? std::optional<long long>(limit) : std::nullopt,
+                                 [&](Solution candidate) {
+                                   out.push_back(std::move(candidate));
+                                   if (static_cast<long long>(out.size()) >= limit) throw StopGeneration{};
+                                 });
+  } catch (const StopGeneration&) {
+  }
   return out;
 }
 
-std::vector<Solution> score_family(Runner& runner, const Solution& current, const std::string& family) {
-  std::vector<Solution> candidates = repair_candidates(runner, current, family);
+std::vector<Solution> score_family(Runner& runner, const Solution& current, const std::string& family,
+                                   std::optional<long long> candidate_limit) {
+  std::vector<Solution> candidates = repair_candidates(runner, current, family, candidate_limit);
+  if (candidate_limit) runner.counts.inc("capped_repair_neighbors_generated", static_cast<long long>(candidates.size()));
   std::string label = family == "free_invitation" ? "communication_repair" : "communication_repair_" + family;
   std::vector<Solution> scored;
   for (const auto& candidate : candidates) {
@@ -123,20 +168,30 @@ std::vector<Solution> score_family(Runner& runner, const Solution& current, cons
 
 }  // namespace
 
-Solution repair_communication(Runner& runner, const Solution& solution) {
+Solution repair_communication(Runner& runner, const Solution& solution, std::optional<long long> candidate_limit) {
   if (solution.evaluation->comm_violation <= runner.config.numerical_tolerance) return solution;
   runner.counts.inc("communication_repair_calls");
   double initial_cv = solution.evaluation->comm_violation;
   Solution current = solution;
   bool reduced = false;
+  long long generated_before = runner.counts.geti("capped_repair_neighbors_generated");
   for (int round_index = 0; round_index < runner.config.communication_repair_rounds; ++round_index) {
     std::optional<Solution> best;
     std::string selected_family;
     std::vector<std::string> families{"assignment", "two_opt"};
     if (!runner.config.structural_decoder && runner.config.optimize_velocities) families.push_back("velocity_change");
     if (runner.config.free_moves_enabled) families.push_back("free_invitation");
-    for (const auto& family : families) {
-      std::vector<Solution> scored = score_family(runner, current, family);
+    for (std::size_t index = 0; index < families.size(); ++index) {
+      const std::string& family = families[index];
+      std::optional<long long> family_limit;
+      if (candidate_limit) {
+        long long used = runner.counts.geti("capped_repair_neighbors_generated") - generated_before;
+        long long remaining = *candidate_limit - used;
+        if (remaining == 0 || runner.exhausted()) break;
+        long long families_left = static_cast<long long>(families.size() - index);
+        family_limit = floor_div(remaining + families_left - 1, families_left);
+      }
+      std::vector<Solution> scored = score_family(runner, current, family, family_limit);
       if (scored.empty()) continue;
       std::size_t pick = 0;
       for (std::size_t i = 1; i < scored.size(); ++i) {

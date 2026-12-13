@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 
 #include "archive_updates.hpp"
 #include "entity_json.hpp"
@@ -66,15 +67,29 @@ double Runner::now() const {
   return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+namespace {
+double process_cpu_seconds() {
+  timespec ts;
+  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
+  return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) * 1e-9;
+}
+}  // namespace
+
+bool Runner::cpu_exhausted(double fraction) const {
+  return config.max_cpu_seconds.has_value() &&
+         process_cpu_seconds() - cpu_started >= *config.max_cpu_seconds * fraction;
+}
+
 bool Runner::exhausted() const {
-  return counts.geti("exact_evaluations") >= config.max_evaluations || now() - started >= config.max_seconds;
+  return counts.geti("exact_evaluations") >= config.max_evaluations || now() - started >= config.max_seconds ||
+         cpu_exhausted();
 }
 
 bool Runner::initialization_exhausted() const {
   double fraction = config.initialization_budget_fraction;
   return exhausted() || (static_cast<double>(counts.geti("exact_evaluations")) >=
                              static_cast<double>(config.max_evaluations) * fraction ||
-                         now() - started >= config.max_seconds * fraction);
+                         now() - started >= config.max_seconds * fraction || cpu_exhausted(fraction));
 }
 
 std::optional<Solution> Runner::evaluate(const Solution& solution, const std::string& family, const Solution* parent) {
@@ -154,11 +169,11 @@ std::string Runner::snapshot_incumbent(const Solution& solution, const Json& rec
   return snapshot_id;
 }
 
-void Runner::record_evaluation_event(const Solution& solution, double elapsed) {
+void Runner::record_evaluation_event(const Solution& solution, double elapsed, bool within_runtime_limit) {
   const Evaluation& evaluation = *solution.evaluation;
   Json row = Json::object();
   row.set("elapsed_seconds", Json(elapsed));
-  row.set("within_runtime_limit", Json(elapsed <= config.max_seconds));
+  row.set("within_runtime_limit", Json(within_runtime_limit));
   row.set("exact_evaluations", Json(counts.geti("exact_evaluations")));
   row.set("evaluated_candidates", Json(counts.geti("evaluated")));
   row.set("candidate_reward", evaluation.valid ? reward_json(evaluation) : Json());
@@ -195,6 +210,9 @@ void Runner::record_time_checkpoints(bool final, const std::string& status) {
     if (elapsed >= config.max_seconds) {
       kind = "runtime_limit";
       target = config.max_seconds;
+    } else if (cpu_exhausted()) {
+      kind = "cpu_limit";
+      target = elapsed;
     } else if (counts.geti("exact_evaluations") >= config.max_evaluations) {
       kind = "evaluation_limit";
       target = elapsed;
@@ -244,6 +262,7 @@ Json Runner::time_checkpoint(double target, bool target_is_int, double observed,
 RunResult Runner::run() { return finish(*this, run_search()); }
 
 std::string Runner::run_search() {
+  if (config.max_cpu_seconds) cpu_started = process_cpu_seconds();
   started = now();
   time_checkpoints.push_back(time_checkpoint(0.0, false, 0.0, "initial"));
   std::optional<Solution> direct = evaluate(direct_solution(problem), "initialization");

@@ -3,6 +3,9 @@
 #include <string>
 #include <vector>
 
+#include <memory>
+
+#include "distances.hpp"
 #include "json.hpp"
 #include "types.hpp"
 
@@ -22,6 +25,9 @@ struct Problem {
   int num_agents() const { return static_cast<int>(time_budgets.size()); }
   const std::vector<double>& budget_limits() const { return time_budgets; }
   const Task* find_task(const std::string& id) const;  // nullptr if absent
+  // Shared lazily built cache (Problem.distances in the variant); built on first use, shared by copies made afterwards.
+  FixedPointDistances& distances() const;
+  mutable std::shared_ptr<FixedPointDistances> distances_;
 
   // Implemented in problem.cpp
   void finalize();  // __post_init__: validation, zero initial velocity -> moving_velocity

@@ -4,6 +4,9 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <map>
+#include <optional>
+#include <string>
 #include <tuple>
 #include <unordered_set>
 
@@ -239,6 +242,187 @@ std::uint64_t tuple_hash2(long long a, long long b) {
   return acc;
 }
 
+struct SlotOption {
+  double detour;
+  int agent, index;
+  double left, right;
+};
+
+bool key_less(double d1, int a1, int i1, double d2, int a2, int i2) {
+  if (d1 != d2) return d1 < d2;
+  if (a1 != a2) return a1 < a2;
+  return i1 < i2;
+}
+
+bool slot_less(const SlotOption& a, const SlotOption& b) {
+  return key_less(a.detour, a.agent, a.index, b.detour, b.agent, b.index);
+}
+
+Solution recreate_problem(const Solution& solution, const Problem& problem, const Config& config, PyRandom& rng,
+                          const std::unordered_set<std::string>& eligible) {
+  static const std::vector<int> POLICIES = {0, 1, 2};  // shuffle, reward, regret2
+  const int policy = POLICIES[rng.randrange(3)];
+  Routes routes = solution.r();
+  std::unordered_set<std::string> present;
+  for (const auto& route : routes)
+    for (const auto& v : route)
+      if (v.kind == Kind::Task) present.insert(v.task_id);
+  std::vector<const Task*> missing;
+  for (const Task& task : problem.tasks)
+    if (!present.count(task.id) && eligible.count(task.id)) missing.push_back(&task);
+  if (policy == 0) {
+    rng.shuffle(missing);
+  } else if (policy == 1) {
+    rng.shuffle(missing);
+    std::stable_sort(missing.begin(), missing.end(),
+                     [](const Task* a, const Task* b) { return a->reward > b->reward; });
+  }
+
+  FixedPointDistances& distances = problem.distances();
+  std::map<std::pair<Vec2, Vec2>, double> dynamic_distances;
+
+  auto edge_distance = [&](const Vec2& first, std::optional<int> first_index, const Vec2& second,
+                           std::optional<int> second_index) {
+    if (first_index && second_index) return distances.between(*first_index, *second_index);
+    auto key = std::make_pair(first, second);
+    auto it = dynamic_distances.find(key);
+    if (it != dynamic_distances.end()) return it->second;
+    double d = py_hypot(second[0] - first[0], second[1] - first[1]);
+    dynamic_distances.emplace(key, d);
+    return d;
+  };
+
+  std::vector<std::vector<std::optional<int>>> route_indices;
+  for (const auto& route : routes) {
+    route_indices.emplace_back();
+    for (const auto& v : route) route_indices.back().push_back(distances.point_index(v));
+  }
+  std::vector<std::vector<double>> lengths;
+  for (std::size_t a = 0; a < routes.size(); ++a) {
+    lengths.emplace_back();
+    for (std::size_t i = 0; i + 1 < routes[a].size(); ++i)
+      lengths.back().push_back(
+          edge_distance(routes[a][i].position, route_indices[a][i], routes[a][i + 1].position, route_indices[a][i + 1]));
+  }
+  std::vector<double> route_lengths;
+  for (const auto& row : lengths) route_lengths.push_back(py_sum(row));
+  std::unordered_set<std::string> used_ids;
+  for (const auto& route : routes)
+    for (const auto& v : route) used_ids.insert(v.id);
+  long long next_id = 0;
+  const double tolerance = config.budget_tolerance;
+  const bool distance_budget = problem.budget_unit == "distance";
+  const std::vector<double>& limits = problem.budget_limits();
+
+  auto best_options = [&](const Task& task, std::size_t limit) {
+    std::vector<SlotOption> best;
+    const int task_index = distances.task_indices.at(task.id);
+    const std::vector<double>* task_row = distances.row(task_index);
+    std::vector<std::vector<double>> route_distances;
+    for (std::size_t a = 0; a < routes.size(); ++a) {
+      std::vector<double> vd;
+      vd.reserve(routes[a].size());
+      for (std::size_t k = 0; k < routes[a].size(); ++k) {
+        if (task_row != nullptr && route_indices[a][k])
+          vd.push_back((*task_row)[static_cast<std::size_t>(*route_indices[a][k])]);
+        else
+          vd.push_back(py_hypot(task.position[0] - routes[a][k].position[0],
+                                task.position[1] - routes[a][k].position[1]));
+      }
+      route_distances.push_back(std::move(vd));
+    }
+    for (std::size_t a = 0; a < routes.size(); ++a) {
+      const auto& vd = route_distances[a];
+      const auto& edge_lengths = lengths[a];
+      for (std::size_t index = 1; index < routes[a].size(); ++index) {
+        double left = vd[index - 1];
+        double right = vd[index];
+        double detour = left + right - edge_lengths[index - 1];
+        if (distance_budget && route_lengths[a] + detour > limits.at(a) + tolerance) continue;
+        if (rng.random() < 0.01) continue;
+        SlotOption option{detour, static_cast<int>(a), static_cast<int>(index), left, right};
+        if (best.size() < limit) {
+          best.push_back(option);
+          std::stable_sort(best.begin(), best.end(), slot_less);
+        } else if (key_less(detour, option.agent, option.index, best.back().detour, best.back().agent,
+                            best.back().index)) {
+          best.back() = option;
+          std::stable_sort(best.begin(), best.end(), slot_less);
+        }
+      }
+    }
+    return best;
+  };
+
+  auto insert = [&](const Task& task, const SlotOption& option) {
+    Route& route = routes[static_cast<std::size_t>(option.agent)];
+    while (used_ids.count("recreate:" + std::to_string(next_id))) ++next_id;
+    std::string visit_id = "recreate:" + std::to_string(next_id);
+    used_ids.insert(visit_id);
+    ++next_id;
+    Visit visit;
+    visit.id = visit_id;
+    visit.kind = Kind::Task;
+    visit.position = task.position;
+    visit.velocity = route[static_cast<std::size_t>(option.index) - 1].velocity;
+    visit.task_id = task.id;
+    visit.has_task_id = true;
+    visit.validate();
+    const auto a = static_cast<std::size_t>(option.agent);
+    const auto index = static_cast<std::size_t>(option.index);
+    route.insert(route.begin() + static_cast<std::ptrdiff_t>(index), std::move(visit));
+    route_indices[a].insert(route_indices[a].begin() + static_cast<std::ptrdiff_t>(index),
+                            distances.task_indices.at(task.id));
+    auto& row = lengths[a];
+    row[index - 1] = option.left;
+    row.insert(row.begin() + static_cast<std::ptrdiff_t>(index), option.right);
+    route_lengths[a] += option.detour;
+  };
+
+  if (policy != 2) {
+    for (const Task* task : missing) {
+      auto options = best_options(*task, 1);
+      if (!options.empty()) insert(*task, options[0]);
+    }
+  } else {
+    struct Ranked {
+      const Task* task;
+      SlotOption option;
+      bool has_regret;
+      double regret;
+    };
+    while (!missing.empty()) {
+      std::vector<Ranked> ranked;
+      double fallback_regret = 0.0;
+      for (const Task* task : missing) {
+        auto options = best_options(*task, 2);
+        if (options.empty()) continue;
+        if (options.size() == 2) fallback_regret = std::max(fallback_regret, options[1].detour - options[0].detour);
+        bool has = options.size() == 2;
+        ranked.push_back({task, options[0], has, has ? options[1].detour - options[0].detour : 0.0});
+      }
+      if (ranked.empty()) break;
+      std::size_t chosen = 0;
+      double best1 = 0.0, best2 = 0.0;
+      for (std::size_t k = 0; k < ranked.size(); ++k) {
+        double k1 = ranked[k].has_regret ? ranked[k].regret : fallback_regret;
+        double k2 = ranked[k].task->reward;
+        if (k == 0 || k1 > best1 || (k1 == best1 && k2 > best2)) {
+          chosen = k;
+          best1 = k1;
+          best2 = k2;
+        }
+      }
+      const Task* task = ranked[chosen].task;
+      SlotOption option = ranked[chosen].option;
+      insert(*task, option);
+      missing.erase(std::remove_if(missing.begin(), missing.end(), [&](const Task* t) { return t->id == task->id; }),
+                    missing.end());
+    }
+  }
+  return nb_normalize(std::move(routes));
+}
+
 }  // namespace
 
 std::vector<std::pair<long long, long long>> py_set_order(const std::vector<std::pair<long long, long long>>& items) {
@@ -304,8 +488,20 @@ std::vector<std::pair<long long, long long>> py_set_order(const std::vector<std:
   return out;
 }
 
-Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom& rng, int strength) {
+Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom& rng, int strength,
+                       const Problem* problem) {
   auto [ruined, removed] = ruin(solution, rng, strength);
+  if (problem != nullptr) {
+    std::unordered_set<std::string> original;
+    for (const auto& route : solution.r())
+      for (const auto& v : route)
+        if (v.kind == Kind::Task) original.insert(v.task_id);
+    FixedPointDistances& distances = problem->distances();
+    std::unordered_set<std::string> eligible = original;
+    for (const auto& task_id : original)
+      for (const auto& id : distances.neighbors(task_id, config.comm_range)) eligible.insert(id);
+    return recreate_problem(ruined, *problem, config, rng, eligible);
+  }
   return recreate(ruined, removed, config, rng);
 }
 

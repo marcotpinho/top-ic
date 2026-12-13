@@ -82,7 +82,9 @@ class Runner {
   std::vector<std::optional<Solution>> evaluate_batch(const std::vector<Solution>& candidates,
                                                       const std::string& family, const Solution& parent);
   void observe_solution(const Solution& solution, double elapsed);
-  void record_evaluation_event(const Solution& solution, double elapsed);
+  void record_evaluation_event(const Solution& solution, double elapsed, bool within_runtime_limit = true);
+  bool cpu_exhausted(double fraction = 1.0) const;  // process_time() - cpu_started >= max_cpu_seconds * fraction
+  double cpu_started = 0.0;                          // process CPU seconds (user+sys) when the search starts
   void record_time_checkpoints(bool final = false, const std::string& status = "");
   void record_archive_objectives(long long iteration);
   void record_metrics(long long iteration);

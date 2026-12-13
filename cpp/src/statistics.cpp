@@ -1,6 +1,7 @@
 #include "statistics.hpp"
 
 #include <algorithm>
+#include <ctime>
 
 namespace topcc {
 
@@ -13,6 +14,12 @@ Json jarr(const std::vector<Json>& rows) {
 }
 
 Json counter_dict(const Counter& c) { return c.to_json(); }
+
+double process_cpu_seconds() {
+  timespec ts;
+  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
+  return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) * 1e-9;
+}
 
 double counter_get(const Counter& c, const char* key) { return c.get(key); }
 
@@ -67,6 +74,8 @@ double mean_task_jaccard(const std::vector<Solution>& front) {
 RunResult finish(Runner& runner, const std::string& status) {
   runner.record_time_checkpoints(true, status);
   Json statistics = runner.counts.to_json();
+  if (runner.config.max_cpu_seconds)
+    statistics.set("search_cpu_seconds", Json(process_cpu_seconds() - runner.cpu_started));
 
   long long front_entries = 0;
   for (const std::string& name : runner.by_family.keys())

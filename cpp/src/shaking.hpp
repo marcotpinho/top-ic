@@ -4,12 +4,15 @@
 #include <vector>
 
 #include "config.hpp"
+#include "problem.hpp"
 #include "pyrandom.hpp"
 #include "solution.hpp"
 
 namespace topcc {
 
-Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom& rng, int strength = 1);
+// `problem` non-null selects the variant's expanded reconstruction (Python: ruin_recreate(..., problem=problem)).
+Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom& rng, int strength = 1,
+                       const Problem* problem = nullptr);
 
 // Iteration order of a CPython 3.12 set of (int, int) tuples built by inserting `items` in order
 // (non-negative ints only). Exposed for validation.

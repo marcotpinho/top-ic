@@ -253,11 +253,11 @@ std::optional<Solution> integrate_candidate(Runner& runner, const Solution& scor
                                             Counter& row, Counter* repair_row) {
   Counter& evaluation_row = repair_row ? *repair_row : row;
   double elapsed = runner.now() - runner.started;
-  runner.observe_solution(scored, elapsed);
-  if (elapsed > runner.config.max_seconds) {
-    runner.record_evaluation_event(scored, elapsed);
+  if (elapsed > runner.config.max_seconds || runner.cpu_exhausted()) {
+    runner.record_evaluation_event(scored, elapsed, false);
     return std::nullopt;
   }
+  runner.observe_solution(scored, elapsed);
   if (!scored.evaluation->valid) {
     runner.record_evaluation_event(scored, elapsed);
     runner.counts.inc("invalid");
