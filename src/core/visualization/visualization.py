@@ -1152,10 +1152,15 @@ def render_paper_figures(project_root, output, *, figures=range(1, 9), animation
         elif number == 3:
             plot_mean_reward_heatmap(_read_csv(snapshot / "E1/regime_summary.csv"), output / "e1.pdf")
         elif number == 4:
-            curves, thresholds, horizon, _ = load_deadline_reward_attainment(
+            curves, thresholds, horizon, counts = load_deadline_reward_attainment(
                 snapshot, project_root / "maps/chao/official"
             )
             plot_deadline_reward_attainment(curves, thresholds, horizon, output / "e1-aggregate-tradeoff.pdf")
+            with (output / "figure_deadline_thresholds.csv").open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(["alpha", "regime", "n", "rank", "threshold_at_1_5"])
+                for key in sorted(thresholds):
+                    writer.writerow([*key, counts[key], ATTAINMENT_RANK, thresholds[key]])
         elif number == 5:
             values = load_visited_task_hull_coverage(extended / "team_hull_summary.csv")
             plot_visited_task_hull_coverage(values, output / "e1-team-dispersion.pdf")

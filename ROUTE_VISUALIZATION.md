@@ -6,6 +6,9 @@
   ```sh
   .venv/bin/python -m src.core.visualization.visualization --output figures/paper-rendered
   ```
+
+  Rendering Figure 4 also exports `figure_deadline_thresholds.csv` in the destination directory.
+
 - To plot one saved result, run from the project root, replacing the input and choosing an output directory that does not already exist:
 
   ```sh
