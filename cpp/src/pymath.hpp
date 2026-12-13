@@ -60,6 +60,17 @@ inline double py_pow(double x, double y) {
   return libm_pow(x, y);
 }
 
+// math.sin / math.cos: clang fuses sin(x) and cos(x) of one argument into __sincos_stret, which can differ by 1 ulp
+// from the separate libm calls Python makes. Opaque calls keep them separate.
+inline double py_sin(double x) {
+  static double (*volatile libm_sin)(double) = ::sin;
+  return libm_sin(x);
+}
+inline double py_cos(double x) {
+  static double (*volatile libm_cos)(double) = ::cos;
+  return libm_cos(x);
+}
+
 // round(x, ndigits): correctly rounded decimal string, parsed back.
 inline double py_round(double x, int ndigits) {
   if (!std::isfinite(x)) return x;
