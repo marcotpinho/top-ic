@@ -162,18 +162,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="start each iteration from its selected base without ruin-and-recreate",
     )
-    parser.add_argument(
-        "--disable-pool-selection",
-        action="store_true",
-        help="ablation: update the Pareto pool but select search bases only from F",
-    )
     parser.add_argument("--disable-pool", action="store_true")
-    parser.add_argument(
-        "--selection-policy",
-        choices=["elite_mixture", "nd_count", "legacy_fraction"],
-        default="elite_mixture",
-        help="archive selection policy; elite_mixture balances exploitation and diversity",
-    )
     parser.add_argument(
         "--elite-selection-probability",
         type=float,
@@ -272,8 +261,6 @@ def _config(args: argparse.Namespace) -> Config:
         communication_repair_enabled=not args.disable_communication_repair,
         ruin_recreate_enabled=not args.disable_ruin_recreate,
         pool_enabled=not args.disable_pool,
-        pool_selection_enabled=not (args.disable_pool_selection or args.disable_pool),
-        selection_policy=args.selection_policy,
         elite_selection_probability=args.elite_selection_probability,
         pool_selection_probability=args.pool_selection_probability,
         elite_cooldown_after=args.elite_cooldown_after,

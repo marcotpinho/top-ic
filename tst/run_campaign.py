@@ -148,16 +148,11 @@ def group_e(seeds, include_m3=False):
         maps.append(("m3", "tst/instances/icc-20s-3agents.json"))
     disabled = (
         "remove",
-        "replace",
         "assignment",
-        "reorder",
         "insert",
-        "relay",
-        "free_near_visit",
+        "two_opt",
         "free_segment",
-        "unlink",
         "velocity_change",
-        "velocity_segment",
     )
     for map_name, instance in maps:
         for seed in seeds:
@@ -176,15 +171,6 @@ def group_e(seeds, include_m3=False):
             cases.append(
                 Case(
                     "E",
-                    f"{map_name}-E3-no-pool-selection-s{seed}",
-                    seed,
-                    instance,
-                    (*base, "--disable-pool-selection"),
-                )
-            )
-            cases.append(
-                Case(
-                    "E",
                     f"{map_name}-E2-no-communication-repair-s{seed}",
                     seed,
                     instance,
@@ -194,19 +180,10 @@ def group_e(seeds, include_m3=False):
             cases.append(
                 Case(
                     "E",
-                    f"{map_name}-E4-legacy-fraction-s{seed}",
-                    seed,
-                    instance,
-                    (*base, "--selection-policy", "legacy_fraction"),
-                )
-            )
-            cases.append(
-                Case(
-                    "E",
                     f"{map_name}-E8-no-free-s{seed}",
                     seed,
                     instance,
-                    (*base, "--disable", "free_near_visit", "free_segment", "relay"),
+                    (*base, "--disable", "free_segment"),
                 )
             )
             cases.append(

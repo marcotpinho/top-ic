@@ -20,8 +20,7 @@ class Archive:
         self.profile = profile if profile is not None else SearchProfile()
         self.rng = rng
         self.pool_enabled = config.pool_enabled
-        self.pool_selection_enabled = config.pool_enabled and config.pool_selection_enabled
-        self.selection_policy = config.selection_policy
+        self.pool_selection_enabled = config.pool_enabled
         self.elite_selection_probability = config.elite_selection_probability
         self.pool_selection_probability = config.pool_selection_probability
         self.elite_cooldown_after = config.elite_cooldown_after
@@ -107,7 +106,6 @@ class Archive:
                 self.front,
                 self.pool,
                 self.rng,
-                self.selection_policy,
                 self.pool_selection_enabled,
                 probabilities["elite"],
                 probabilities["pool"],

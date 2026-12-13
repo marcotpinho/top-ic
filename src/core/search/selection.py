@@ -117,30 +117,10 @@ def _elite(source: list[Solution], objective_mode: str) -> Solution:
     )
 
 
-def _selection_probability(
-    front: list[Solution],
-    pool: list[Solution],
-    nd_front: list[Solution],
-    nd_pool: list[Solution],
-    policy: str,
-) -> float:
-    if not pool:
-        return 0.0
-    if not front:
-        return 1.0
-    if policy == "legacy_fraction":
-        front_fraction = len(nd_front) / len(front)
-        pool_fraction = len(nd_pool) / len(pool)
-        denominator = front_fraction + pool_fraction
-        return pool_fraction / denominator if denominator else 0.5
-    return len(nd_pool) / (len(nd_front) + len(nd_pool))
-
-
 def select_base(
     front: list[Solution],
     pool: list[Solution],
     rng: Random,
-    policy: str = "nd_count",
     pool_selection_enabled: bool = True,
     elite_probability: float = 0.3,
     fixed_pool_probability: float = 0.3,
@@ -152,7 +132,7 @@ def select_base(
         raise ValueError("Cannot select from empty archives")
     nd_front = nondominated(front, lambda solution: solution.objectives[:2])
     nd_pool = nondominated(pool, lambda solution: pool_vector(solution, objective_mode))
-    if policy == "elite_mixture" and front:
+    if front:
         pool_probability = fixed_pool_probability if pool else 0.0
         if not pool_selection_enabled:
             pool_probability = 0.0
@@ -176,22 +156,11 @@ def select_base(
             solution = _pool_tournament(nd_pool, rng, objective_mode)
     else:
         effective_elite_probability = 0.0
-        pool_probability = _selection_probability(
-            front,
-            pool,
-            nd_front,
-            nd_pool,
-            policy,
-        )
-        if not pool_selection_enabled and front:
-            pool_probability = 0.0
-        front_probability = 1.0 - pool_probability
-        source_name = "pool" if rng.random() < pool_probability else "front"
-        solution = (
-            _pool_tournament(nd_pool, rng, objective_mode)
-            if source_name == "pool"
-            else _front_tournament(nd_front, rng, objective_mode)
-        )
+        pool_probability = 1.0
+        front_probability = 0.0
+        rng.random()  # Keeps the seeded random stream of earlier revisions.
+        source_name = "pool"
+        solution = _pool_tournament(nd_pool, rng, objective_mode)
     return solution, {
         "source": source_name,
         "rho_elite": effective_elite_probability,
@@ -200,7 +169,6 @@ def select_base(
         "nd_front_size": len(nd_front),
         "nd_pool_size": len(nd_pool),
         "base_cv": solution.evaluation.comm_violation,
-        "selection_policy": policy,
         "pool_selection_enabled": pool_selection_enabled,
         "elite_enabled": elite_enabled,
         "base_fingerprint": sha256(repr(solution.key).encode()).hexdigest(),

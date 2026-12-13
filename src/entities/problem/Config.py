@@ -39,8 +39,6 @@ class Config:
     communication_repair_rounds: int = 3
     communication_repair_enabled: bool = True
     pool_enabled: bool = True
-    pool_selection_enabled: bool = True
-    selection_policy: str = "elite_mixture"
     elite_selection_probability: float = 0.3
     pool_selection_probability: float = 0.3
     elite_cooldown_after: int = 3
@@ -120,12 +118,6 @@ class Config:
             raise ValueError("Search counts must be positive")
         if self.pool_max_age < 0 or self.communication_repair_rounds < 0:
             raise ValueError("Pool age and repair rounds must be nonnegative")
-        if self.selection_policy not in (
-            "elite_mixture",
-            "nd_count",
-            "legacy_fraction",
-        ):
-            raise ValueError("Unknown archive selection policy")
         if (
             not isfinite(self.elite_selection_probability)
             or not isfinite(self.pool_selection_probability)
