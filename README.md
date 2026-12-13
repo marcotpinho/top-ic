@@ -12,7 +12,7 @@ fixtures. Historical single-agent, team-only, and LNS runs remain at the
 
 To find the saved results for stages 2–4, use the [results index](results/README.md). To run the eight synthetic scenario maps and interpret saved fronts, paths, and communication timelines, follow the [scenario tutorial](maps/scenarios/README.md).
 
-To extract Chao campaign tables from saved runs or regenerate figures from exported CSVs, see the [saved campaign analysis guide](src/core/evaluation/README.saved-campaign.md).
+To reproduce the manuscript experiments and analyses, see the [experiment scripts](src/scripts/README.md).
 
 ```sh
 uv venv --python 3.12 .venv
@@ -39,12 +39,7 @@ The final archive uses epsilon-box dominance (defaults reward width 1, time widt
 
 [Single-agent report and plots](docs/experiments-step2.md) · [Team report and plots](docs/experiments-team.md) · [Benchmark provenance](benchmarks/tsiligirides/README.md). Data retain all 19 tasks from the primary Tsiligirides OP2 source; the 30-second single-agent and 20-second per-agent team budgets are explicit new KOP budgets, not conversions of the original distance budget.
 
-Regenerate plots without running optimization:
-
-```sh
-.venv/bin/python scripts/plot_results.py results/step2/epsilon-full.json /tmp/kop-single-plots
-.venv/bin/python scripts/plot_results.py results/step3/full.json /tmp/kop-team-plots
-```
+The `pre-topcc-rebuild-20261012` checkout contains the stage 2 and 3 plot scripts.
 
 Communication and free waypoints are now available on `implementation/step4-intermittent-communication`. Collisions remain ignored.
 
@@ -54,7 +49,7 @@ Communication and free waypoints are now available on `implementation/step4-inte
 
 The separate [eight-map scenario campaign](results/step4/scenarios/README.md) stores one bounded ICC search and plots for each synthetic map under `results/step4/scenarios/`.
 
-For a detached one-hour-per-map campaign with per-iteration objective plots, run `sh scripts/start_long_scenario_campaign.sh`. The [scenario tutorial](maps/scenarios/README.md) explains the saved output and progress ledger.
+The [scenario tutorial](maps/scenarios/README.md) describes the saved scenario outputs and progress ledger.
 
 The latest 120-second reruns for the first three maps, using interleaved per-agent candidate generation, are saved under [results/step4/scenarios_refactor_balanced_20261012_3maps](results/step4/scenarios_refactor_balanced_20261012_3maps/README.md), with validated fronts, paths, and objective-evolution plots. These runs reached only one or two outer iterations; see their operator counts in the saved JSON before attributing performance changes to every family.
 
@@ -64,13 +59,13 @@ The CLI permits an optional search allowance of up to 3,600 seconds. `--max-eval
 
 ## Saving a new experiment
 
-Run new experiments through `scripts/run_experiment.py` so each result directory
+Run new experiments through `src/scripts/run_experiment.py` so each result directory
 contains the result JSON, neighborhood execution log, plots, agent-path animation, run information,
 reproduction script, and a README generated from
-[`docs/templates/README.md`](docs/templates/README.md):
+[`src/scripts/experiment-readme-template.md`](src/scripts/experiment-readme-template.md).
 
 ```sh
-.venv/bin/python scripts/run_experiment.py \
+.venv/bin/python src/scripts/run_experiment.py \
   --output-dir results/my-experiment \
   -- --instance maps/probes/ten_rewards_origin/instance.json \
      --seed 42 --recurrence-bound 4 --max-seconds 120
@@ -87,9 +82,4 @@ All ten stage-4 searches reached 2,000 evaluations in under 28 seconds. Independ
 
 Current ICC per-run JSON uses result schema version 7. It publishes only the feasible two-objective reward–time archive and stores routes, trajectories, contacts, staleness, archive history, pool coverage/age, repair outcomes, cache rates, operator counters, and convoy diagnostics. Communication violation is the sum of ordered-pair peak-age excesses over `Tc`; it is a constraint and pool diagnostic. Historical schemas retain their original meaning. Instance schema remains version 1.
 
-Regenerate analysis without new searches:
-
-```sh
-.venv/bin/python scripts/save_icc_fixture.py
-.venv/bin/python scripts/summarize_icc.py
-```
+The `pre-topcc-rebuild-20261012` checkout contains the stage 4 fixture and summary scripts.

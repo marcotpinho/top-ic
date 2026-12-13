@@ -117,7 +117,7 @@ def top_icc_command(path, output_dir, max_seconds, seed):
     _, communication_range, waypoint_steps = scenario_data(path)
     return [
         str(ROOT / ".venv/bin/python"),
-        str(ROOT / "scripts/run_experiment.py"),
+        str(ROOT / "src/scripts/run_experiment.py"),
         "--output-dir",
         output_dir.relative_to(ROOT).as_posix(),
         "--",

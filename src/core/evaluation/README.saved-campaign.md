@@ -1,5 +1,7 @@
 # Saved Chao campaign analysis
 
+The [manuscript script guide](../../scripts/README.md) covers the current analysis. The commands below document the historical extraction workflow.
+
 This read-only analysis consumes saved artifacts; it does not start or resume a solver. Run from the repository root in the existing environment. Supply a new output directory and an explicit artifact root. Preserve the cohort's own manifest: never combine the historical 52-instance inputs with the current campaign ledger.
 
 ```sh

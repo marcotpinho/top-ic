@@ -1,6 +1,6 @@
 # Roteiro de execução de `spec/plano-testes.md`
 
-Esta pasta implementa o plano como scripts executáveis, sem adicionar casos ao `pytest`. Os grupos C, D, E e G6 executam o otimizador exclusivamente por `scripts/run_experiment.py`; cada célula produz o bundle completo exigido em `results/`. Os grupos A, B, F e G são verificações analíticas e usam `run_verification.py` para também produzir `report.json`, log, reprodução e README derivado de `docs/templates/README.md`.
+Esta pasta implementa o plano como scripts executáveis, sem adicionar casos ao `pytest`. Os grupos C, D, E e G6 executam o otimizador exclusivamente por `src/scripts/run_experiment.py`; cada célula produz o bundle completo exigido em `results/`. Os grupos A, B, F e G são verificações analíticas e usam `run_verification.py` para também produzir `report.json`, log, reprodução e README derivado de `docs/templates/README.md`.
 
 ## Dependências e escopo
 
@@ -106,7 +106,7 @@ Parâmetros padrão conforme a spec:
 Cada comando chama internamente, por célula:
 
 ```sh
-.venv/bin/python scripts/run_experiment.py --output-dir results/... -- --instance ...
+.venv/bin/python src/scripts/run_experiment.py --output-dir results/... -- --instance ...
 ```
 
 `--resume` pula apenas diretórios que já possuam `result.json`.

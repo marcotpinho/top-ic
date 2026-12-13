@@ -7,13 +7,13 @@ The upstream source is pinned to commit `90e1f7d8a2cb45447a8ad82f33515cc339f523e
 Prepare the fixed external checkout and build it with:
 
 ```sh
-.venv/bin/python scripts/prepare_sisr_top.py --source-dir /tmp/sisr_top
+.venv/bin/python src/scripts/prepare_sisr_top.py --source-dir /tmp/sisr_top
 ```
 
 Run one Chao instance with:
 
 ```sh
-caffeinate -i .venv/bin/python scripts/run_sisr_top.py --instance maps/chao/official/p4.2.a.json --output-dir results/2026-11-28/sisr-top-smoke-p4-2a-final-r2 --source-dir /tmp/sisr_top --seed 42 --time-limit-seconds 5
+caffeinate -i .venv/bin/python src/scripts/run_sisr_top.py --instance maps/chao/official/p4.2.a.json --output-dir results/2026-11-28/sisr-top-smoke-p4-2a-final-r2 --source-dir /tmp/sisr_top --seed 42 --time-limit-seconds 5
 ```
 
 The adapter maps TOP-ICC Chao JSON to native Chao TOP text and checks route reward and Euclidean distance independently. SISR output stays geometric; it is never passed through KOP.

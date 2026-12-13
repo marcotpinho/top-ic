@@ -161,7 +161,7 @@ def write_csv(path, rows):
 def top_icc_command(instance, output_dir, max_seconds, seed, communication_range):
     return [
         str(ROOT / ".venv/bin/python"),
-        str(ROOT / "scripts/run_experiment.py"),
+        str(ROOT / "src/scripts/run_experiment.py"),
         "--output-dir",
         output_dir.relative_to(ROOT).as_posix(),
         "--",

@@ -1,4 +1,4 @@
-"""Run C, D, E, and G6 campaign cells through scripts/run_experiment.py."""
+"""Run C, D, E, and G6 campaign cells through src/scripts/run_experiment.py."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 from generate_instances import generate
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNNER = ROOT / "scripts/run_experiment.py"
+RUNNER = ROOT / "src/scripts/run_experiment.py"
 INSTANCES = ROOT / "tst/instances"
 
 
