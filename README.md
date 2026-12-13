@@ -57,6 +57,13 @@ The current ICC search reports reward and mean completion time. Its feasible eps
 
 The CLI permits an optional search allowance of up to 3,600 seconds. `--max-evaluations 1000000` and a raised `--max-iterations` can be used with it; see the [map tutorial](maps/scenarios/README.md). The saved campaign retains its original limits and results.
 
+## Solver binary
+
+The search runs as the C++ executable `cpp/build/topcc` (same flags and result JSON as
+`python -m topcc.core.application.main`). Build it with `make -C cpp` (needs `clang++`; on macOS it links
+Accelerate for the physical audit, elsewhere `-llapack`). `src/scripts/run_experiment.py` calls this binary; set
+`TOPCC_BIN` to use another build. The Python solver in `src/core` remains the reference implementation.
+
 ## Saving a new experiment
 
 Run new experiments through `src/scripts/run_experiment.py` so each result directory
