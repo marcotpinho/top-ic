@@ -3,6 +3,7 @@
 #include <deque>
 #include <memory>
 #include <optional>
+#include <set>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -63,8 +64,27 @@ class Evaluator {
   std::size_t cache_capacity = 0;
 
  private:
+  struct RouteEntry {
+    TrajectoryPtr trajectory;
+    std::vector<std::pair<double, double>> times;
+    std::shared_ptr<const RouteTimeline> timeline;
+  };
+  struct Built {
+    std::vector<TrajectoryPtr> trajectories;
+    VisitTimes visit_times;
+    std::vector<std::shared_ptr<const RouteTimeline>> timelines;
+  };
+  EvaluationPtr safe_evaluate(const Solution& solution, const Solution* parent);
+  Evaluation evaluate_impl(const Solution& solution, const Solution* parent);
+  Built build_all(const Solution& solution, const Timing& timing);
+  RouteEntry build_route_trajectory(int agent, const Route& route, const Timing* timing);
+  std::pair<std::shared_ptr<const CommunicationResult>, double> evaluate_links(
+      const std::vector<TrajectoryPtr>& trajectories, bool feasible, const Solution* parent,
+      const std::set<int>& reusable_agents, const std::vector<TimingImpact>& timing_impacts);
+
   const Problem& problem_;
   const Config& config_;
+  FifoCache<RouteEntry> route_cache_;
 };
 
 }  // namespace topcc
