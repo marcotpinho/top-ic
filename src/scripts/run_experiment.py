@@ -524,22 +524,36 @@ def _validate_output_dir(output_dir: Path) -> None:
         raise SystemExit("--output-dir must name a subdirectory under results/")
 
 
+def _solver_binary() -> Path:
+    """Locate the compiled TOP-ICC solver (override with TOPCC_BIN)."""
+    binary = Path(os.environ.get("TOPCC_BIN", ROOT / "cpp" / "build" / "topcc"))
+    if not binary.is_file():
+        raise SystemExit(f"TOP-ICC solver binary not found: {binary}; build it with `make -C cpp`")
+    return binary
+
+
+def _max_seconds(arguments: list[str]) -> float:
+    """Read --max-seconds from the CLI arguments (solver default: 30 s)."""
+    for index, argument in enumerate(arguments):
+        if argument == "--max-seconds" and index + 1 < len(arguments):
+            return float(arguments[index + 1])
+        if argument.startswith("--max-seconds="):
+            return float(argument.split("=", 1)[1])
+    return 30.0
+
+
 def _execute_search(
     output_dir: Path, arguments: list[str], *, no_plots: bool = False, compact: bool = False
 ) -> tuple[Path, list[str], float]:
     """Save the reproduction command and execute the TOP-ICC CLI."""
-    from topcc.core.application.main import _parser
-
-    max_seconds = _parser().parse_args(arguments).max_seconds
+    max_seconds = _max_seconds(arguments)
     if not compact:
         reproduction_path = output_dir / "reproduce.sh"
         reproduction_path.write_text(_reproduction_script(output_dir, arguments, no_plots=no_plots))
         reproduction_path.chmod(0o755)
     result_path = output_dir / "result.json"
     command = [
-        sys.executable,
-        "-m",
-        "topcc.core.application.main",
+        str(_solver_binary()),
         *arguments,
         "--output",
         _relative_to_root(result_path),
@@ -593,8 +607,10 @@ def _complete_run(
         "reproduction_script": None if compact else "reproduce.sh",
         "repository_revision": _git_revision(),
         "python_version": sys.version,
+        "solver_binary": command[0],
+        "solver_binary_sha256": hashlib.sha256(Path(command[0]).read_bytes()).hexdigest(),
         "platform": platform.platform(),
-        "instance": _instance_hash(command[3:]),
+        "instance": _instance_hash(command[1:]),
         "result_file": result_path.name,
         "neighborhood_log": f"{result_path.name.removesuffix('.gz').removesuffix('.json')}_neighborhoods.json",
         "plot_files": plot_files,
