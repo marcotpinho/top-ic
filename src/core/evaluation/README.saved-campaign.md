@@ -26,9 +26,9 @@ Outputs:
 - With `--relay`, `E4/replay_entries.csv` and `E4/replay_summary.csv` contain trajectory-level and aggregate replay from complete instances. For a saved result and front index, generate the communication and relay figures separately:
 
 ```sh
-.venv/bin/python -m src.core.visualization.viz_paper_communication \
+.venv/bin/python -m src.core.visualization.visualization \
   --indirect-result <result.json> --relay-result <result.json> \
-  --solution-index <index> --output-dir <new-figure-output>
+  --solution-index <index> --output <new-figure-output>
 ```
 
 These views are reusable summaries, not byte-identical reproductions of all manuscript panels. The extraction does not implement E1 reward recovery, all paper tables, or the paper's 46-instance example selection. It does not independently rerun physical validation or certify that a result is optimal. Historical paper artifacts and their original reproduction scripts remain authoritative for the published cohort.
@@ -39,4 +39,4 @@ The ignored `scripts/analyze_campaign_timer.py` and `scripts/review_pilot_timer.
 
 Regenerate paired article figures and family tables with scripts/plot_paired_results.py using --tables and --output.
 
-Generate the contact-sweep figure with scripts/saved_campaign.py --tc-results <three-result-files> --output <new-directory>.
+Generate the contact-sweep figure with `python -m src.core.visualization.visualization --tc-results <result-files> --output <new-directory>`.

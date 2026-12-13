@@ -470,7 +470,7 @@ def plot_result(data_orpath, output_dir):
     if not selected:
         return
     chosen = front[selected["max-reward"]]
-    from .viz_animation import save_path_animation
+    from .visualization import save_path_animation
 
     communication_rssi_threshold = data.get("communication_rssi_threshold")
     if communication_rssi_threshold is None and data.get("config", {}).get("comm_range"):
