@@ -41,6 +41,8 @@ class CounterMap {
 
 constexpr double HYPERVOLUME_REFERENCE_SPEED = 3.0;
 
+struct RunResult;  // statistics.hpp
+
 class Runner {
  public:
   Runner(Problem problem, Config config);
@@ -88,11 +90,13 @@ class Runner {
   std::pair<double, double> hypervolume_scales() const;
   struct RunResultData;  // defined in statistics.hpp
   std::string run_search();  // _run_search: returns status
+  RunResult run();    // Runner.run: finish(self, self._run_search()); RunResult is defined in statistics.hpp
   double now() const;       // perf_counter() equivalent (seconds)
 
  private:
   std::string snapshot_incumbent(const Solution& solution, const Json& record);
-  Json time_checkpoint(std::optional<double> target, double observed, const std::string& kind, const std::string& status = "");
+  Json time_checkpoint(double target, bool target_is_int, double observed, const std::string& kind,
+                       const std::string& status = "");
   std::pair<double, double> normalize_objectives(const std::vector<double>& objectives, std::pair<double, double> scales) const;
 };
 

@@ -1,5 +1,7 @@
 CXX ?= clang++
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off -fno-fast-math
+UNAME := $(shell uname -s)
+LDLIBS ?= $(if $(filter Darwin,$(UNAME)),-framework Accelerate,-llapack)
 BUILD ?= build
 SRC := $(wildcard src/*.cpp)
 OBJ := $(SRC:src/%.cpp=$(BUILD)/%.o)
@@ -12,7 +14,7 @@ $(BUILD)/%.o: src/%.cpp $(wildcard src/*.hpp)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN): $(OBJ)
-	$(CXX) $(CXXFLAGS) $(OBJ) -o $@
+	$(CXX) $(CXXFLAGS) $(OBJ) $(LDLIBS) -o $@
 
 clean:
 	rm -rf $(BUILD)
