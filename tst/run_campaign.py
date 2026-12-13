@@ -248,21 +248,6 @@ def group_e(seeds, include_m3=False):
             cases.append(
                 Case(
                     "E",
-                    f"{map_name}-E11-workers4-s{seed}",
-                    seed,
-                    instance,
-                    (
-                        *base,
-                        "--evaluation-workers",
-                        "4",
-                        "--evaluation-batch-size",
-                        "8",
-                    ),
-                )
-            )
-            cases.append(
-                Case(
-                    "E",
                     f"{map_name}-E6-no-ruin-recreate-s{seed}",
                     seed,
                     instance,
@@ -292,7 +277,6 @@ def parse_args():
         "--output-root", default=f"results/plan-tests/{date.today().isoformat()}"
     )
     parser.add_argument("--include-m3", action="store_true")
-    parser.add_argument("--batch-eval", action="store_true")
     parser.add_argument("--max-evaluations", type=int)
     parser.add_argument("--max-seconds", type=float)
     parser.add_argument("--dry-run", action="store_true")
@@ -338,8 +322,6 @@ def main():
             seconds = arguments.index("--max-seconds") + 1
             arguments[evaluations] = "500"
             arguments[seconds] = "60"
-        if args.batch_eval:
-            arguments.append("--batch-eval")
         command = [
             str(ROOT / ".venv/bin/python"),
             str(RUNNER),

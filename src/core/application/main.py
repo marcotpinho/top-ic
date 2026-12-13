@@ -21,39 +21,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--seed", type=int, default=42, help="seed for the run's random generator"
     )
-    parser.add_argument(
-        "--batch-eval",
-        action="store_true",
-        help="evaluate candidate batches with NumPy tensor kernels",
-    )
-    parser.add_argument(
-        "--batch-neighborhoods",
-        action="store_true",
-        help="use tensor generators for supported neighborhood families",
-    )
-    parser.add_argument(
-        "--verify-batch-eval",
-        action="store_true",
-        help="verify every batch result with the scalar evaluator",
-    )
-    parser.add_argument(
-        "--batch-verify-fraction",
-        type=float,
-        default=0.0,
-        help="deterministic fraction of batch results checked by the scalar evaluator",
-    )
-    parser.add_argument(
-        "--evaluation-workers",
-        type=int,
-        default=1,
-        help="worker processes for independent candidate evaluations; 1 runs serially",
-    )
-    parser.add_argument(
-        "--evaluation-batch-size",
-        type=int,
-        default=8,
-        help="maximum candidates prepared per parallel batch",
-    )
     parser.add_argument("--evaluation-cache-size", type=int, default=4096)
     parser.add_argument("--route-cache-size", type=int, default=4096)
     parser.add_argument(
@@ -275,12 +242,6 @@ def _config(args: argparse.Namespace) -> Config:
         objective_mode=args.objective_mode,
         route_only=args.route_only,
         seed=args.seed,
-        batch_eval=args.batch_eval,
-        batch_neighborhoods=args.batch_neighborhoods or args.batch_eval,
-        verify_batch_eval=args.verify_batch_eval,
-        batch_verify_fraction=args.batch_verify_fraction,
-        evaluation_workers=args.evaluation_workers,
-        evaluation_batch_size=args.evaluation_batch_size,
         evaluation_cache_size=args.evaluation_cache_size,
         route_cache_size=args.route_cache_size,
         incremental_evaluation=not args.disable_incremental_evaluation,
@@ -346,8 +307,6 @@ def main() -> int:
             "incremental_evaluation": result.statistics.get(
                 "incremental_evaluation", {}
             ),
-            "batch_evaluation": result.statistics.get("batch_evaluation", {}),
-            "parallel_evaluation": result.statistics.get("parallel_evaluation", {}),
             "front": [solution.objectives for solution in result.front],
         }
         print(json.dumps(summary, indent=2))

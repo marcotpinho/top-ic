@@ -184,9 +184,6 @@ def top_icc_command(instance, output_dir, max_seconds, seed, communication_range
         "1000000",
         "--max-iterations",
         "1000000",
-        "--evaluation-workers",
-        "1",
-        "--batch-eval",
     ]
 
 

@@ -61,8 +61,6 @@ O piloto limita cada célula a 500 avaliações e 60 segundos. Ele valida infrae
   --pilot
 ```
 
-Também é possível acrescentar `--batch-eval` para uma campanha explicitamente matricial.
-
 ## 5. Campanhas completas
 
 Execute separadamente para facilitar retomadas:
@@ -80,7 +78,6 @@ Execute separadamente para facilitar retomadas:
   --max-evaluations 1000000 \
   --max-seconds 900 \
   --output-root results/plan-tests/$(date +%F)-million-evals \
-  --batch-eval \
   --resume
 
 .venv/bin/python tst/run_campaign.py \
@@ -125,19 +122,6 @@ Cada comando chama internamente, por célula:
   results/plan-tests/$(date +%F)/G6/determinism-1/result.json \
   results/plan-tests/$(date +%F)/G6/determinism-2/result.json
 ```
-
-Para F1–F6, informe uma run com frente não vazia. O padrão executa as 10.000 soluções pedidas na spec:
-
-```sh
-.venv/bin/python tst/run_verification.py \
-  --suite F \
-  --output-dir results/plan-tests/$(date +%F)/F-batch \
-  -- \
-  --source-result results/plan-tests/$(date +%F)/C/m2-tc5-s101/result.json \
-  --count 10000 --chunk-size 1000
-```
-
-F compara objetivos, CV e `pair_peaks`, cobre tangências A4/A5, padding, lotes 1/1.000, B1–B9 e registra tempo e speedup.
 
 ## 7. Análise estatística
 

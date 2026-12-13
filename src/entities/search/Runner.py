@@ -20,8 +20,6 @@ from ...core.search.seed_construction import (
     partition_seeds,
 )
 from ...core.search.statistics import finish
-from ..evaluation.BatchEvaluator import BatchEvaluator
-from ..evaluation.ParallelEvaluation import ParallelEvaluation
 from ..evaluation.Evaluator import Evaluator
 from ..routing.Solution import Solution
 from .Archive import Archive
@@ -41,11 +39,7 @@ class Runner:
         self.problem = problem
         self.config = config
         self.rng = Random(config.seed)
-        self.evaluator = (
-            BatchEvaluator(problem, config)
-            if config.batch_eval
-            else Evaluator(problem, config)
-        )
+        self.evaluator = Evaluator(problem, config)
         self.neighborhood = Neighborhood(problem, config, self.rng)
         self.profile = SearchProfile.for_neighborhoods(self.neighborhood.names)
         self.archive = Archive(config, self.rng, self.profile)
@@ -70,14 +64,11 @@ class Runner:
         self.next_time_checkpoint = 0
         self.started = 0.0
         self.iterations = 0
-        self.reserved_evaluations = 0
-        self.parallel_evaluation = ParallelEvaluation(self)
 
     def exhausted(self) -> bool:
         """Stop after the evaluation or elapsed-time allowance."""
         return (
-            self.counts["exact_evaluations"] + self.reserved_evaluations
-            >= self.config.max_evaluations
+            self.counts["exact_evaluations"] >= self.config.max_evaluations
             or perf_counter() - self.started >= self.config.max_seconds
         )
 
@@ -100,7 +91,11 @@ class Runner:
 
     def evaluate_batch(self, candidates, family: str, parent: Solution):
         with profiling(self.profile, "evaluation_seconds"):
-            scored = self.parallel_evaluation.evaluate_batch(candidates, family, parent)
+            scored = []
+            for candidate in candidates:
+                if self.exhausted():
+                    break
+                scored.append(evaluate_candidate(self, candidate, family, parent))
         self.record_time_checkpoints()
         return scored
 
@@ -272,11 +267,7 @@ class Runner:
         }
 
     def run(self) -> RunResult:
-        try:
-            status = self._run_search()
-        finally:
-            self.parallel_evaluation.close()
-        return finish(self, status)
+        return finish(self, self._run_search())
 
     def _run_search(self) -> str:
         """Construct seeds, then run independent sampled family searches."""

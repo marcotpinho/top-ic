@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {
     "A": ROOT / "tst/verify_contacts.py",
     "B": ROOT / "tst/verify_propagation.py",
-    "F": ROOT / "tst/verify_batch.py",
     "G": ROOT / "tst/verify_properties.py",
 }
 

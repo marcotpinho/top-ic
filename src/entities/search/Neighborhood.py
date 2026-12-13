@@ -5,8 +5,6 @@ from importlib import import_module
 from itertools import islice
 from random import Random
 
-import numpy as np
-
 from ...core.neighborhoods.registry import ICC_NEIGHBORHOODS
 from ...core.search.profiling import profiling
 from ..problem.Config import Config
@@ -23,9 +21,6 @@ class Neighborhood:
         self.problem = problem
         self.config = config
         self.rng = rng
-        self.batch_rng = np.random.default_rng(
-            np.random.SeedSequence([config.seed, 0xB47C])
-        )
         disabled = set(config.disabled)
         if not config.free_moves_enabled:
             disabled.add("free_segment")
@@ -46,25 +41,8 @@ class Neighborhood:
         """Run one family with the Runner RNG and configured candidate cap."""
         if name not in self.names:
             raise ValueError(f"Disabled or unknown neighborhood: {name}")
-        if self.config.batch_neighborhoods:
-            from ...core.neighborhoods.batch import SUPPORTED, generate
-
-            if name in SUPPORTED:
-                candidates = generate(
-                    name,
-                    solution,
-                    self.problem,
-                    self.config,
-                    self.batch_rng,
-                )
-            else:
-                module = import_module(f"topcc.core.neighborhoods.{name}")
-                candidates = module.generate(
-                    solution, self.problem, self.config, self.rng
-                )
-        else:
-            module = import_module(f"topcc.core.neighborhoods.{name}")
-            candidates = module.generate(solution, self.problem, self.config, self.rng)
+        module = import_module(f"topcc.core.neighborhoods.{name}")
+        candidates = module.generate(solution, self.problem, self.config, self.rng)
         execution = {
             "sequence": len(self.executions) + 1,
             "neighborhood": name,

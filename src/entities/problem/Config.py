@@ -7,8 +7,6 @@ from math import isfinite
 @dataclass(frozen=True)
 class Config:
     seed: int = 42
-    evaluation_workers: int = 1
-    evaluation_batch_size: int = 8
     evaluation_cache_size: int = 4096
     route_cache_size: int = 4096
     incremental_evaluation: bool = True
@@ -59,10 +57,6 @@ class Config:
     contact_tolerance: float = 2e-7
     numerical_tolerance: float = 1e-13
     budget_tolerance: float = 1e-7
-    batch_eval: bool = False
-    batch_neighborhoods: bool = False
-    verify_batch_eval: bool = False
-    batch_verify_fraction: float = 0.0
     ruin_recreate_enabled: bool = True
     structural_decoder: bool = False
     objective_mode: str = "reward_time"
@@ -110,8 +104,6 @@ class Config:
         if (
             min(
                 self.max_evaluations,
-                self.evaluation_workers,
-                self.evaluation_batch_size,
                 self.evaluation_cache_size,
                 self.route_cache_size,
                 self.max_iterations,
@@ -148,11 +140,6 @@ class Config:
             raise ValueError("Elite cooldown parameters must be nonnegative")
         if not isfinite(self.neighborhood_hv_tau) or self.neighborhood_hv_tau < 0:
             raise ValueError("Neighborhood hypervolume threshold must be nonnegative")
-        if (
-            not isfinite(self.batch_verify_fraction)
-            or not 0 <= self.batch_verify_fraction <= 1
-        ):
-            raise ValueError("Batch verification fraction must be in [0,1]")
         if (
             not isfinite(self.initialization_budget_fraction)
             or not 0 < self.initialization_budget_fraction < 1

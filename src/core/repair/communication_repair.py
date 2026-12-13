@@ -84,18 +84,7 @@ def _invitation_candidates(runner: "Runner", solution: Solution):
 
 def _invitation_set(runner: "Runner", solution: Solution) -> list[Solution]:
     candidates = {}
-    if runner.config.batch_eval:
-        from ..evaluation.batch.repair import invitation_candidates
-
-        generated = invitation_candidates(
-            solution,
-            _ranked_visit_pairs(solution),
-            runner.problem,
-            runner.config,
-        )
-    else:
-        generated = _invitation_candidates(runner, solution)
-    for candidate in generated:
+    for candidate in _invitation_candidates(runner, solution):
         candidates.setdefault(candidate.key, candidate)
     values = list(candidates.values())
     runner.rng.shuffle(values)
@@ -131,12 +120,6 @@ def _score_family(
         if family == "free_invitation"
         else f"communication_repair_{family}"
     )
-    if runner.config.batch_eval:
-        return [
-            evaluated
-            for evaluated in runner.evaluate_batch(candidates, label, current)
-            if evaluated is not None
-        ]
     scored = []
     for candidate in candidates:
         if runner.exhausted():

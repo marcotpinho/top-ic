@@ -267,12 +267,6 @@ def integrate_candidate(
     runner: "Runner", scored: Solution, family: str, row, repair_row
 ):
     evaluation_row = repair_row if repair_row is not None else row
-    if (
-        runner.config.batch_eval
-        and scored.evaluation.valid
-        and scored.evaluation.comm_violation <= runner.config.numerical_tolerance
-    ):
-        scored = runner.evaluator.verify(scored)
     elapsed = perf_counter() - runner.started
     runner.observe_solution(scored, elapsed)
     if elapsed > runner.config.max_seconds:

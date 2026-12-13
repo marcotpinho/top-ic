@@ -139,9 +139,6 @@ def top_icc_command(path, output_dir, max_seconds, seed):
         "1000000",
         "--max-iterations",
         "1000000",
-        "--evaluation-workers",
-        "1",
-        "--batch-eval",
     ]
 
 
