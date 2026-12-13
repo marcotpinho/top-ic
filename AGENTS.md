@@ -3,7 +3,6 @@
 ## Scope and sources of truth
 
 - Work only on the requested task. Resolve routine technical decisions autonomously; ask only about scientific ambiguities, irreversible changes, missing access or unauthorized resource use.
-- Read `ARCHITECTURE.md` for orientation. Recover implementation details from the current source, not from historical documentation.
 - The approved scientific specification and manuscript (`paper/`) define the intended problem; the source code and run artifacts establish what was actually implemented and executed. If they disagree, report the discrepancy; do not silently change the formulation or claim that existing results validate new code.
 
 ## Context and token efficiency
