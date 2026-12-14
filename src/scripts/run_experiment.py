@@ -147,7 +147,7 @@ def _generate_plots(
     result_path: Path, output_dir: Path, elapsed_seconds: float
 ) -> list[str]:
     """Generate plots, the path animation, and the best saved Tc-feasible path."""
-    from topcc.core.visualization.viz import draw_solution_paths, plot_execution_time, plot_result
+    from topcc.core.visualization.visualization import draw_solution_paths, plot_execution_time, plot_result
 
     data = read_result(result_path)
     plot_execution_time(data, output_dir, elapsed_seconds)
