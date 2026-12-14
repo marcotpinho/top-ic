@@ -79,13 +79,14 @@ void record_acceptance(Runner& runner, Counter& row) {
 
 bool is_duplicate(Runner& runner, const Solution& solution, Counter& row) {
   ScopedTimer timer(runner.profile.duplicate_check_seconds);
-  if (runner.seen.count(solution.key)) {
+  const std::uint64_t digest = key_hash64(solution.key);
+  if (runner.seen.count(digest)) {
     runner.counts.inc("duplicate");
     runner.counts.inc("cache_hits");
     row.inc("cache_hits");
     return true;
   }
-  runner.seen.insert(solution.key);
+  runner.seen.insert(digest);
   return false;
 }
 

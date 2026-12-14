@@ -1,5 +1,6 @@
 // Solutions and evaluation records (mirrors entities/routing, entities/evaluation, entities/repair).
 #pragma once
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <set>
@@ -182,5 +183,13 @@ struct Solution {
 };
 
 std::string solution_key(const Routes& routes);
+
+// 64-bit digest of a solution key (FNV-1a with a final avalanche), used where only duplicate detection is needed.
+inline std::uint64_t key_hash64(const std::string& key) {
+  std::uint64_t h = 0xcbf29ce484222325ULL;
+  for (unsigned char c : key) { h ^= c; h *= 0x100000001b3ULL; }
+  h ^= h >> 33; h *= 0xff51afd7ed558ccdULL; h ^= h >> 33; h *= 0xc4ceb9fe1a85ec53ULL; h ^= h >> 33;
+  return h;
+}
 
 }  // namespace topcc

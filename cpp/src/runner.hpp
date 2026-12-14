@@ -56,7 +56,7 @@ class Runner {
   Archive archive;
   Counter counts;
   CounterMap by_family;
-  std::unordered_set<std::string> seen;              // Solution::key values
+  std::unordered_set<std::uint64_t> seen;            // 64-bit digests of Solution::key (duplicate detection)
   std::vector<Json> history;                         // accepted_history rows
   std::vector<Json> objective_history;
   std::vector<Json> budget_repairs;
