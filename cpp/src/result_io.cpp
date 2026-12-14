@@ -352,7 +352,7 @@ Json minimal_record(const RunResult& result, const ResultOptions& options) {
       const Vec2& limit = problem.limits.at(agent).velocity;
       auto fraction = [&](const Vec2& v) {
         double a = std::fabs(v[0]) / limit[0], b = std::fabs(v[1]) / limit[1];
-        return py_round(b > a ? b : a, 6);
+        return b > a ? b : a;
       };
       Json items = Json::array();
       for (const Visit& v : s.r()[agent]) {
