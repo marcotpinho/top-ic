@@ -10,7 +10,7 @@
 - Check the current branch, revision and working-tree status before changing code. Preserve unrelated changes.
 - Use Graphify, when available, for targeted symbol, dependency and call-path queries. Check that the index corresponds to the active checkout; fall back to `rg`, targeted file reads and Git when it is unavailable, stale or insufficient.
 - Verify behavior in the actual source. Do not load an entire graph, generated report, dataset, log directory or result archive into context. Retrieve the smallest relevant excerpts and expand only as needed.
-- Keep the graph code-only by default: prioritize `src/` and relevant `scripts/` and `tst/` files; exclude generated results, maps, benchmark data, figures, environments and third-party sources. Avoid LLM-based indexing unless explicitly authorized.
+- Keep the graph code-only by default: prioritize `scripts/` and relevant `tst/` files; exclude generated results, maps, benchmark data, figures, environments and third-party sources. Avoid LLM-based indexing unless explicitly authorized.
 - Refresh affected graph data after structural changes using the installed tool's supported commands. Do not regenerate it after every minor edit or maintain a second manual symbol index.
 
 ## Agent loop

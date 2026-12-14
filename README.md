@@ -4,8 +4,7 @@ Staged implementation: MOVNS for single-agent KOP, multi-agent KOP, then intermi
 
 See [implementation status](docs/implementation.md) and [specification](spec/README.md).
 
-The current `topcc` entry point runs only `team_kop_icc` through the
-[TOP-CC-shaped rebuild](docs/topcc-rebuild.md). Its evaluation core is checked
+The solver is the C++ executable `cpp/build/topcc`, driven by the scripts under `scripts/`. Its evaluation core is checked
 against frozen trajectory, contact, staleness, bottleneck, and objective
 fixtures. Historical single-agent, team-only, and LNS runs remain at the
 `pre-topcc-rebuild-20261012` tag.
@@ -16,9 +15,9 @@ To reproduce the manuscript experiments and analyses, see the [experiment script
 
 ```sh
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -e '.[test]'
-.venv/bin/python -m pytest -q
-.venv/bin/topcc
+uv pip install --python .venv/bin/python numpy scipy matplotlib imageio-ffmpeg
+make -C cpp
+.venv/bin/python scripts/run_experiment.py --help
 ```
 
 The current solver runs team KOP with intermittent communication. Use
@@ -59,10 +58,9 @@ The CLI permits an optional search allowance of up to 3,600 seconds. `--max-eval
 
 ## Solver binary
 
-The search runs as the C++ executable `cpp/build/topcc` (same flags and result JSON as
-`python -m topcc.core.application.main`). Build it with `make -C cpp` (needs `clang++`; on macOS it links
+The search runs as the C++ executable `cpp/build/topcc`. Build it with `make -C cpp` (needs `clang++`; on macOS it links
 Accelerate for the physical audit, elsewhere `-llapack`). `scripts/run_experiment.py` calls this binary; set
-`TOPCC_BIN` to use another build. The Python solver in `src/core` remains the reference implementation.
+`TOPCC_BIN` to use another build.
 
 ## Saving a new experiment
 

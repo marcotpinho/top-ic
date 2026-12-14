@@ -92,7 +92,7 @@ def topicc_job(row, regime, alpha, seed=42, seconds=600, variant="TOPICC-full", 
         "--max-iterations", "1000000000", "--comm-range", f"{radius:.17g}",
         "--recurrence-bound", str(tc),
     ]
-    source = (ROOT / "src/core/application/main.py").read_text()
+    source = (ROOT / "cpp/src/cli.cpp").read_text()
     available = set()
     for flag in ("--relay-policy", "--objective-mode", "--disable", "--disable-pool-selection", "--disable-ruin-recreate"):
         if flag in source:
