@@ -604,9 +604,6 @@ def _complete_run(
     """Save diagnostics, metadata, and the completed results README."""
     _write_metrics(result_path, output_dir)
     if no_plots:
-        from topcc.core.visualization.viz_sweep import save_tc_sweep
-
-        save_tc_sweep(read_result(result_path), output_dir)
         plot_files = []
     else:
         plot_files = _generate_plots(result_path, output_dir, elapsed_seconds)
