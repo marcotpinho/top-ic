@@ -59,10 +59,10 @@ def main():
             cap = "inf" if ratio == "inf" else str(ratio * reference_time)
             command = [
                 sys.executable, str(SCRIPT_DIR / "run_experiment.py"),
-                "--output-dir", str(output / case / (regime + "-600s")), "--",
+                "--output-dir", str(output / case / (regime + "-600s")), "--record-mode", "full", "--",
                 "--instance", str(converted), "--seed", "42", "--max-seconds", "600",
                 "--max-evaluations", "1000000000", "--max-iterations", "1000000000",
-                "--evaluation-workers", "1", "--comm-range", radius, "--recurrence-bound", cap,
+                "--comm-range", radius, "--recurrence-bound", cap,
                 "--relay-policy", "full", "--objective-mode", "reward_time",
             ]
             print(shlex.join(command), flush=True)

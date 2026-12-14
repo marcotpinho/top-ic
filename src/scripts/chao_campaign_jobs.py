@@ -127,11 +127,9 @@ def prepare_command(job, output):
         else:
             index = command.index("--output-dir")
             command[index + 1] = str(output.relative_to(ROOT))
-        if "--" in command:
-            delimiter = command.index("--")
-            search_args = command[delimiter + 1:]
-            if "--evaluation-workers" not in search_args:
-                command[delimiter + 1:delimiter + 1] = ["--evaluation-workers", "1"]
+        if "--record-mode" not in command:
+            delimiter = command.index("--") if "--" in command else len(command)
+            command[delimiter:delimiter] = ["--record-mode", "full"]
     elif "{output_dir}" not in job["command"] and "--output-dir" not in command:
         if job.get("output_mode") != "none":
             delimiter = command.index("--") if "--" in command else len(command)
