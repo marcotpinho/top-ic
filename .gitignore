@@ -22,3 +22,5 @@ paper/elements/figures/*
 !paper/elements/figures/*.pdf
 !paper/elements/figures/*/
 cpp/build/
+
+baselines/
