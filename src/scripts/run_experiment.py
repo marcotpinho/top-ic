@@ -669,7 +669,7 @@ def _safe_instance_sha256(arguments: list[str]) -> str | None:
 
 def _run_minimal(output_dir: Path, arguments: list[str], meta: dict) -> int:
     """Run the solver in minimal mode and write only <output-dir>/record.json.gz."""
-    from run_record import merge_minimal, parse_time_output, write_record
+    from experiment_record import merge_minimal, parse_time_output, write_record
 
     target = output_dir / "record.json.gz"
     if target.exists():
