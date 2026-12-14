@@ -12,7 +12,7 @@ fixtures. Historical single-agent, team-only, and LNS runs remain at the
 
 To find the saved results for stages 2–4, use the [results index](results/README.md). To run the eight synthetic scenario maps and interpret saved fronts, paths, and communication timelines, follow the [scenario tutorial](maps/scenarios/README.md).
 
-To reproduce the manuscript experiments and analyses, see the [experiment scripts](src/scripts/README.md).
+To reproduce the manuscript experiments and analyses, see the [experiment scripts](scripts/README.md).
 
 ```sh
 uv venv --python 3.12 .venv
@@ -61,12 +61,12 @@ The CLI permits an optional search allowance of up to 3,600 seconds. `--max-eval
 
 The search runs as the C++ executable `cpp/build/topcc` (same flags and result JSON as
 `python -m topcc.core.application.main`). Build it with `make -C cpp` (needs `clang++`; on macOS it links
-Accelerate for the physical audit, elsewhere `-llapack`). `src/scripts/run_experiment.py` calls this binary; set
+Accelerate for the physical audit, elsewhere `-llapack`). `scripts/run_experiment.py` calls this binary; set
 `TOPCC_BIN` to use another build. The Python solver in `src/core` remains the reference implementation.
 
 ## Saving a new experiment
 
-Run new experiments through `src/scripts/run_experiment.py` with the C++ solver (build it with `make -C cpp`).
+Run new experiments through `scripts/run_experiment.py` with the C++ solver (build it with `make -C cpp`).
 By default (`--record-mode minimal`) a run leaves a single file, `results/<dir>/record.json.gz` (about 3 KB), with the
 sections identification (solver, commit, binary hash, instance hash, hardware, configuration, `--meta` fields), effort,
 counters, checkpoints (every 30 s), front (final feasible archive with routes) and definitions. It never overwrites an
@@ -74,7 +74,7 @@ existing record; a failed solver run still writes a record (with exit code and s
 `--meta '{"group":"x","regime":"C0"}'` (or `@file.json`) adds fields to the identification.
 
 ```sh
-.venv/bin/python src/scripts/run_experiment.py \
+.venv/bin/python scripts/run_experiment.py \
   --output-dir results/my-experiment --meta '{"group":"pilot"}' \
   -- --instance maps/probes/ten_rewards_origin/instance.json \
      --seed 42 --recurrence-bound 4 --max-seconds 120
@@ -82,7 +82,7 @@ existing record; a failed solver run still writes a record (with exit code and s
 
 Pass `--record-mode full` to also keep the result JSON, neighborhood execution log, plots, agent-path animation,
 run information, reproduction script, and a README generated from
-[`src/scripts/experiment-readme-template.md`](src/scripts/experiment-readme-template.md); use it for paper figures and
+[`scripts/experiment-readme-template.md`](scripts/experiment-readme-template.md); use it for paper figures and
 for anything that needs plots. In that mode `results/my-experiment/reproduce.sh` repeats the same command.
 
 `paths-animation.gif` animates the same solution as `paths.png`, using a shared

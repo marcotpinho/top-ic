@@ -8,7 +8,7 @@ __pycache__/
 results
 spec
 scripts
-!/src/scripts/
+!/scripts/
 maps/
 benchmarks/
 .agent/

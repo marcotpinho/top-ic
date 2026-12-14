@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = SCRIPT_DIR.parents[1]
+PROJECT_ROOT = SCRIPT_DIR.parent
 TOPICC_ROOT = Path(os.environ.get("TOPICC_CHECKOUT", PROJECT_ROOT)).resolve()
 TOPCC_ROOT = Path(
     os.environ.get("TOPCC_RERUN_ROOT", TOPICC_ROOT.parent / "top-cc-rerun-20261205")
