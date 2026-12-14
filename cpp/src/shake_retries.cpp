@@ -23,11 +23,7 @@ std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int
     if (!duplicate || attempt_index == retry_limit || runner.exhausted()) break;
   }
 
-  if (retry_limit > 0) {
-    selection.shake_duplicate_retry_limit = retry_limit;
-    selection.shake_attempts = std::move(attempts);
-    selection.flags |= SelectionRecord::HasShake;
-  }
+  selection.shake_attempts = std::move(attempts);
   return evaluated;
 }
 

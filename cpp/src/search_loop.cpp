@@ -99,6 +99,8 @@ void run_iterations(Runner& runner) {
     std::unordered_set<std::string> initial_front_keys;
     for (const auto& solution : runner.archive.front()) initial_front_keys.insert(solution.key);
     std::set<PoolVector> initial_pool_vectors = nondominated_pool_vectors(runner);
+    runner.archive.selection_history[selection_index].shake_duplicate_retry_limit =
+        runner.config.shake_duplicate_retries;
     Solution working;
     if (runner.config.ruin_recreate_enabled) {
       int strength = stagnation < 2 ? 1 : stagnation < 5 ? 2 : 3;
@@ -166,7 +168,6 @@ void run_iterations(Runner& runner) {
     SelectionRecord& selection = runner.archive.selection_history[selection_index];
     selection.repair_neighbors_generated = repair_generated;
     selection.local_neighbors_generated = local_generated;
-    selection.flags |= SelectionRecord::HasNeighbors;
     selection.exact_evaluations_spent = runner.counts.geti("exact_evaluations") - evaluations_started;
     selection.elapsed_seconds = runner.now() - selection_started;
     selection.hypervolume_gain = runner.archive_hypervolume() - hypervolume_started;

@@ -54,7 +54,7 @@ void MinimalRecorder::row(double elapsed, double best_reward, NumKind kind, long
 void MinimalRecorder::tally(const SelectionRecord& selection, bool ruin_recreate_enabled) {
   if (ruin_recreate_enabled) ++shaken_;
   if (selection.source == SelectionSource::Elite) ++elite_expansions_;
-  if (selection.has(SelectionRecord::HasShake) && selection.shake_attempts.size() > 1) {
+  if (selection.shake_attempts.size() > 1) {
     ++retried_;
     if (selection.shake_attempts.back().evaluated) ++successful_retries_;
   }

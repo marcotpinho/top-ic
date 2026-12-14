@@ -339,12 +339,10 @@ struct SourceStatsRow {
 
 struct SelectionRecord {
   enum Flag : std::uint8_t {
-    HasShake = 1,         // shake_duplicate_retry_limit, shake_attempts, shake_duplicate_outcomes, shake_retry_count
-    HasRemoval = 2,       // removal_strength, shake_evaluated
-    HasNeighbors = 4,     // repair_neighbors_generated, local_neighbors_generated
-    HasExecution = 8,     // exact_evaluations_spent .. pool_improved
-    HasExpansion = 16,    // improved, source_stats, elite_failures, elite_cooldown_remaining
-    HasStagnation = 32    // stagnation_reset
+    HasRemoval = 1,       // removal_strength, shake_evaluated
+    HasExecution = 2,     // exact_evaluations_spent .. pool_improved
+    HasExpansion = 4,     // improved, source_stats, elite_failures, elite_cooldown_remaining
+    HasStagnation = 8     // stagnation_reset
   };
 
   double rho_elite = 0.0, rho_front = 0.0, rho_pool = 0.0;
@@ -400,31 +398,27 @@ struct SelectionRecord {
     r.set("base_reward", Json(base_reward));
     r.set("base_mean_time", Json(base_mean_time));
     r.set("iteration", Json(iteration));
-    if (has(HasShake)) {
-      r.set("shake_duplicate_retry_limit", Json(static_cast<long long>(shake_duplicate_retry_limit)));
-      Json attempts = Json::array();
-      Json outcomes = Json::array();
-      for (const ShakeAttemptRow& a : shake_attempts) {
-        Json item = Json::object();
-        item.set("strength", Json(static_cast<long long>(a.strength)));
-        item.set("duplicate", Json(a.duplicate));
-        item.set("evaluated", Json(a.evaluated));
-        attempts.push_back(std::move(item));
-        outcomes.push_back(Json(a.duplicate));
-      }
-      r.set("shake_attempts", std::move(attempts));
-      r.set("shake_duplicate_outcomes", std::move(outcomes));
-      const long long count = static_cast<long long>(shake_attempts.size());
-      r.set("shake_retry_count", Json(count - 1 > 0 ? count - 1 : 0LL));
+    r.set("shake_duplicate_retry_limit", Json(static_cast<long long>(shake_duplicate_retry_limit)));
+    Json attempts = Json::array();
+    Json outcomes = Json::array();
+    for (const ShakeAttemptRow& a : shake_attempts) {
+      Json item = Json::object();
+      item.set("strength", Json(static_cast<long long>(a.strength)));
+      item.set("duplicate", Json(a.duplicate));
+      item.set("evaluated", Json(a.evaluated));
+      attempts.push_back(std::move(item));
+      outcomes.push_back(Json(a.duplicate));
     }
+    r.set("shake_attempts", std::move(attempts));
+    r.set("shake_duplicate_outcomes", std::move(outcomes));
+    const long long count = static_cast<long long>(shake_attempts.size());
+    r.set("shake_retry_count", Json(count - 1 > 0 ? count - 1 : 0LL));
     if (has(HasRemoval)) {
       r.set("removal_strength", Json(static_cast<long long>(removal_strength)));
       r.set("shake_evaluated", Json(shake_evaluated));
     }
-    if (has(HasNeighbors)) {
-      r.set("repair_neighbors_generated", Json(repair_neighbors_generated));
-      r.set("local_neighbors_generated", Json(local_neighbors_generated));
-    }
+    r.set("repair_neighbors_generated", Json(repair_neighbors_generated));
+    r.set("local_neighbors_generated", Json(local_neighbors_generated));
     if (has(HasExecution)) {
       r.set("exact_evaluations_spent", Json(exact_evaluations_spent));
       r.set("elapsed_seconds", Json(elapsed_seconds));
