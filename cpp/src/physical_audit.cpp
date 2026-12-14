@@ -70,11 +70,6 @@ double polyval(double x, const Poly& c) {
   return c0;
 }
 
-std::vector<double> eig_real_parts(const Poly& c) {
-  // numpy.polynomial.polynomial.polycompanion + linalg.eigvals; returns (real, imag) pairs sorted like ndarray.sort.
-  return {};
-}
-
 struct Eig {
   double re, im;
 };

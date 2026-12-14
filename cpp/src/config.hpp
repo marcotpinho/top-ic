@@ -51,9 +51,7 @@ struct Config {
   std::vector<double> waypoint_steps{1.0, 0.25};
   int neighborhood_candidates = 120;
   std::optional<double> free_segment_radius;
-  int recreate_sample_slots = 8;
   double recreate_noise_scale = 1.0;
-  int shake_candidate_prefix = 200;
   std::vector<double> relay_radius_fractions{0.5, 1.0, 1.5, 2.0};
   double geometry_tolerance = 1e-9;
   double contact_tolerance = 2e-7;

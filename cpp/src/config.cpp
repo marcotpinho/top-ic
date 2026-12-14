@@ -48,8 +48,7 @@ void Config::finalize() {
     throw ValueError("Runtime limit must be in (0,3600] seconds");
   long long smallest = std::min<long long>(
       {max_evaluations, evaluation_cache_size, route_cache_size, max_iterations, neighborhood_max_passes,
-       kinematic_refinement_interval, archive_size, dominated_archive_size, headings, neighborhood_candidates,
-       recreate_sample_slots});
+       kinematic_refinement_interval, archive_size, dominated_archive_size, headings, neighborhood_candidates});
   if (smallest <= 0) throw ValueError("Search counts must be positive");
   if (pool_max_age < 0 || communication_repair_rounds < 0)
     throw ValueError("Pool age and repair rounds must be nonnegative");
@@ -67,7 +66,6 @@ void Config::finalize() {
     throw ValueError("Recreate noise scale must be finite and nonnegative");
   if (free_segment_radius.has_value() && (!finite(*free_segment_radius) || *free_segment_radius <= 0))
     throw ValueError("Free segment radius must be positive and finite");
-  if (shake_candidate_prefix <= 0) throw ValueError("Neighborhood limits must be positive");
   for (double fraction : relay_radius_fractions)
     if (!finite(fraction) || fraction <= 0) throw ValueError("Relay radius fractions must be positive and finite");
   for (double value : {geometry_tolerance, contact_tolerance, numerical_tolerance, budget_tolerance})
@@ -212,9 +210,7 @@ Config Config::from_json(const Json& d) {
   dvecf("waypoint_steps", c.waypoint_steps);
   num("neighborhood_candidates", c.neighborhood_candidates);
   optd("free_segment_radius", c.free_segment_radius);
-  num("recreate_sample_slots", c.recreate_sample_slots);
   num("recreate_noise_scale", c.recreate_noise_scale);
-  num("shake_candidate_prefix", c.shake_candidate_prefix);
   dvecf("relay_radius_fractions", c.relay_radius_fractions);
   num("geometry_tolerance", c.geometry_tolerance);
   num("contact_tolerance", c.contact_tolerance);
@@ -298,9 +294,7 @@ Json Config::to_json() const {
   o.set("waypoint_steps", dvec(waypoint_steps));
   I("neighborhood_candidates", neighborhood_candidates);
   OD("free_segment_radius", free_segment_radius);
-  I("recreate_sample_slots", recreate_sample_slots);
   D("recreate_noise_scale", recreate_noise_scale);
-  I("shake_candidate_prefix", shake_candidate_prefix);
   o.set("relay_radius_fractions", dvec(relay_radius_fractions));
   D("geometry_tolerance", geometry_tolerance);
   D("contact_tolerance", contact_tolerance);
