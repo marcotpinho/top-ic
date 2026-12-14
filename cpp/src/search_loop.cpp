@@ -204,6 +204,7 @@ void run_iterations(Runner& runner) {
       selection.stagnation_reset = reset_stagnation;
       selection.flags |= SelectionRecord::HasStagnation;
     }
+    if (runner.record_mode != RecordMode::Full) runner.recorder.tally(selection, runner.config.ruin_recreate_enabled);
     runner.active_base.reset();
     runner.active_base_source.reset();
     runner.record_archive_objectives(iteration + 1);

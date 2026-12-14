@@ -33,7 +33,7 @@ std::string py_repr_str(const std::string& s) {
 
 }  // namespace
 
-RunResult run_optimization(const Problem& problem, Config config) {
+RunResult run_optimization(const Problem& problem, Config config, RecordMode record_mode) {
   if (!config.waypoint_workspace.has_value()) {
     std::vector<Vec2> points{problem.start, problem.end};
     for (const Task& t : problem.tasks) points.push_back(t.position);
@@ -66,6 +66,7 @@ RunResult run_optimization(const Problem& problem, Config config) {
     throw ValueError("Unknown disabled neighborhoods: " + list);
   }
   Runner runner(problem, std::move(config));
+  runner.set_record_mode(record_mode);
   return runner.run();
 }
 

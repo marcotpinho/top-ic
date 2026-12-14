@@ -86,6 +86,7 @@ const std::vector<Opt>& options() {
       {"--fixed-velocities", "fixed_velocities", Nargs::Flag, Type::Str, {}},
       {"--structural-decoder", "structural_decoder", Nargs::Flag, Type::Str, {}},
       {"--objective-mode", "objective_mode", Nargs::One, Type::Str, {"reward_time", "reward_length", "reward_only"}},
+      {"--record-mode", "record_mode", Nargs::One, Type::Str, {"full", "minimal", "check"}},
   };
   return table;
 }
@@ -650,6 +651,10 @@ CliOutcome parse_cli(const std::vector<std::string>& argv, const std::string& pr
   if (ns.strs.count("instance")) outcome.args.instance = ns.strs["instance"];
   if (ns.strs.count("output")) outcome.args.output = ns.strs["output"];
   outcome.args.speed_fractions_default_int = !ns.floats.count("speed_fractions");
+  if (ns.strs.count("record_mode")) {
+    const std::string& mode = ns.strs["record_mode"];
+    outcome.args.record_mode = mode == "minimal" ? RecordMode::Minimal : mode == "check" ? RecordMode::Check : RecordMode::Full;
+  }
   return outcome;
 }
 
@@ -692,11 +697,18 @@ int run_main(int argc, char** argv) {
     } else {
       problem = smoke_problem(2);
     }
-    RunResult result = run_optimization(problem, a.config);
+    RunResult result = run_optimization(problem, a.config, a.record_mode);
     if (!a.output.empty()) {
       ResultOptions options;
       options.speed_fractions_default_int = a.speed_fractions_default_int;
-      save_result(result, a.output, a.campaign_output, options);
+      if (a.record_mode == RecordMode::Minimal) {
+        save_minimal_record(minimal_record(result, options), a.output);
+      } else if (a.record_mode == RecordMode::Check) {
+        Json record = minimal_record(result, options);
+        save_result(result, a.output, a.campaign_output, options, &record);
+      } else {
+        save_result(result, a.output, a.campaign_output, options);
+      }
     }
     Json summary = Json::object();
     summary.set("status", Json(result.status));

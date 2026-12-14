@@ -64,6 +64,14 @@ Runner::Runner(Problem problem_, Config config_)
       profile(SearchProfile::for_neighborhoods(neighborhood.names)),
       archive(config, rng, &profile) {}
 
+void Runner::set_record_mode(RecordMode mode) {
+  record_mode = mode;
+  const bool keep = mode != RecordMode::Minimal;
+  archive.keep_selection_history = keep;
+  neighborhood.keep_executions = keep;
+  recorder.configure(config);
+}
+
 double Runner::now() const {
   return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
@@ -132,7 +140,8 @@ void Runner::observe_solution(const Solution& solution, double elapsed) {
     record.reward_kind = reward_is_int_zero(*evaluation) ? NumKind::IntZero : NumKind::Double;
     record.mean_completion_time = mean_time;
     record.maximum_route_length = max_length;
-    if (first_feasible.is_null()) first_feasible = record.to_json();
+    const bool keep = keep_history();
+    if (keep && first_feasible.is_null()) first_feasible = record.to_json();
     double current[3] = {-reward, mean_time, max_length};
     bool better = true;
     if (best_feasible) {
@@ -142,11 +151,13 @@ void Runner::observe_solution(const Solution& solution, double elapsed) {
     }
     if (better) {
       best_feasible = solution;
-      std::uint32_t snapshot_id = snapshot_incumbent(solution, record);
-      if (!first_feasible.is_null() && first_feasible.at("elapsed_seconds").as_double() == elapsed)
-        first_feasible.set("route_snapshot_id", Json(snapshot_label(snapshot_id)));
-      record.snapshot_index = snapshot_id;
-      best_feasible_history.push_back(record);
+      if (keep) {
+        std::uint32_t snapshot_id = snapshot_incumbent(solution, record);
+        if (!first_feasible.is_null() && first_feasible.at("elapsed_seconds").as_double() == elapsed)
+          first_feasible.set("route_snapshot_id", Json(snapshot_label(snapshot_id)));
+        record.snapshot_index = snapshot_id;
+        best_feasible_history.push_back(record);
+      }
     }
   }
 }
@@ -169,6 +180,10 @@ std::uint32_t Runner::snapshot_incumbent(const Solution& solution, const Feasibl
 }
 
 void Runner::record_evaluation_event(const Solution& solution, double elapsed, bool within_runtime_limit) {
+  if (!keep_history()) {
+    record_time_checkpoints();
+    return;
+  }
   const Evaluation& evaluation = *solution.evaluation;
   EvaluationEvent row;
   row.elapsed_seconds = elapsed;
@@ -198,8 +213,9 @@ void Runner::record_evaluation_event(const Solution& solution, double elapsed, b
 
 void Runner::record_time_checkpoints(bool final, const std::string& status) {
   if (started <= 0) return;
+  if (!keep_history() && !final) return;
   double elapsed = now() - started;
-  while (next_time_checkpoint < N_TIME_CHECKPOINTS) {
+  while (keep_history() && next_time_checkpoint < N_TIME_CHECKPOINTS) {
     double target = static_cast<double>(TIME_CHECKPOINTS[next_time_checkpoint]);
     if (target > config.max_seconds || target > elapsed) break;
     time_checkpoints.push_back(time_checkpoint(target, true, elapsed, "time"));
@@ -224,7 +240,8 @@ void Runner::record_time_checkpoints(bool final, const std::string& status) {
       kind = "natural_completion";
       target = elapsed;
     }
-    time_checkpoints.push_back(time_checkpoint(target, false, elapsed, kind, status));
+    recorder.set_final(kind, elapsed);
+    if (keep_history()) time_checkpoints.push_back(time_checkpoint(target, false, elapsed, kind, status));
   }
 }
 
@@ -266,7 +283,7 @@ RunResult Runner::run() { return finish(*this, run_search()); }
 std::string Runner::run_search() {
   if (config.max_cpu_seconds) cpu_started = process_cpu_seconds();
   started = now();
-  time_checkpoints.push_back(time_checkpoint(0.0, false, 0.0, "initial"));
+  if (keep_history()) time_checkpoints.push_back(time_checkpoint(0.0, false, 0.0, "initial"));
   std::optional<Solution> direct = evaluate(direct_solution(problem), "initialization");
   if (!direct) return "no_known_feasible_seed";
   density_seeds(*direct, problem, [&](Solution dense) {
@@ -319,10 +336,14 @@ void Runner::record_archive_objectives(long long iteration) {
   row.elapsed_seconds = now() - started;
   row.exact_evaluations = counts.geti("exact_evaluations");
   row.hypervolume = archive_hypervolume();
-  objective_history.push_back(std::move(row));
+  if (record_mode != RecordMode::Full)
+    recorder.row(row.elapsed_seconds, row.maximum_reward, row.maximum_reward_kind,
+                 static_cast<long long>(row.objectives.size()), row.hypervolume);
+  if (keep_history()) objective_history.push_back(std::move(row));
 }
 
 void Runner::record_metrics(long long iteration) {
+  if (!keep_history()) return;
   ScopedTimer timer(profile.recording_seconds);
   std::vector<double> pool_cvs;
   for (const Solution& item : archive.pool()) pool_cvs.push_back(item.evaluation->comm_violation);

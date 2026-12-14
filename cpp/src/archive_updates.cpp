@@ -20,7 +20,7 @@ bool is_initialization_family(const std::string& family) {
 
 void record_initialization(Runner& runner, const std::string& family, const Solution& solution,
                            const std::string& outcome) {
-  if (!is_initialization_family(family)) return;
+  if (!runner.keep_history() || !is_initialization_family(family)) return;
   ScopedTimer timer(runner.profile.recording_seconds);
   const Evaluation* evaluation = solution.evaluation.get();
   std::set<std::string> task_ids;
@@ -77,6 +77,7 @@ void record_acceptance(Runner& runner, Counter& row) {
     double r = front[i].evaluation->reward();
     if (r > reward) reward = r;
   }
+  if (!runner.keep_history()) return;
   runner.history.push_back(
       AcceptedRow{runner.counts.geti("evaluated"), static_cast<long long>(front.size()), reward});
 }
@@ -195,7 +196,7 @@ std::pair<std::optional<Solution>, Counter*> repair_candidate(Runner& runner, co
   Counter& repair_row = runner.by_family["budget_repair_drop"];
   long long tasks_dropped = static_cast<long long>(repair_record.tasks_dropped.size());
   long long free_dropped = static_cast<long long>(repair_record.free_waypoints_dropped.size());
-  runner.budget_repairs.push_back(std::move(repair_record));
+  if (runner.keep_history()) runner.budget_repairs.push_back(std::move(repair_record));
   repair_row.inc("generated", runner.counts.geti("budget_repair_probes") - preview_count);
   repair_row.inc("dropped_tasks", tasks_dropped);
   repair_row.inc("dropped_free_waypoints", free_dropped);

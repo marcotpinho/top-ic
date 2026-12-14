@@ -311,13 +311,9 @@ Json tc_slice(const std::vector<Solution>& front, double tc) {
   return o;
 }
 
-Json result_to_dict(const RunResult& result, const ResultOptions& options) {
-  const Config& config = result.config;
-  Json slice = tc_slice(result.front, config.recurrence_bound);
-  bool inf_bound = config.recurrence_bound == INF;
-  Json problem_dict = result.problem.to_json();
+Json result_config_dict(const Config& config, const ResultOptions& options) {
   Json config_dict = config.to_json();
-  if (inf_bound) config_dict.set("recurrence_bound", Json("inf"));
+  if (config.recurrence_bound == INF) config_dict.set("recurrence_bound", Json("inf"));
   if (options.speed_fractions_default_int) {
     const Json& sf = config_dict.at("speed_fractions");
     Json fixed = Json::array();
@@ -325,6 +321,88 @@ Json result_to_dict(const RunResult& result, const ResultOptions& options) {
       fixed.push_back(i + 1 == sf.size() && sf[i].as_double() == 1.0 ? Json(1LL) : sf[i]);
     config_dict.set("speed_fractions", std::move(fixed));
   }
+  return config_dict;
+}
+
+Json minimal_record(const RunResult& result, const ResultOptions& options) {
+  const Problem& problem = result.problem;
+  const bool distance = problem.budget_unit == "distance";
+  Json problem_json = Json::object();
+  problem_json.set("name", Json(problem.name));
+  problem_json.set("budget_unit", Json(problem.budget_unit));
+  problem_json.set("tasks", Json(static_cast<long long>(problem.tasks.size())));
+  problem_json.set("agents", Json(static_cast<long long>(problem.time_budgets.size())));
+
+  Json front = Json::array();
+  for (const Solution& s : result.front) {
+    const Evaluation& ev = *s.evaluation;
+    if (!(ev.valid && ev.comm_violation <= 1e-13)) continue;
+    std::vector<double> usage;
+    if (distance) {
+      for (const Route& route : s.r()) {
+        double value;
+        segment_length(route, value);
+        usage.push_back(value);
+      }
+    } else {
+      usage = ev.completion_times;
+    }
+    Json routes = Json::array();
+    for (std::size_t agent = 0; agent < s.r().size(); ++agent) {
+      const Vec2& limit = problem.limits.at(agent).velocity;
+      auto fraction = [&](const Vec2& v) {
+        double a = std::fabs(v[0]) / limit[0], b = std::fabs(v[1]) / limit[1];
+        return py_round(b > a ? b : a, 6);
+      };
+      Json items = Json::array();
+      for (const Visit& v : s.r()[agent]) {
+        if (v.kind == Kind::Task) {
+          Json item = Json::array();
+          item.push_back(Json("T"));
+          item.push_back(Json(v.task_id));
+          item.push_back(Json(fraction(v.velocity)));
+          items.push_back(std::move(item));
+        } else if (v.kind == Kind::Free) {
+          Json item = Json::array();
+          item.push_back(Json("W"));
+          item.push_back(Json(v.position[0]));
+          item.push_back(Json(v.position[1]));
+          item.push_back(Json(fraction(v.velocity)));
+          items.push_back(std::move(item));
+        }
+      }
+      routes.push_back(std::move(items));
+    }
+    double worst = 0.0;
+    const std::size_t n = std::min(usage.size(), problem.time_budgets.size());
+    for (std::size_t i = 0; i < n; ++i) {
+      double q = usage[i] / problem.time_budgets[i];
+      if (i == 0 || q > worst) worst = q;
+    }
+    Json member = Json::object();
+    member.set("reward", reward_json(ev));
+    member.set("mean_completion_time", jd(py_sum(ev.completion_times) / static_cast<double>(ev.completion_times.size())));
+    member.set("max_budget_fraction", jd(py_round(worst, 6)));
+    member.set("routes", std::move(routes));
+    front.push_back(std::move(member));
+  }
+
+  Json out = Json::object();
+  out.set("schema", Json("topcc-minimal-record-1"));
+  out.set("status", Json(result.status));
+  out.set("config", result_config_dict(result.config, options));
+  out.set("problem", std::move(problem_json));
+  for (const char* key : {"effort", "counters", "checkpoints"}) out.set(key, result.minimal_core.at(key));
+  out.set("front", std::move(front));
+  return out;
+}
+
+Json result_to_dict(const RunResult& result, const ResultOptions& options) {
+  const Config& config = result.config;
+  Json slice = tc_slice(result.front, config.recurrence_bound);
+  bool inf_bound = config.recurrence_bound == INF;
+  Json problem_dict = result.problem.to_json();
+  Json config_dict = result_config_dict(config, options);
   Json out = Json::object();
   out.set("schema_version", Json(7LL));
   out.set("reward_policy", Json("explicit_task_visits"));
@@ -422,7 +500,17 @@ Json campaign_statistics(const Json& statistics) {
   return summary;
 }
 
-void save_result(const RunResult& result, const std::string& path, bool campaign_output, const ResultOptions& options) {
+void save_minimal_record(const Json& record, const std::string& path) {
+  namespace fs = std::filesystem;
+  fs::path p(path);
+  if (p.has_parent_path()) fs::create_directories(p.parent_path());
+  std::ofstream out(p, std::ios::binary | std::ios::trunc);
+  if (!out) throw std::runtime_error("Cannot write " + p.string());
+  out << json_dumps(record, -1, false) << "\n";
+}
+
+void save_result(const RunResult& result, const std::string& path, bool campaign_output, const ResultOptions& options,
+                 const Json* minimal_record_extra) {
   namespace fs = std::filesystem;
   fs::path p(path);
   if (p.has_parent_path()) fs::create_directories(p.parent_path());
@@ -435,6 +523,7 @@ void save_result(const RunResult& result, const std::string& path, bool campaign
     Json data = result_to_dict(result, options);
     data.set("artifact_profile", Json("campaign"));
     data.set("statistics", campaign_statistics(result.statistics));
+    if (minimal_record_extra) data.set("minimal_record", *minimal_record_extra);
     write(p, json_dumps(data, -1, false) + "\n");
     return;
   }
@@ -450,6 +539,7 @@ void save_result(const RunResult& result, const std::string& path, bool campaign
   write(log_path, json_dumps(log, 2, false) + "\n");
   Json data = result_to_dict(result, options);
   data.set("neighborhood_log", Json(log_name));
+  if (minimal_record_extra) data.set("minimal_record", *minimal_record_extra);
   write(p, json_dumps(data, 2, false) + "\n");
 }
 

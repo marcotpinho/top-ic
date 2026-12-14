@@ -28,8 +28,14 @@ Json solution_to_dict(const Solution& s, const Problem* problem = nullptr, const
 Json tc_slice(const std::vector<Solution>& front, double tc);  // _tc_slice
 Json result_to_dict(const RunResult& result, const ResultOptions& options = {});
 Json campaign_statistics(const Json& statistics);
+// `minimal_record_extra`, when given, is appended as the last top-level key "minimal_record" (record mode check).
 void save_result(const RunResult& result, const std::string& path, bool campaign_output = false,
-                 const ResultOptions& options = {});
+                 const ResultOptions& options = {}, const Json* minimal_record_extra = nullptr);
+// config dict as stored in result["config"] (recurrence_bound "inf" rule, default speed_fractions spelling).
+Json result_config_dict(const Config& config, const ResultOptions& options);
+// "topcc-minimal-record-1": requires result.minimal_core (record modes minimal and check).
+Json minimal_record(const RunResult& result, const ResultOptions& options = {});
+void save_minimal_record(const Json& record, const std::string& path);
 
 // pathlib.Path(path).name / .stem (suffix rule: last '.' not at position 0 and not trailing).
 std::string path_name(const std::string& path);

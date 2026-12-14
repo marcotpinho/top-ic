@@ -54,6 +54,7 @@ void Neighborhood::generate(const std::string& name, const Solution& solution, c
     limited.neighborhood_candidates = static_cast<int>(limit);
     family_config = &limited;
   }
+  if (!keep_executions) executions.clear();
   ExecutionRow row;
   row.sequence = static_cast<long long>(executions.size()) + 1;
   row.neighborhood = name;

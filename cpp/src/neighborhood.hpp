@@ -40,6 +40,7 @@ class Neighborhood {
                                      std::optional<long long> candidate_limit = std::nullopt);
 
   std::vector<std::string> names;
+  bool keep_executions = true;           // false: only the latest row is retained
   std::vector<ExecutionRow> executions;  // rows exported to the result JSON (mutated while generating)
 
  private:

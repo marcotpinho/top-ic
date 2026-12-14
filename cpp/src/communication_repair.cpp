@@ -222,7 +222,7 @@ Solution repair_communication(Runner& runner, const Solution& solution, std::opt
     row.family = selected_family;
     if (current.evaluation->repair_context)
       for (int id : current.evaluation->repair_context->at_risk_contact_ids) row.at_risk_contact_ids.push_back(id);
-    runner.repair_history.push_back(std::move(row));
+    if (runner.keep_history()) runner.repair_history.push_back(std::move(row));
     if (current.evaluation->comm_violation <= runner.config.numerical_tolerance) {
       runner.counts.inc("communication_repair_zeroed");
       break;

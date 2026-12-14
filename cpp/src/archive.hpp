@@ -113,6 +113,7 @@ class Archive {
   epsilon::Archive epsilon;
   ParetoPool pareto_pool;
   std::vector<SelectionRecord> selection_history;
+  bool keep_selection_history = true;  // false: only the current record is retained
   // order: elite, front, pool
   std::array<std::pair<std::string, SourceStats>, 3> selection_source_stats;
   LastAddition last_addition;

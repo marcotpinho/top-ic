@@ -405,6 +405,7 @@ Solution Archive::select(long long iteration) {
   {
     ScopedTimer t(profile->recording_seconds);
     chosen.second.iteration = iteration + 1;
+    if (!keep_selection_history) selection_history.clear();
     selection_history.push_back(std::move(chosen.second));
   }
   return std::move(chosen.first);

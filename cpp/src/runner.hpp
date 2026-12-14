@@ -13,6 +13,7 @@
 #include "counter.hpp"
 #include "evaluator.hpp"
 #include "history.hpp"
+#include "minimal_record.hpp"
 #include "json.hpp"
 #include "neighborhood.hpp"
 #include "problem.hpp"
@@ -76,7 +77,11 @@ class Runner {
   std::size_t next_time_checkpoint = 0;
   double started = 0.0;                              // perf_counter at search start (seconds, steady clock)
   long long iterations = 0;
+  RecordMode record_mode = RecordMode::Full;
+  MinimalRecorder recorder;                          // online record (minimal and check modes)
 
+  void set_record_mode(RecordMode mode);
+  bool keep_history() const { return record_mode != RecordMode::Minimal; }
   bool exhausted() const;
   bool initialization_exhausted() const;
   std::optional<Solution> evaluate(const Solution& solution, const std::string& family, const Solution* parent = nullptr);

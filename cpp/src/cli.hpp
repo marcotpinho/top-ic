@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "record_mode.hpp"
 
 namespace topcc {
 
@@ -13,6 +14,7 @@ struct CliArgs {
   std::string instance;  // empty: built-in smoke map
   std::string output;    // empty: do not save
   Config config;
+  RecordMode record_mode = RecordMode::Full;  // CLI-only, not a Config field
   bool speed_fractions_default_int = true;  // --speed-fractions not given (Python default list ends with int 1)
 };
 

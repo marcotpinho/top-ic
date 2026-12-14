@@ -109,6 +109,26 @@ RunResult finish(Runner& runner, const std::string& status) {
                            ? im.get("connectors_reused") * counter_get(im, "connector_reconstruction_seconds") / rebuilt
                            : 0.0));
 
+  auto incremental_block = [&]() {
+    Json inc = Json::object();
+    inc.set("oracle_evaluations", Json(0LL));
+    inc.set("oracle_divergences", Json(0LL));
+    for (const std::string& k : incremental.keys()) inc.set(k, incremental.at(k));
+    inc.set("divergences", jarr(runner.evaluator.incremental_divergences));
+    return inc;
+  };
+
+  if (runner.record_mode == RecordMode::Minimal) {
+    statistics.set("iterations", Json(runner.iterations));
+    statistics.set("profiling", runner.profile.to_json());
+    statistics.set("incremental_evaluation", incremental_block());
+    RunResult minimal{runner.problem, runner.config, std::vector<Solution>(front.begin(), front.end()),
+                      std::move(statistics), 0.0, status, {}, {}, runner.best_feasible, {}};
+    minimal.elapsed_seconds = runner.now() - runner.started;
+    minimal.minimal_core = runner.recorder.core(runner, status);
+    return minimal;
+  }
+
   auto scales = runner.hypervolume_scales();
   Json hv_scales = Json::object();
   hv_scales.set("total_task_reward", Json(scales.first));
@@ -195,17 +215,11 @@ RunResult finish(Runner& runner, const std::string& status) {
   statistics.set("mean_front_task_jaccard", Json(mean_task_jaccard(runner)));
   statistics.set("rng_seed", Json(runner.config.seed));
   statistics.set("profiling", runner.profile.to_json());
-  {
-    Json inc = Json::object();
-    inc.set("oracle_evaluations", Json(0LL));
-    inc.set("oracle_divergences", Json(0LL));
-    for (const std::string& k : incremental.keys()) inc.set(k, incremental.at(k));
-    inc.set("divergences", jarr(runner.evaluator.incremental_divergences));
-    statistics.set("incremental_evaluation", std::move(inc));
-  }
+  statistics.set("incremental_evaluation", incremental_block());
   RunResult result{runner.problem, runner.config, std::vector<Solution>(front.begin(), front.end()),
-                   std::move(statistics), 0.0, status, {}, {}, runner.best_feasible};
+                   std::move(statistics), 0.0, status, {}, {}, runner.best_feasible, {}};
   result.elapsed_seconds = runner.now() - runner.started;
+  if (runner.record_mode == RecordMode::Check) result.minimal_core = runner.recorder.core(runner, status);
   return result;
 }
 

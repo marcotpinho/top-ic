@@ -22,6 +22,7 @@ struct RunResult {
   std::vector<Solution> candidate_bank;
   std::vector<Solution> dominated_archive;
   std::optional<Solution> best_feasible;
+  Json minimal_core;  // effort, counters, checkpoints (minimal and check record modes)
 };
 
 // Python computes reward = sum(task.reward ...) over the reached tasks: the int 0 when none is reached. Then

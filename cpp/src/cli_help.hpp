@@ -39,6 +39,7 @@ inline constexpr const char* CLI_USAGE = R"HELP(usage: topcc [-h] [--campaign-ou
              [--disable-free-moves] [--route-only] [--fixed-velocities]
              [--structural-decoder]
              [--objective-mode {reward_time,reward_length,reward_only}]
+             [--record-mode {full,minimal,check}]
 )HELP";
 inline constexpr const char* CLI_HELP = R"HELP(usage: topcc [-h] [--campaign-output] [--instance INSTANCE] [--seed SEED]
              [--evaluation-cache-size EVALUATION_CACHE_SIZE]
@@ -78,6 +79,7 @@ inline constexpr const char* CLI_HELP = R"HELP(usage: topcc [-h] [--campaign-out
              [--disable-free-moves] [--route-only] [--fixed-velocities]
              [--structural-decoder]
              [--objective-mode {reward_time,reward_length,reward_only}]
+             [--record-mode {full,minimal,check}]
 
 TOP-ICC sampled MOVNS search
 
@@ -201,5 +203,10 @@ options:
   --fixed-velocities
   --structural-decoder
   --objective-mode {reward_time,reward_length,reward_only}
+  --record-mode {full,minimal,check}
+                        full: complete result JSON; minimal: compact per-run
+                        record computed online, no history (written to
+                        --output); check: full result plus the minimal record
+                        under minimal_record (default: full)
 )HELP";
 }
