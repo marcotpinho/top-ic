@@ -13,7 +13,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from topcc.core.application.result_io import compress_result
+from top_icc.core.application.result_io import compress_result
 
 from prepare_sisr_top import COMMIT, prepare
 

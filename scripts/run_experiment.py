@@ -16,7 +16,7 @@ from pathlib import Path
 from threading import Event, Thread
 from time import perf_counter
 
-from topcc.core.application.result_io import compress_result, read_result
+from top_icc.core.application.result_io import compress_result, read_result
 
 from script_paths import TOPICC_ROOT as ROOT, SCRIPT_DIR, run_readme_template
 
@@ -147,7 +147,7 @@ def _generate_plots(
     result_path: Path, output_dir: Path, elapsed_seconds: float
 ) -> list[str]:
     """Generate plots, the path animation, and the best saved Tc-feasible path."""
-    from topcc.core.visualization.visualization import draw_solution_paths, plot_execution_time, plot_result
+    from top_icc.core.visualization.visualization import draw_solution_paths, plot_execution_time, plot_result
 
     data = read_result(result_path)
     plot_execution_time(data, output_dir, elapsed_seconds)

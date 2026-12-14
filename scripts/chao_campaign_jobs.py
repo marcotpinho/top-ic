@@ -15,7 +15,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from topcc.core.application.result_io import read_result, result_path
+from top_icc.core.application.result_io import read_result, result_path
 
 from script_paths import TOPICC_ROOT as ROOT
 RESULTS = ROOT / "results"
@@ -148,7 +148,7 @@ def prepare_validation_command(job, output):
         if read_plain in command[index]:
             command[index] = command[index].replace(
                 "p=Path(sys.argv[1]); ",
-                "p=Path(sys.argv[1]); from topcc.core.application.result_io import read_result; ",
+                "p=Path(sys.argv[1]); from top_icc.core.application.result_io import read_result; ",
             ).replace(read_plain, "read_result(p/'result.json')")
     return command
 

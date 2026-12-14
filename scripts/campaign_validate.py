@@ -5,14 +5,14 @@ import math
 import sys
 from pathlib import Path
 
-from topcc.core.application.result_io import read_result, result_path
+from top_icc.core.application.result_io import read_result, result_path
 
 from campaign_physics import audit
 
-from topcc.core.routing.headings import _speed_fraction, geometric_velocity
-from topcc.core.search.hypervolume import REFERENCE_SPEED_DISTANCE_PER_SECOND
-from topcc.core.problem.environment import problem_from_dict
-from topcc.entities.routing.Visit import Visit
+from top_icc.core.routing.headings import _speed_fraction, geometric_velocity
+from top_icc.core.search.hypervolume import REFERENCE_SPEED_DISTANCE_PER_SECOND
+from top_icc.core.problem.environment import problem_from_dict
+from top_icc.entities.routing.Visit import Visit
 
 
 def native_solution(row, problem):
