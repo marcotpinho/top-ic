@@ -1,4 +1,4 @@
-"""Run one TOP-ICC experiment and save its complete reproducibility bundle."""
+"""Run one TOP-ICC experiment with the C++ solver and save its record (minimal) or full bundle."""
 
 import argparse
 import hashlib
@@ -66,23 +66,33 @@ def _search_progress(max_seconds: float):
             print(file=sys.stderr, flush=True)
 
 
-def _parse_arguments() -> tuple[Path, list[str], bool, bool]:
-    """Parse the output folder and preserve remaining arguments for topcc."""
+def _parse_arguments() -> tuple[argparse.Namespace, list[str]]:
+    """Parse the launcher options and preserve remaining arguments for topcc."""
     parser = argparse.ArgumentParser(
         description=(
-            "Run a TOP-ICC search, generate plots, and save reproduction artifacts. "
+            "Run one TOP-ICC search with the C++ solver and save its record under results/. "
             "Pass topcc options after --."
         )
     )
     parser.add_argument(
         "--output-dir", required=True, help="destination under results/"
     )
-    parser.add_argument("--no-plots", action="store_true", help="save results without plots or animation")
-    parser.add_argument("--compact-artifacts", action="store_true", help="gzip results and omit README and reproduction script")
+    parser.add_argument(
+        "--record-mode",
+        choices=("minimal", "full"),
+        default="minimal",
+        help="minimal: only <output-dir>/record.json.gz (default); full: result JSON, plots, README and run info",
+    )
+    parser.add_argument(
+        "--meta",
+        help="JSON object (or @path to a JSON file) merged into the record identification (minimal mode)",
+    )
+    parser.add_argument("--no-plots", action="store_true", help="full mode: save results without plots or animation")
+    parser.add_argument("--compact-artifacts", action="store_true", help="full mode: gzip results and omit README and reproduction script")
     arguments, topcc_arguments = parser.parse_known_args()
     if topcc_arguments and topcc_arguments[0] == "--":
         topcc_arguments = topcc_arguments[1:]
-    return Path(arguments.output_dir), topcc_arguments, arguments.no_plots, arguments.compact_artifacts
+    return arguments, topcc_arguments
 
 
 def _relative_to_root(path: Path) -> str:
@@ -98,6 +108,8 @@ def _reproduction_script(output_dir: Path, arguments: list[str], *, no_plots: bo
         str(SCRIPT_DIR / "run_experiment.py"),
         "--output-dir",
         _relative_to_root(output_dir),
+        "--record-mode",
+        "full",
         *(["--no-plots"] if no_plots else []),
         "--",
         *arguments,
@@ -636,14 +648,102 @@ def _run_experiment(
     _complete_run(output_dir, result_path, command, elapsed_seconds, started_utc, no_plots=no_plots, compact=compact)
 
 
+def _load_meta(value: str | None) -> dict:
+    """Read the --meta JSON object, inline or from an @file."""
+    if not value:
+        return {}
+    text = Path(value[1:]).read_text() if value.startswith("@") else value
+    try:
+        meta = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"--meta is not valid JSON: {error}")
+    if not isinstance(meta, dict):
+        raise SystemExit("--meta must be a JSON object")
+    return meta
+
+
+def _safe_instance_sha256(arguments: list[str]) -> str | None:
+    """Hash the instance file named in the arguments, or None when unreadable."""
+    try:
+        return _instance_hash(arguments)["sha256"]
+    except (TypeError, OSError):
+        return None
+
+
+def _run_minimal(output_dir: Path, arguments: list[str], meta: dict) -> int:
+    """Run the solver in minimal mode and write only <output-dir>/record.json.gz."""
+    from run_record import merge_minimal, parse_time_output, write_record
+
+    target = output_dir / "record.json.gz"
+    if target.exists():
+        raise SystemExit(f"{_relative_to_root(target)} already exists; refusing to overwrite it")
+    binary = _solver_binary()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    temp = output_dir / ".solver-record.json"
+    command = [str(binary), *arguments, "--record-mode", "minimal"]
+    timer = ["/usr/bin/time", "-l"] if sys.platform == "darwin" else (
+        ["/usr/bin/time", "-v"] if Path("/usr/bin/time").exists() else []
+    )
+    meta = {"job_id": output_dir.name, **meta, "instance_sha256": _safe_instance_sha256(arguments)}
+    started = perf_counter()
+    try:
+        with _search_progress(_max_seconds(arguments)):
+            process = subprocess.run(
+                [*timer, *command, "--output", str(temp)],
+                check=False,
+                cwd=ROOT,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+        wall = perf_counter() - started
+        run_info = {
+            "commit": _git_revision(),
+            "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+            "command": command,
+            "exit_code": process.returncode,
+            **parse_time_output(process.stderr),
+        }
+        run_info.setdefault("wall_seconds", wall)
+        if process.returncode == 0 and temp.is_file():
+            record = merge_minimal(json.loads(temp.read_text()), meta, run_info)
+        else:
+            record = {
+                "identification": {
+                    **meta,
+                    "solver": "topcc",
+                    **{key: run_info[key] for key in ("commit", "binary_sha256", "command")},
+                },
+                "effort": {
+                    key: value
+                    for key, value in run_info.items()
+                    if key not in ("commit", "binary_sha256", "command")
+                }
+                | {"stderr_tail": process.stderr[-2000:]},
+            }
+        write_record(target, record)
+    finally:
+        temp.unlink(missing_ok=True)
+    info = record["effort"]
+    print(
+        f"{output_dir.name} rc={process.returncode} wall={info.get('wall_seconds')} cpu={info.get('cpu_seconds')} "
+        f"rss={info.get('max_rss_mb')}MB size={target.stat().st_size} B -> {_relative_to_root(target)}"
+    )
+    return 0 if process.returncode == 0 and "counters" in record else 1
+
+
 def main() -> int:
-    """Run topcc and save results, plots, run information, and reproduction script."""
-    output_argument, topcc_arguments, no_plots, compact = _parse_arguments()
-    output_dir = (ROOT / output_argument).resolve()
+    """Run topcc and save a minimal record (default) or the full reproducibility bundle."""
+    arguments, topcc_arguments = _parse_arguments()
+    output_dir = (ROOT / arguments.output_dir).resolve()
     _validate_output_dir(output_dir)
     if not topcc_arguments:
         raise SystemExit("Pass topcc parameters after --, for example -- --seed 42")
-    _run_experiment(output_dir, topcc_arguments, no_plots=no_plots, compact=compact)
+    if arguments.record_mode == "minimal":
+        if arguments.no_plots or arguments.compact_artifacts:
+            raise SystemExit("--no-plots and --compact-artifacts apply only to --record-mode full")
+        return _run_minimal(output_dir, topcc_arguments, _load_meta(arguments.meta))
+    _run_experiment(output_dir, topcc_arguments, no_plots=arguments.no_plots, compact=arguments.compact_artifacts)
     return 0
 
 

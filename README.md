@@ -66,19 +66,24 @@ Accelerate for the physical audit, elsewhere `-llapack`). `src/scripts/run_exper
 
 ## Saving a new experiment
 
-Run new experiments through `src/scripts/run_experiment.py` so each result directory
-contains the result JSON, neighborhood execution log, plots, agent-path animation, run information,
-reproduction script, and a README generated from
-[`src/scripts/experiment-readme-template.md`](src/scripts/experiment-readme-template.md).
+Run new experiments through `src/scripts/run_experiment.py` with the C++ solver (build it with `make -C cpp`).
+By default (`--record-mode minimal`) a run leaves a single file, `results/<dir>/record.json.gz` (about 3 KB), with the
+sections identification (solver, commit, binary hash, instance hash, hardware, configuration, `--meta` fields), effort,
+counters, checkpoints (every 30 s), front (final feasible archive with routes) and definitions. It never overwrites an
+existing record; a failed solver run still writes a record (with exit code and stderr tail) and exits non-zero.
+`--meta '{"group":"x","regime":"C0"}'` (or `@file.json`) adds fields to the identification.
 
 ```sh
 .venv/bin/python src/scripts/run_experiment.py \
-  --output-dir results/my-experiment \
+  --output-dir results/my-experiment --meta '{"group":"pilot"}' \
   -- --instance maps/probes/ten_rewards_origin/instance.json \
      --seed 42 --recurrence-bound 4 --max-seconds 120
 ```
 
-The generated `results/my-experiment/reproduce.sh` repeats the same command.
+Pass `--record-mode full` to also keep the result JSON, neighborhood execution log, plots, agent-path animation,
+run information, reproduction script, and a README generated from
+[`src/scripts/experiment-readme-template.md`](src/scripts/experiment-readme-template.md); use it for paper figures and
+for anything that needs plots. In that mode `results/my-experiment/reproduce.sh` repeats the same command.
 
 `paths-animation.gif` animates the same solution as `paths.png`, using a shared
 mission clock, exact quadratic motion, and effective communication links. Agents
