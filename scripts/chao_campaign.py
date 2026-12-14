@@ -132,7 +132,7 @@ def topcc_job(row, method, alpha, seed=42, seconds=600):
     radius = alpha * diameter
     cc_python = TOPCC_ROOT / ".venv/bin/python"
     command = [
-        str(cc_python), str(SCRIPT_DIR / "topcc_baseline/comparison_runner.py"), "--instance", str(instance),
+        str(cc_python), str(SCRIPT_DIR / "top_cc_baseline/comparison_runner.py"), "--instance", str(instance),
         "--output-dir", "{output_dir}", "--topicc-root", str(ROOT), "--max-seconds", str(seconds),
         "--seed", str(seed), "--speed", str(V_REF), "--comm-range", f"{radius:.17g}",
     ]
