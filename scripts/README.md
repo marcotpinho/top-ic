@@ -18,4 +18,4 @@ Execute os scripts a partir da raiz do projeto. A variável `TOPICC_CHECKOUT` se
 
 ## Figuras
 
-A geração das figuras do artigo usa `src/core/visualization/visualization.py`. O renderizador lê as tabelas e trajetórias salvas e escreve no diretório indicado por `--output`.
+A geração das figuras do artigo usa `scripts/topcc/core/visualization/visualization.py`. O renderizador lê as tabelas e trajetórias salvas e escreve no diretório indicado por `--output`.
