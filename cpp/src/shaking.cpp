@@ -142,9 +142,9 @@ std::vector<Item> related_positions(const Solution& solution, const std::vector<
   return take(stable_sorted(occupied, keys), count);
 }
 
-std::pair<Solution, std::vector<Visit>> ruin(const Solution& solution, PyRandom& rng, int strength) {
+Solution ruin(const Solution& solution, PyRandom& rng, int strength) {
   auto occupied = task_positions(solution);
-  if (occupied.empty()) return {solution, {}};
+  if (occupied.empty()) return solution;
   long long count = removal_count(static_cast<long long>(occupied.size()), rng, strength);
   std::size_t mode = rng.randrange(3);  // rng.choice(RUIN_MODES)
   std::vector<Item> selected;
@@ -152,80 +152,10 @@ std::pair<Solution, std::vector<Visit>> ruin(const Solution& solution, PyRandom&
   else if (mode == 1) selected = region_sequences(solution, occupied, count, rng);
   else selected = related_positions(solution, occupied, count, rng);
   Routes routes = solution.r();
-  std::vector<Visit> removed;
-  for (const auto& it : selected) removed.push_back(routes[it.first][it.second]);
   std::vector<Item> order = selected;
   std::sort(order.begin(), order.end(), std::greater<Item>());
   for (const auto& it : order) routes[it.first].erase(routes[it.first].begin() + it.second);
-  return {nb_normalize(std::move(routes)), std::move(removed)};
-}
-
-double detour(const Route& route, int index, const Vec2& point) {
-  const Vec2& before = route[index - 1].position;
-  const Vec2& after = route[index].position;
-  return py_hypot(before[0] - point[0], before[1] - point[1]) + py_hypot(point[0] - after[0], point[1] - after[1]) -
-         py_hypot(before[0] - after[0], before[1] - after[1]);
-}
-
-struct Option {
-  double cost;
-  int agent, index;
-  bool operator<(const Option& o) const { return std::tie(cost, agent, index) < std::tie(o.cost, o.agent, o.index); }
-};
-
-Solution recreate(const Solution& solution, const std::vector<Visit>& removed, const Config& config, PyRandom& rng) {
-  Solution rebuilt = solution;
-  // dict {task_id: visit}: insertion order of first occurrence, value of last.
-  std::vector<std::pair<std::string, Visit>> unique;
-  for (const auto& v : removed) {
-    auto it = std::find_if(unique.begin(), unique.end(), [&](const auto& kv) { return kv.first == v.task_id; });
-    if (it == unique.end()) unique.emplace_back(v.task_id, v);
-    else it->second = v;
-  }
-  while (!unique.empty()) {
-    std::unordered_set<std::string> present;
-    for (const auto& route : rebuilt.r())
-      for (const auto& v : route)
-        if (v.kind == Kind::Task) present.insert(v.task_id);
-    std::vector<std::pair<std::size_t, std::vector<Option>>> options_by_task;  // index into `unique`
-    for (std::size_t u = 0; u < unique.size(); ++u) {
-      if (present.count(unique[u].first)) continue;
-      const Vec2& position = unique[u].second.position;
-      std::vector<Option> options;
-      for (int agent = 0; agent < static_cast<int>(rebuilt.r().size()); ++agent) {
-        const Route& route = rebuilt.r()[agent];
-        for (int index = 1; index < static_cast<int>(route.size()); ++index) {
-          double cost = detour(route, index, position);
-          cost += rng.random() * config.recreate_noise_scale;
-          options.push_back({cost, agent, index});
-        }
-      }
-      std::sort(options.begin(), options.end());
-      options_by_task.emplace_back(u, std::move(options));
-    }
-    if (options_by_task.empty()) break;
-    std::size_t best = 0;
-    double best_key = 0.0;
-    for (std::size_t k = 0; k < options_by_task.size(); ++k) {
-      const auto& opts = options_by_task[k].second;
-      double key = opts.size() > 1 ? opts.at(1).cost - opts.at(0).cost : std::numeric_limits<double>::infinity();
-      if (k == 0 || key > best_key) {
-        best = k;
-        best_key = key;
-      }
-    }
-    const Option& chosen = options_by_task[best].second.at(0);
-    std::size_t u = options_by_task[best].first;
-    Visit visit = unique[u].second;
-    unique.erase(unique.begin() + static_cast<std::ptrdiff_t>(u));
-    Routes routes = rebuilt.r();
-    visit.id = nb_fresh_id(rebuilt, "recreate");
-    visit.velocity = routes[chosen.agent][0].velocity;
-    visit.validate();
-    routes[chosen.agent].insert(routes[chosen.agent].begin() + chosen.index, std::move(visit));
-    rebuilt = nb_normalize(std::move(routes));
-  }
-  return rebuilt;
+  return nb_normalize(std::move(routes));
 }
 
 // CPython 3.12 hash((a, b)) for non-negative ints.
@@ -489,20 +419,17 @@ std::vector<std::pair<long long, long long>> py_set_order(const std::vector<std:
 }
 
 Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom& rng, int strength,
-                       const Problem* problem) {
-  auto [ruined, removed] = ruin(solution, rng, strength);
-  if (problem != nullptr) {
-    std::unordered_set<std::string> original;
-    for (const auto& route : solution.r())
-      for (const auto& v : route)
-        if (v.kind == Kind::Task) original.insert(v.task_id);
-    FixedPointDistances& distances = problem->distances();
-    std::unordered_set<std::string> eligible = original;
-    for (const auto& task_id : original)
-      for (const auto& id : distances.neighbors(task_id, config.comm_range)) eligible.insert(id);
-    return recreate_problem(ruined, *problem, config, rng, eligible);
-  }
-  return recreate(ruined, removed, config, rng);
+                       const Problem& problem) {
+  Solution ruined = ruin(solution, rng, strength);
+  std::unordered_set<std::string> original;
+  for (const auto& route : solution.r())
+    for (const auto& v : route)
+      if (v.kind == Kind::Task) original.insert(v.task_id);
+  FixedPointDistances& distances = problem.distances();
+  std::unordered_set<std::string> eligible = original;
+  for (const auto& task_id : original)
+    for (const auto& id : distances.neighbors(task_id, config.comm_range)) eligible.insert(id);
+  return recreate_problem(ruined, problem, config, rng, eligible);
 }
 
 }  // namespace topcc

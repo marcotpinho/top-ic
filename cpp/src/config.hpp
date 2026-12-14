@@ -51,7 +51,6 @@ struct Config {
   std::vector<double> waypoint_steps{1.0, 0.25};
   int neighborhood_candidates = 120;
   std::optional<double> free_segment_radius;
-  double recreate_noise_scale = 1.0;
   std::vector<double> relay_radius_fractions{0.5, 1.0, 1.5, 2.0};
   double geometry_tolerance = 1e-9;
   double contact_tolerance = 2e-7;
@@ -63,10 +62,8 @@ struct Config {
   bool route_only = false;
   std::string contact_kernel = "python";  // accepted for schema compatibility; unused
   // Variant "cached insertion distances" (appended after contact_kernel, same order as the Python dataclass)
-  std::string reconstruction_policy = "legacy";  // "legacy" | "expanded"
-  bool elite_reward_stagnation = false;
   std::optional<double> max_cpu_seconds;
-  int shake_duplicate_retries = 0;  // 0, 1 or 2
+  int shake_duplicate_retries = 2;  // 0, 1 or 2
   std::optional<int> max_neighbors_per_iteration;
 
   // Implemented in config.cpp

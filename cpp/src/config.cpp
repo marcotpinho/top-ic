@@ -29,8 +29,6 @@ void Config::finalize() {
     throw ValueError("Duplicate shake retries must be between zero and two");
   if (max_neighbors_per_iteration.has_value() && *max_neighbors_per_iteration < 1)
     throw ValueError("The per-iteration neighbor limit must be positive");
-  if (reconstruction_policy != "legacy" && reconstruction_policy != "expanded")
-    throw ValueError("Unknown reconstruction policy");
   if (max_cpu_seconds.has_value() && (!finite(*max_cpu_seconds) || *max_cpu_seconds <= 0))
     throw ValueError("CPU time limit must be positive and finite");
   if (route_only) {
@@ -62,8 +60,6 @@ void Config::finalize() {
     throw ValueError("Neighborhood hypervolume threshold must be nonnegative");
   if (!finite(initialization_budget_fraction) || !(0 < initialization_budget_fraction && initialization_budget_fraction < 1))
     throw ValueError("Initialization budget fraction must be in (0,1)");
-  if (!finite(recreate_noise_scale) || recreate_noise_scale < 0)
-    throw ValueError("Recreate noise scale must be finite and nonnegative");
   if (free_segment_radius.has_value() && (!finite(*free_segment_radius) || *free_segment_radius <= 0))
     throw ValueError("Free segment radius must be positive and finite");
   for (double fraction : relay_radius_fractions)
@@ -210,7 +206,6 @@ Config Config::from_json(const Json& d) {
   dvecf("waypoint_steps", c.waypoint_steps);
   num("neighborhood_candidates", c.neighborhood_candidates);
   optd("free_segment_radius", c.free_segment_radius);
-  num("recreate_noise_scale", c.recreate_noise_scale);
   dvecf("relay_radius_fractions", c.relay_radius_fractions);
   num("geometry_tolerance", c.geometry_tolerance);
   num("contact_tolerance", c.contact_tolerance);
@@ -221,8 +216,6 @@ Config Config::from_json(const Json& d) {
   str("objective_mode", c.objective_mode);
   num("route_only", c.route_only);
   str("contact_kernel", c.contact_kernel);
-  str("reconstruction_policy", c.reconstruction_policy);
-  num("elite_reward_stagnation", c.elite_reward_stagnation);
   optd("max_cpu_seconds", c.max_cpu_seconds);
   num("shake_duplicate_retries", c.shake_duplicate_retries);
   if (const Json* v = d.find("max_neighbors_per_iteration"))
@@ -294,7 +287,6 @@ Json Config::to_json() const {
   o.set("waypoint_steps", dvec(waypoint_steps));
   I("neighborhood_candidates", neighborhood_candidates);
   OD("free_segment_radius", free_segment_radius);
-  D("recreate_noise_scale", recreate_noise_scale);
   o.set("relay_radius_fractions", dvec(relay_radius_fractions));
   D("geometry_tolerance", geometry_tolerance);
   D("contact_tolerance", contact_tolerance);
@@ -305,8 +297,6 @@ Json Config::to_json() const {
   S("objective_mode", objective_mode);
   B("route_only", route_only);
   S("contact_kernel", contact_kernel);
-  S("reconstruction_policy", reconstruction_policy);
-  B("elite_reward_stagnation", elite_reward_stagnation);
   OD("max_cpu_seconds", max_cpu_seconds);
   I("shake_duplicate_retries", shake_duplicate_retries);
   if (max_neighbors_per_iteration) I("max_neighbors_per_iteration", *max_neighbors_per_iteration);

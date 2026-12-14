@@ -9,14 +9,11 @@ namespace topcc {
 std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int strength, SelectionRecord& selection) {
   const int retry_limit = runner.config.shake_duplicate_retries;
   std::vector<ShakeAttemptRow> attempts;
-  selection.shake_duplicate_retry_limit = retry_limit;
 
   std::optional<Solution> evaluated;
   for (int attempt_index = 0; attempt_index < retry_limit + 1; ++attempt_index) {
     int attempt_strength = std::min(3, strength + attempt_index);
-    Solution candidate = runner.config.reconstruction_policy == "expanded"
-                             ? ruin_recreate(base, runner.config, runner.rng, attempt_strength, &runner.problem)
-                             : ruin_recreate(base, runner.config, runner.rng, attempt_strength);
+    Solution candidate = ruin_recreate(base, runner.config, runner.rng, attempt_strength, runner.problem);
 
     long long duplicates_before = runner.counts.geti("duplicate");
     evaluated = runner.evaluate(candidate, "ruin_recreate");
@@ -26,8 +23,11 @@ std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int
     if (!duplicate || attempt_index == retry_limit || runner.exhausted()) break;
   }
 
-  selection.shake_attempts = std::move(attempts);
-  selection.flags |= SelectionRecord::HasShake;
+  if (retry_limit > 0) {
+    selection.shake_duplicate_retry_limit = retry_limit;
+    selection.shake_attempts = std::move(attempts);
+    selection.flags |= SelectionRecord::HasShake;
+  }
   return evaluated;
 }
 

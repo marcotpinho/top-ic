@@ -45,8 +45,6 @@ const std::vector<Opt>& options() {
       {"--verify-incremental", "verify_incremental", Nargs::Flag, Type::Str, {}},
       {"--max-seconds", "max_seconds", Nargs::One, Type::Float, {}},
       {"--max-cpu-seconds", "max_cpu_seconds", Nargs::One, Type::Float, {}},
-      {"--reconstruction-policy", "reconstruction_policy", Nargs::One, Type::Str, {"legacy", "expanded"}},
-      {"--elite-reward-stagnation", "elite_reward_stagnation", Nargs::Flag, Type::Str, {}},
       {"--shake-duplicate-retries", "shake_duplicate_retries", Nargs::One, Type::Int, {"0", "1", "2"}},
       {"--max-neighbors-per-iteration", "max_neighbors_per_iteration", Nargs::One, Type::Int, {}},
       {"--max-evaluations", "max_evaluations", Nargs::One, Type::Int, {}},
@@ -596,11 +594,9 @@ CliOutcome parse_cli(const std::vector<std::string>& argv, const std::string& pr
   c.verify_incremental = flag("verify_incremental");
   c.max_seconds = getf("max_seconds", 30.0);
   if (ns.floats.count("max_cpu_seconds")) c.max_cpu_seconds = ns.floats["max_cpu_seconds"][0];
-  c.shake_duplicate_retries = narrow<int>(geti("shake_duplicate_retries", 0));
+  c.shake_duplicate_retries = narrow<int>(geti("shake_duplicate_retries", 2));
   if (ns.ints.count("max_neighbors_per_iteration"))
     c.max_neighbors_per_iteration = narrow<int>(ns.ints["max_neighbors_per_iteration"][0]);
-  if (ns.strs.count("reconstruction_policy")) c.reconstruction_policy = ns.strs["reconstruction_policy"];
-  c.elite_reward_stagnation = flag("elite_reward_stagnation");
   c.max_evaluations = geti("max_evaluations", 2000);
   c.max_iterations = geti("max_iterations", 100);
   c.initialization_budget_fraction = getf("initialization_budget_fraction", 0.2);

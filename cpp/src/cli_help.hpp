@@ -6,8 +6,7 @@ inline constexpr const char* CLI_USAGE = R"HELP(usage: topcc [-h] [--campaign-ou
              [--route-cache-size ROUTE_CACHE_SIZE]
              [--disable-incremental-evaluation] [--verify-incremental]
              [--max-seconds MAX_SECONDS] [--max-cpu-seconds MAX_CPU_SECONDS]
-             [--reconstruction-policy {legacy,expanded}]
-             [--elite-reward-stagnation] [--shake-duplicate-retries {0,1,2}]
+             [--shake-duplicate-retries {0,1,2}]
              [--max-neighbors-per-iteration MAX_NEIGHBORS_PER_ITERATION]
              [--max-evaluations MAX_EVALUATIONS]
              [--max-iterations MAX_ITERATIONS]
@@ -46,8 +45,7 @@ inline constexpr const char* CLI_HELP = R"HELP(usage: topcc [-h] [--campaign-out
              [--route-cache-size ROUTE_CACHE_SIZE]
              [--disable-incremental-evaluation] [--verify-incremental]
              [--max-seconds MAX_SECONDS] [--max-cpu-seconds MAX_CPU_SECONDS]
-             [--reconstruction-policy {legacy,expanded}]
-             [--elite-reward-stagnation] [--shake-duplicate-retries {0,1,2}]
+             [--shake-duplicate-retries {0,1,2}]
              [--max-neighbors-per-iteration MAX_NEIGHBORS_PER_ITERATION]
              [--max-evaluations MAX_EVALUATIONS]
              [--max-iterations MAX_ITERATIONS]
@@ -101,15 +99,9 @@ options:
   --max-cpu-seconds MAX_CPU_SECONDS
                         optional search CPU time limit in seconds (default:
                         None)
-  --reconstruction-policy {legacy,expanded}
-                        task selection and placement during ruin and
-                        reconstruction (default: legacy)
-  --elite-reward-stagnation
-                        reset stagnation after elite expansions only for a
-                        best feasible reward gain (default: False)
   --shake-duplicate-retries {0,1,2}
                         additional ruin/recreate attempts after a duplicate
-                        (default: 0)
+                        (default: 2)
   --max-neighbors-per-iteration MAX_NEIGHBORS_PER_ITERATION
                         combined per-iteration proposal limit for
                         communication repair and local search (default: None)

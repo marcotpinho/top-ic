@@ -86,8 +86,7 @@ void run_iterations(Runner& runner) {
     runner.iterations = iteration + 1;
     Solution base = runner.archive.select(iteration);
     std::size_t selection_index = runner.archive.selection_history.size() - 1;
-    bool reward_based_reset = runner.config.elite_reward_stagnation &&
-                              runner.archive.selection_history[selection_index].source == SelectionSource::Elite;
+    bool reward_based_reset = runner.archive.selection_history[selection_index].source == SelectionSource::Elite;
     std::optional<double> best_before;
     if (reward_based_reset && runner.best_feasible) best_before = runner.best_feasible->evaluation->reward();
     std::optional<long long> remaining_neighbors;
@@ -104,16 +103,8 @@ void run_iterations(Runner& runner) {
     Solution working;
     if (runner.config.ruin_recreate_enabled) {
       int strength = stagnation < 2 ? 1 : stagnation < 5 ? 2 : 3;
-      std::optional<Solution> result;
-      if (runner.config.shake_duplicate_retries) {
-        result = evaluate_shake(runner, base, strength, runner.archive.selection_history[selection_index]);
-      } else if (runner.config.reconstruction_policy == "expanded") {
-        Solution shaken = ruin_recreate(base, runner.config, runner.rng, strength, &runner.problem);
-        result = runner.evaluate(shaken, "ruin_recreate");
-      } else {
-        Solution shaken = ruin_recreate(base, runner.config, runner.rng, strength);
-        result = runner.evaluate(shaken, "ruin_recreate");
-      }
+      std::optional<Solution> result =
+          evaluate_shake(runner, base, strength, runner.archive.selection_history[selection_index]);
       if (runner.config.max_cpu_seconds) {
         SelectionRecord& sel = runner.archive.selection_history[selection_index];
         sel.removal_strength = strength;
