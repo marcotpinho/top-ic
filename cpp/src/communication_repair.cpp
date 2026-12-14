@@ -101,21 +101,8 @@ std::optional<Solution> invitation_candidate(Runner& runner, const Solution& sol
   return Solution(std::move(routes));
 }
 
-std::vector<Solution> invitation_set(Runner& runner, const Solution& solution) {
-  std::vector<Solution> values;
-  std::unordered_set<std::string> keys;
-  for (const auto& pl : invitation_placements(solution)) {
-    std::optional<Solution> candidate = invitation_candidate(runner, solution, pl);
-    if (candidate && keys.insert(candidate->key).second) values.push_back(std::move(*candidate));
-  }
-  runner.rng.shuffle(values);
-  std::size_t cap = static_cast<std::size_t>(std::max(0, runner.config.neighborhood_candidates));
-  if (values.size() > cap) values.resize(cap);
-  return values;
-}
-
-// Variant: islice(_invitation_candidates(randomized=True), limit); the shuffle runs only once the generator is resumed.
-std::vector<Solution> randomized_invitation_set(Runner& runner, const Solution& solution, long long limit) {
+// islice(_invitation_candidates(randomized=True), limit); the shuffle runs only once the generator is resumed.
+std::vector<Solution> invitation_set(Runner& runner, const Solution& solution, long long limit) {
   std::vector<Solution> values;
   if (limit <= 0) return values;
   std::vector<Placement> placements = invitation_placements(solution);
@@ -130,19 +117,16 @@ std::vector<Solution> randomized_invitation_set(Runner& runner, const Solution& 
 }
 
 std::vector<Solution> repair_candidates(Runner& runner, const Solution& solution, const std::string& family,
-                                        std::optional<long long> candidate_limit) {
-  if (family == "free_invitation")
-    return candidate_limit ? randomized_invitation_set(runner, solution, *candidate_limit)
-                           : invitation_set(runner, solution);
+                                        long long candidate_limit) {
+  if (family == "free_invitation") return invitation_set(runner, solution, candidate_limit);
   const auto& names = runner.neighborhood.names;
   if (std::find(names.begin(), names.end(), family) == names.end()) return {};
-  long long limit = std::max(1, runner.config.neighborhood_candidates / 4);
-  if (candidate_limit) limit = std::min(limit, *candidate_limit);
+  long long limit = std::min<long long>(std::max(1, runner.config.neighborhood_candidates / 4), candidate_limit);
   std::vector<Solution> out;
   if (limit <= 0) return out;
   try {
     runner.neighborhood.generate(family, solution, "communication_repair", std::nullopt, std::nullopt,
-                                 candidate_limit ? std::optional<long long>(limit) : std::nullopt,
+                                 limit,
                                  [&](Solution candidate) {
                                    out.push_back(std::move(candidate));
                                    if (static_cast<long long>(out.size()) >= limit) throw StopGeneration{};
@@ -153,9 +137,9 @@ std::vector<Solution> repair_candidates(Runner& runner, const Solution& solution
 }
 
 std::vector<Solution> score_family(Runner& runner, const Solution& current, const std::string& family,
-                                   std::optional<long long> candidate_limit) {
+                                   long long candidate_limit) {
   std::vector<Solution> candidates = repair_candidates(runner, current, family, candidate_limit);
-  if (candidate_limit) runner.counts.inc("capped_repair_neighbors_generated", static_cast<long long>(candidates.size()));
+  runner.counts.inc("capped_repair_neighbors_generated", static_cast<long long>(candidates.size()));
   std::string label = family == "free_invitation" ? "communication_repair" : "communication_repair_" + family;
   std::vector<Solution> scored;
   for (const auto& candidate : candidates) {
@@ -168,7 +152,7 @@ std::vector<Solution> score_family(Runner& runner, const Solution& current, cons
 
 }  // namespace
 
-Solution repair_communication(Runner& runner, const Solution& solution, std::optional<long long> candidate_limit) {
+Solution repair_communication(Runner& runner, const Solution& solution, long long candidate_limit) {
   if (solution.evaluation->comm_violation <= runner.config.numerical_tolerance) return solution;
   runner.counts.inc("communication_repair_calls");
   double initial_cv = solution.evaluation->comm_violation;
@@ -183,14 +167,11 @@ Solution repair_communication(Runner& runner, const Solution& solution, std::opt
     if (runner.config.free_moves_enabled) families.push_back("free_invitation");
     for (std::size_t index = 0; index < families.size(); ++index) {
       const std::string& family = families[index];
-      std::optional<long long> family_limit;
-      if (candidate_limit) {
-        long long used = runner.counts.geti("capped_repair_neighbors_generated") - generated_before;
-        long long remaining = *candidate_limit - used;
-        if (remaining == 0 || runner.exhausted()) break;
-        long long families_left = static_cast<long long>(families.size() - index);
-        family_limit = floor_div(remaining + families_left - 1, families_left);
-      }
+      long long used = runner.counts.geti("capped_repair_neighbors_generated") - generated_before;
+      long long remaining = candidate_limit - used;
+      if (remaining == 0 || runner.exhausted()) break;
+      long long families_left = static_cast<long long>(families.size() - index);
+      long long family_limit = floor_div(remaining + families_left - 1, families_left);
       std::vector<Solution> scored = score_family(runner, current, family, family_limit);
       if (scored.empty()) continue;
       std::size_t pick = 0;

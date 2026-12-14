@@ -27,7 +27,7 @@ double Config::contact_rssi_threshold() const { return rssi(comm_range); }
 void Config::finalize() {
   if (shake_duplicate_retries < 0 || shake_duplicate_retries > 2)
     throw ValueError("Duplicate shake retries must be between zero and two");
-  if (max_neighbors_per_iteration.has_value() && *max_neighbors_per_iteration < 1)
+  if (max_neighbors_per_iteration < 1)
     throw ValueError("The per-iteration neighbor limit must be positive");
   if (max_cpu_seconds.has_value() && (!finite(*max_cpu_seconds) || *max_cpu_seconds <= 0))
     throw ValueError("CPU time limit must be positive and finite");
@@ -219,7 +219,7 @@ Config Config::from_json(const Json& d) {
   optd("max_cpu_seconds", c.max_cpu_seconds);
   num("shake_duplicate_retries", c.shake_duplicate_retries);
   if (const Json* v = d.find("max_neighbors_per_iteration"))
-    c.max_neighbors_per_iteration = v->is_null() ? std::nullopt : std::optional<int>(static_cast<int>(jint(*v)));
+    c.max_neighbors_per_iteration = static_cast<int>(jint(*v));
   try {
     c.finalize();
   } catch (...) {
@@ -299,8 +299,7 @@ Json Config::to_json() const {
   S("contact_kernel", contact_kernel);
   OD("max_cpu_seconds", max_cpu_seconds);
   I("shake_duplicate_retries", shake_duplicate_retries);
-  if (max_neighbors_per_iteration) I("max_neighbors_per_iteration", *max_neighbors_per_iteration);
-  else o.set("max_neighbors_per_iteration", Json());
+  I("max_neighbors_per_iteration", max_neighbors_per_iteration);
   return o;
 }
 

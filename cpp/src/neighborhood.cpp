@@ -40,11 +40,10 @@ struct GenerationTimer {
 
 void Neighborhood::generate(const std::string& name, const Solution& solution, const std::string& phase,
                             std::optional<long long> iteration, std::optional<long long> pass_index,
-                            std::optional<long long> candidate_limit, const std::function<void(Solution)>& emit) {
+                            long long candidate_limit, const std::function<void(Solution)>& emit) {
   if (std::find(names.begin(), names.end(), name) == names.end())
     throw ValueError("Disabled or unknown neighborhood: " + name);
-  long long limit = config_.neighborhood_candidates;
-  if (candidate_limit) limit = std::min<long long>(limit, *candidate_limit);
+  long long limit = std::min<long long>(config_.neighborhood_candidates, candidate_limit);
   // dataclasses.replace re-runs Config.__post_init__, which rejects a non-positive candidate count
   if (limit != config_.neighborhood_candidates && limit <= 0) throw ValueError("Search counts must be positive");
   const Config* family_config = &config_;
@@ -74,15 +73,6 @@ void Neighborhood::generate(const std::string& name, const Solution& solution, c
     return count < cap;
   };
   generate_family(name, solution, problem_, *family_config, rng_, wrapped);
-}
-
-std::vector<Solution> Neighborhood::generate_all(const std::string& name, const Solution& solution,
-                                                 const std::string& phase, std::optional<long long> iteration,
-                                                 std::optional<long long> pass_index,
-                                                 std::optional<long long> candidate_limit) {
-  std::vector<Solution> out;
-  generate(name, solution, phase, iteration, pass_index, candidate_limit, [&](Solution s) { out.push_back(std::move(s)); });
-  return out;
 }
 
 }  // namespace topcc

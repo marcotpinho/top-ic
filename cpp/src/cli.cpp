@@ -595,8 +595,7 @@ CliOutcome parse_cli(const std::vector<std::string>& argv, const std::string& pr
   c.max_seconds = getf("max_seconds", 30.0);
   if (ns.floats.count("max_cpu_seconds")) c.max_cpu_seconds = ns.floats["max_cpu_seconds"][0];
   c.shake_duplicate_retries = narrow<int>(geti("shake_duplicate_retries", 2));
-  if (ns.ints.count("max_neighbors_per_iteration"))
-    c.max_neighbors_per_iteration = narrow<int>(ns.ints["max_neighbors_per_iteration"][0]);
+  c.max_neighbors_per_iteration = narrow<int>(geti("max_neighbors_per_iteration", 60));
   c.max_evaluations = geti("max_evaluations", 2000);
   c.max_iterations = geti("max_iterations", 100);
   c.initialization_budget_fraction = getf("initialization_budget_fraction", 0.2);

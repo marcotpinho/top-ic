@@ -169,7 +169,7 @@ void construct_reward_seed(Runner& runner, const Solution& base) {
   while (!runner.initialization_exhausted()) {
     std::vector<Solution> candidates;
     generate_until(runner.neighborhood, "insert", current, "seed_construction", std::nullopt, std::nullopt,
-                   [&](Solution solution) {
+                   runner.config.neighborhood_candidates, [&](Solution solution) {
                      std::optional<Solution> result = runner.evaluate(solution, "construction");
                      if (result && result->evaluation->reward() > current.evaluation->reward())
                        candidates.push_back(*result);

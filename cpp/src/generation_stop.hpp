@@ -15,9 +15,10 @@ struct StopGeneration {};
 // consume returns false to stop (the generator is never resumed afterwards).
 inline void generate_until(Neighborhood& neighborhood, const std::string& name, const Solution& solution,
                            const std::string& phase, std::optional<long long> iteration,
-                           std::optional<long long> pass_index, const std::function<bool(Solution)>& consume) {
+                           std::optional<long long> pass_index, long long candidate_limit,
+                           const std::function<bool(Solution)>& consume) {
   try {
-    neighborhood.generate(name, solution, phase, iteration, pass_index, [&](Solution candidate) {
+    neighborhood.generate(name, solution, phase, iteration, pass_index, candidate_limit, [&](Solution candidate) {
       if (!consume(std::move(candidate))) throw StopGeneration{};
     });
   } catch (const StopGeneration&) {

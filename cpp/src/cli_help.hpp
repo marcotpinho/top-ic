@@ -104,7 +104,7 @@ options:
                         (default: 2)
   --max-neighbors-per-iteration MAX_NEIGHBORS_PER_ITERATION
                         combined per-iteration proposal limit for
-                        communication repair and local search (default: None)
+                        communication repair and local search (default: 60)
   --max-evaluations MAX_EVALUATIONS
                         maximum distinct candidates sent through the evaluator
                         (default: 2000)

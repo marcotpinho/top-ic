@@ -64,7 +64,7 @@ struct Config {
   // Variant "cached insertion distances" (appended after contact_kernel, same order as the Python dataclass)
   std::optional<double> max_cpu_seconds;
   int shake_duplicate_retries = 2;  // 0, 1 or 2
-  std::optional<int> max_neighbors_per_iteration;
+  int max_neighbors_per_iteration = 60;
 
   // Implemented in config.cpp
   void finalize();  // __post_init__: route_only overrides, validation, rssi -> comm_range

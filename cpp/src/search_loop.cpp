@@ -16,7 +16,7 @@ namespace topcc {
 
 std::pair<double, std::vector<Solution>> search_family(Runner& runner, const std::string& name, const Solution& base,
                                                        long long iteration, long long pass_index,
-                                                       std::optional<long long> candidate_limit) {
+                                                       long long candidate_limit) {
   NeighborhoodTiming& timing = runner.profile.neighborhood(name);
   timing.calls += 1;
   std::unordered_set<std::string> initial_keys;
@@ -89,8 +89,7 @@ void run_iterations(Runner& runner) {
     bool reward_based_reset = runner.archive.selection_history[selection_index].source == SelectionSource::Elite;
     std::optional<double> best_before;
     if (reward_based_reset && runner.best_feasible) best_before = runner.best_feasible->evaluation->reward();
-    std::optional<long long> remaining_neighbors;
-    if (runner.config.max_neighbors_per_iteration) remaining_neighbors = *runner.config.max_neighbors_per_iteration;
+    long long remaining_neighbors = runner.config.max_neighbors_per_iteration;
     long long repair_before = runner.counts.geti("capped_repair_neighbors_generated");
     double selection_started = runner.now();
     long long evaluations_started = runner.counts.geti("exact_evaluations");
@@ -117,15 +116,12 @@ void run_iterations(Runner& runner) {
     }
     if (runner.config.communication_repair_enabled && working.evaluation->valid &&
         working.evaluation->comm_violation > runner.config.numerical_tolerance) {
-      std::optional<long long> repair_limit;
-      if (remaining_neighbors) repair_limit = floor_div(*remaining_neighbors, 2);
-      working = repair_communication(runner, working, repair_limit);
+      working = repair_communication(runner, working, floor_div(remaining_neighbors, 2));
     }
     long long repair_generated = runner.counts.geti("capped_repair_neighbors_generated") - repair_before;
     long long local_generated = 0;
-    if (remaining_neighbors) *remaining_neighbors -= repair_generated;
+    remaining_neighbors -= repair_generated;
     const std::vector<std::string> names = runner.neighborhood.names;
-    long long families_left = 0;
     for (std::size_t name_index = 0; name_index < names.size(); ++name_index) {
       const std::string& name = names[name_index];
       if (runner.exhausted()) break;
@@ -133,29 +129,24 @@ void run_iterations(Runner& runner) {
       bool refine_now = iteration % runner.config.kinematic_refinement_interval == 0 ||
                         working.evaluation->comm_violation > runner.config.numerical_tolerance;
       if (kinematic && !refine_now) continue;
-      std::optional<long long> family_quota;
-      if (remaining_neighbors) {
-        families_left = 0;
-        for (std::size_t k = name_index; k < names.size(); ++k)
-          if (!(names[k] == "velocity_change" || names[k] == "free_segment") || refine_now) ++families_left;
-        family_quota = floor_div(*remaining_neighbors + families_left - 1, families_left);
-      }
+      long long families_left = 0;
+      for (std::size_t k = name_index; k < names.size(); ++k)
+        if (!(names[k] == "velocity_change" || names[k] == "free_segment") || refine_now) ++families_left;
+      long long family_quota = floor_div(remaining_neighbors + families_left - 1, families_left);
       Solution pass_base = working;
       for (long long pass_index = 0; pass_index < runner.config.neighborhood_max_passes; ++pass_index) {
-        if (runner.exhausted() || (family_quota && *family_quota == 0)) break;
-        std::optional<long long> pass_quota = family_quota;
-        if (pass_quota && families_left > 1 && pass_index + 1 < runner.config.neighborhood_max_passes)
-          pass_quota = floor_div(3 * *pass_quota + 3, 4);
+        if (runner.exhausted() || family_quota == 0) break;
+        long long pass_quota = family_quota;
+        if (families_left > 1 && pass_index + 1 < runner.config.neighborhood_max_passes)
+          pass_quota = floor_div(3 * pass_quota + 3, 4);
         double threshold = pass_base.evaluation->comm_violation > runner.config.numerical_tolerance
                                ? runner.config.numerical_tolerance
                                : runner.config.neighborhood_hv_tau;
         auto [improvement, entrants] = search_family(runner, name, pass_base, iteration, pass_index, pass_quota);
-        if (family_quota) {
-          long long generated = runner.neighborhood.executions.back().candidates_generated;
-          local_generated += generated;
-          *family_quota -= generated;
-          *remaining_neighbors -= generated;
-        }
+        long long generated = runner.neighborhood.executions.back().candidates_generated;
+        local_generated += generated;
+        family_quota -= generated;
+        remaining_neighbors -= generated;
         if (improvement <= threshold || entrants.empty()) break;
         pass_base = runner.rng.choice(entrants);
         working = pass_base;
@@ -173,11 +164,9 @@ void run_iterations(Runner& runner) {
       if (!dominated) { pool_improvement = true; break; }
     }
     SelectionRecord& selection = runner.archive.selection_history[selection_index];
-    if (remaining_neighbors) {
-      selection.repair_neighbors_generated = repair_generated;
-      selection.local_neighbors_generated = local_generated;
-      selection.flags |= SelectionRecord::HasNeighbors;
-    }
+    selection.repair_neighbors_generated = repair_generated;
+    selection.local_neighbors_generated = local_generated;
+    selection.flags |= SelectionRecord::HasNeighbors;
     selection.exact_evaluations_spent = runner.counts.geti("exact_evaluations") - evaluations_started;
     selection.elapsed_seconds = runner.now() - selection_started;
     selection.hypervolume_gain = runner.archive_hypervolume() - hypervolume_started;
