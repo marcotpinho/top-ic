@@ -2,13 +2,13 @@
 #pragma once
 #include <optional>
 
-#include "json.hpp"
+#include "history.hpp"
 #include "runner.hpp"
 #include "solution.hpp"
 
 namespace topcc {
 
 // `selection` is the current row of runner.archive.selection_history (mutated: shake_* keys).
-std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int strength, Json& selection);
+std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int strength, SelectionRecord& selection);
 
 }  // namespace topcc

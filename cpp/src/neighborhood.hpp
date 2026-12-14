@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "history.hpp"
 #include "json.hpp"
 #include "problem.hpp"
 #include "pyrandom.hpp"
@@ -39,7 +40,7 @@ class Neighborhood {
                                      std::optional<long long> candidate_limit = std::nullopt);
 
   std::vector<std::string> names;
-  std::vector<Json> executions;  // dict rows exported to the result JSON (mutated while generating)
+  std::vector<ExecutionRow> executions;  // rows exported to the result JSON (mutated while generating)
 
  private:
   const Problem& problem_;

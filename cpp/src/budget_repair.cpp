@@ -201,7 +201,7 @@ std::vector<DropChoice> drop_choices(Runner& runner, const Solution& solution, c
   return choices;
 }
 
-std::pair<std::optional<Solution>, Json> repair_over_budget(Runner& runner, const Solution& solution,
+std::pair<std::optional<Solution>, BudgetRepairRow> repair_over_budget(Runner& runner, const Solution& solution,
                                                             const RoutePreview& preview) {
   Solution current_solution = solution;
   RoutePreview current = preview;
@@ -236,24 +236,13 @@ std::pair<std::optional<Solution>, Json> repair_over_budget(Runner& runner, cons
     }
     within_budgets = !over_budget(current);
   }
-  Json record = Json::object();
-  auto list = [](const std::vector<double>& v) {
-    Json a = Json::array();
-    for (double x : v) a.push_back(x);
-    return a;
-  };
-  auto strings = [](const std::vector<std::string>& v) {
-    Json a = Json::array();
-    for (const auto& x : v) a.push_back(x);
-    return a;
-  };
-  record.set("free_removal_policy", "local_contact_preservation");
-  record.set("initial_completion_times", list(preview.completion_times));
-  record.set("final_completion_times", list(current.completion_times));
-  record.set("tasks_dropped", strings(dropped));
-  record.set("free_waypoints_dropped", strings(free_dropped));
-  record.set("team_reward_lost", total_reward_lost);
-  record.set("within_budgets", within_budgets);
+  BudgetRepairRow record;
+  record.initial_completion_times = preview.completion_times;
+  record.final_completion_times = current.completion_times;
+  record.tasks_dropped = std::move(dropped);
+  record.free_waypoints_dropped = std::move(free_dropped);
+  record.team_reward_lost = total_reward_lost;
+  record.within_budgets = within_budgets;
   if (within_budgets) return {std::move(current_solution), std::move(record)};
   return {std::nullopt, std::move(record)};
 }

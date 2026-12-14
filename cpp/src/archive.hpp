@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "history.hpp"
 #include "json.hpp"
 #include "profiling.hpp"
 #include "pyrandom.hpp"
@@ -111,7 +112,7 @@ class Archive {
   double tolerance;
   epsilon::Archive epsilon;
   ParetoPool pareto_pool;
-  std::vector<Json> selection_history;
+  std::vector<SelectionRecord> selection_history;
   // order: elite, front, pool
   std::array<std::pair<std::string, SourceStats>, 3> selection_source_stats;
   LastAddition last_addition;

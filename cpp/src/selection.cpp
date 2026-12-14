@@ -283,7 +283,30 @@ const Solution& elite(const std::vector<Solution>& source, const std::string& mo
   return *best;
 }
 
-std::pair<Solution, Json> select_base(const std::vector<Solution>& front, const std::vector<Solution>& pool,
+namespace {
+
+SelectionRecord make_record(SelectionSource source, double rho_elite, double rho_front, double rho_pool,
+                            std::size_t nd_front_size, std::size_t nd_pool_size, const Solution& chosen,
+                            bool pool_selection_enabled, bool elite_enabled) {
+  SelectionRecord rec;
+  rec.source = source;
+  rec.rho_elite = rho_elite;
+  rec.rho_front = rho_front;
+  rec.rho_pool = rho_pool;
+  rec.nd_front_size = static_cast<std::int32_t>(nd_front_size);
+  rec.nd_pool_size = static_cast<std::int32_t>(nd_pool_size);
+  rec.base_cv = chosen.evaluation->comm_violation;
+  rec.pool_selection_enabled = pool_selection_enabled;
+  rec.elite_enabled = elite_enabled;
+  rec.base_fingerprint = SelectionRecord::fingerprint_from_hex(sha256_hex(repr_key(chosen)));
+  rec.base_reward = chosen.evaluation->reward();
+  rec.base_mean_time = chosen.evaluation->objectives[1];
+  return rec;
+}
+
+}  // namespace
+
+std::pair<Solution, SelectionRecord> select_base(const std::vector<Solution>& front, const std::vector<Solution>& pool,
                                       PyRandom& rng, bool pool_selection_enabled, double elite_probability,
                                       double fixed_pool_probability, bool elite_enabled,
                                       const std::string& mode) {
@@ -291,7 +314,7 @@ std::pair<Solution, Json> select_base(const std::vector<Solution>& front, const 
   std::vector<Solution> nd_front = nondominated_front(front);
   std::vector<Solution> nd_pool = nondominated_pool(pool, mode);
   double effective_elite_probability, pool_probability, front_probability;
-  const char* source_name;
+  SelectionSource source;
   const Solution* solution;
   if (!front.empty()) {
     pool_probability = pool.empty() ? 0.0 : fixed_pool_probability;
@@ -304,35 +327,25 @@ std::pair<Solution, Json> select_base(const std::vector<Solution>& front, const 
     for (const auto& c : nd_front)
       if (c.key != el.key) diverse.push_back(c);
     if (draw < effective_elite_probability) {
-      source_name = "elite";
+      source = SelectionSource::Elite;
       solution = &el;
     } else if (draw < effective_elite_probability + front_probability) {
       if (!diverse.empty()) {
-        source_name = "front";
+        source = SelectionSource::Front;
         solution = &front_tournament(diverse, rng, mode);
       } else {
-        source_name = "elite";
+        source = SelectionSource::Elite;
         solution = &el;
       }
     } else {
-      source_name = "pool";
+      source = SelectionSource::Pool;
       solution = &pool_tournament(nd_pool, rng, mode);
     }
     // `solution` may point into local vectors; copy before they die.
     Solution chosen = *solution;
-    Json rec = Json::object();
-    rec.set("source", source_name);
-    rec.set("rho_elite", effective_elite_probability);
-    rec.set("rho_front", front_probability);
-    rec.set("rho_pool", pool_probability);
-    rec.set("nd_front_size", static_cast<long long>(nd_front.size()));
-    rec.set("nd_pool_size", static_cast<long long>(nd_pool.size()));
-    rec.set("base_cv", chosen.evaluation->comm_violation);
-    rec.set("pool_selection_enabled", pool_selection_enabled);
-    rec.set("elite_enabled", elite_enabled);
-    rec.set("base_fingerprint", sha256_hex(repr_key(chosen)));
-    rec.set("base_reward", chosen.evaluation->reward());
-    rec.set("base_mean_time", chosen.evaluation->objectives[1]);
+    SelectionRecord rec = make_record(source, effective_elite_probability, front_probability, pool_probability,
+                                      nd_front.size(), nd_pool.size(), chosen, pool_selection_enabled,
+                                      elite_enabled);
     return {std::move(chosen), std::move(rec)};
   }
   effective_elite_probability = 0.0;
@@ -340,19 +353,9 @@ std::pair<Solution, Json> select_base(const std::vector<Solution>& front, const 
   front_probability = 0.0;
   rng.random();
   Solution chosen = pool_tournament(nd_pool, rng, mode);
-  Json rec = Json::object();
-  rec.set("source", "pool");
-  rec.set("rho_elite", effective_elite_probability);
-  rec.set("rho_front", front_probability);
-  rec.set("rho_pool", pool_probability);
-  rec.set("nd_front_size", static_cast<long long>(nd_front.size()));
-  rec.set("nd_pool_size", static_cast<long long>(nd_pool.size()));
-  rec.set("base_cv", chosen.evaluation->comm_violation);
-  rec.set("pool_selection_enabled", pool_selection_enabled);
-  rec.set("elite_enabled", elite_enabled);
-  rec.set("base_fingerprint", sha256_hex(repr_key(chosen)));
-  rec.set("base_reward", chosen.evaluation->reward());
-  rec.set("base_mean_time", chosen.evaluation->objectives[1]);
+  SelectionRecord rec = make_record(SelectionSource::Pool, effective_elite_probability, front_probability,
+                                    pool_probability, nd_front.size(), nd_pool.size(), chosen,
+                                    pool_selection_enabled, elite_enabled);
   return {std::move(chosen), std::move(rec)};
 }
 

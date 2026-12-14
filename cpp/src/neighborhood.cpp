@@ -27,15 +27,12 @@ namespace {
 
 // profiling(execution, "generation_seconds") on a dict row: the key is appended on scope exit.
 struct GenerationTimer {
-  std::vector<Json>& rows;
+  std::vector<ExecutionRow>& rows;
   std::size_t index;
   std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
   ~GenerationTimer() {
     double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    Json& row = rows[index];
-    const Json* old = row.find("generation_seconds");
-    double base = old ? old->as_double() : 0.0;
-    row.set("generation_seconds", base + elapsed);
+    rows[index].generation_seconds += elapsed;
   }
 };
 
@@ -57,13 +54,12 @@ void Neighborhood::generate(const std::string& name, const Solution& solution, c
     limited.neighborhood_candidates = static_cast<int>(limit);
     family_config = &limited;
   }
-  Json row = Json::object();
-  row.set("sequence", static_cast<long long>(executions.size()) + 1);
-  row.set("neighborhood", name);
-  row.set("phase", phase);
-  row.set("iteration", iteration ? Json(*iteration) : Json());
-  row.set("pass", pass_index ? Json(*pass_index) : Json());
-  row.set("candidates_generated", 0LL);
+  ExecutionRow row;
+  row.sequence = static_cast<long long>(executions.size()) + 1;
+  row.neighborhood = name;
+  row.phase = phase;
+  row.iteration = iteration;
+  row.pass = pass_index;
   executions.push_back(std::move(row));
   const std::size_t index = executions.size() - 1;
   GenerationTimer timer{executions, index};
@@ -72,7 +68,7 @@ void Neighborhood::generate(const std::string& name, const Solution& solution, c
   long long count = 0;
   EmitStop wrapped = [&](Solution candidate) {
     ++count;
-    executions[index].set("candidates_generated", count);
+    executions[index].candidates_generated = count;
     emit(std::move(candidate));
     return count < cap;
   };

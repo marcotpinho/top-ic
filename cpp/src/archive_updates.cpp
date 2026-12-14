@@ -31,31 +31,38 @@ void record_initialization(Runner& runner, const std::string& family, const Solu
   for (const auto& task : runner.problem.tasks)
     if (task_ids.count(task.id)) rewards.push_back(task.reward);
   // sum() of an empty generator is the int 0
-  Json declared_reward = rewards.empty() ? Json(0) : Json(py_sum(rewards));
-  Json evaluated_reward, cv, objectives;
+  InitializationRow row;
+  row.sequence = static_cast<long long>(runner.initialization_history.size()) + 1;
+  row.elapsed_seconds = runner.now() - runner.started;
+  row.family = family;
+  row.exact_evaluations = runner.counts.geti("exact_evaluations");
+  row.outcome = outcome;
+  row.valid = evaluation ? evaluation->valid : false;
+  // sum() of an empty generator is the int 0
+  if (rewards.empty()) {
+    row.declared_reward_kind = NumKind::IntZero;
+  } else {
+    row.declared_reward = py_sum(rewards);
+  }
   if (evaluation) {
     double reward = evaluation->reward();
-    if (std::isfinite(reward)) evaluated_reward = Json(reward);
-    if (std::isfinite(evaluation->comm_violation)) cv = Json(evaluation->comm_violation);
+    if (std::isfinite(reward)) {
+      row.evaluated_reward = reward;
+      row.evaluated_reward_kind = NumKind::Double;
+    }
+    if (std::isfinite(evaluation->comm_violation)) {
+      row.cv = evaluation->comm_violation;
+      row.cv_kind = NumKind::Double;
+    }
     bool finite = true;
     for (double v : evaluation->objectives) finite = finite && std::isfinite(v);
     if (finite) {
-      objectives = Json::array();
-      for (double v : evaluation->objectives) objectives.push_back(v);
+      if (evaluation->objectives.size() != 2) throw std::logic_error("objective vector must have two entries");
+      row.has_objectives = true;
+      row.objectives = {evaluation->objectives[0], evaluation->objectives[1]};
     }
   }
-  Json row = Json::object();
-  row.set("sequence", static_cast<long long>(runner.initialization_history.size()) + 1);
-  row.set("elapsed_seconds", runner.now() - runner.started);
-  row.set("family", family);
-  row.set("exact_evaluations", runner.counts.geti("exact_evaluations"));
-  row.set("outcome", outcome);
-  row.set("valid", evaluation ? evaluation->valid : false);
-  row.set("declared_reward", std::move(declared_reward));
-  row.set("evaluated_reward", std::move(evaluated_reward));
-  row.set("cv", std::move(cv));
-  row.set("objectives", std::move(objectives));
-  row.set("reason", evaluation ? Json(evaluation->reason) : Json(""));
+  row.reason = evaluation ? evaluation->reason : std::string();
   runner.initialization_history.push_back(std::move(row));
 }
 
@@ -70,11 +77,8 @@ void record_acceptance(Runner& runner, Counter& row) {
     double r = front[i].evaluation->reward();
     if (r > reward) reward = r;
   }
-  Json entry = Json::object();
-  entry.set("evaluations", runner.counts.geti("evaluated"));
-  entry.set("front", static_cast<long long>(front.size()));
-  entry.set("reward", reward);
-  runner.history.push_back(std::move(entry));
+  runner.history.push_back(
+      AcceptedRow{runner.counts.geti("evaluated"), static_cast<long long>(front.size()), reward});
 }
 
 bool is_duplicate(Runner& runner, const Solution& solution, Counter& row) {
@@ -187,10 +191,10 @@ std::pair<std::optional<Solution>, Counter*> repair_candidate(Runner& runner, co
   row.inc("invalid_reason:Individual flight-time budget exceeded");
   long long preview_count = runner.counts.geti("budget_repair_probes");
   auto [repaired, repair_record] = repair_over_budget(runner, candidate, preview);
-  repair_record.set("source_family", family);
+  repair_record.source_family = family;
   Counter& repair_row = runner.by_family["budget_repair_drop"];
-  long long tasks_dropped = static_cast<long long>(repair_record.at("tasks_dropped").size());
-  long long free_dropped = static_cast<long long>(repair_record.at("free_waypoints_dropped").size());
+  long long tasks_dropped = static_cast<long long>(repair_record.tasks_dropped.size());
+  long long free_dropped = static_cast<long long>(repair_record.free_waypoints_dropped.size());
   runner.budget_repairs.push_back(std::move(repair_record));
   repair_row.inc("generated", runner.counts.geti("budget_repair_probes") - preview_count);
   repair_row.inc("dropped_tasks", tasks_dropped);

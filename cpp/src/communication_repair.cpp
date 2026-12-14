@@ -215,15 +215,13 @@ Solution repair_communication(Runner& runner, const Solution& solution, std::opt
     if (!best) break;
     reduced = true;
     current = *best;
-    Json row = Json::object();
-    row.set("round", static_cast<long long>(round_index + 1));
-    row.set("before_cv", round_index == 0 ? Json(initial_cv) : Json());
-    row.set("after_cv", current.evaluation->comm_violation);
-    row.set("family", selected_family);
-    Json ids = Json::array();
+    RepairRow row;
+    row.round = round_index + 1;
+    if (round_index == 0) row.before_cv = initial_cv;
+    row.after_cv = current.evaluation->comm_violation;
+    row.family = selected_family;
     if (current.evaluation->repair_context)
-      for (int id : current.evaluation->repair_context->at_risk_contact_ids) ids.push_back(static_cast<long long>(id));
-    row.set("at_risk_contact_ids", std::move(ids));
+      for (int id : current.evaluation->repair_context->at_risk_contact_ids) row.at_risk_contact_ids.push_back(id);
     runner.repair_history.push_back(std::move(row));
     if (current.evaluation->comm_violation <= runner.config.numerical_tolerance) {
       runner.counts.inc("communication_repair_zeroed");

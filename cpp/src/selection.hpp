@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "json.hpp"
+#include "history.hpp"
 #include "pyrandom.hpp"
 #include "solution.hpp"
 
@@ -52,8 +52,8 @@ const Solution& pool_tournament(const std::vector<Solution>& source, PyRandom& r
                                 const std::string& objective_mode);
 const Solution& elite(const std::vector<Solution>& source, const std::string& objective_mode);
 
-// Returns the chosen solution and the selection record (dict with Python's key order).
-std::pair<Solution, Json> select_base(const std::vector<Solution>& front, const std::vector<Solution>& pool,
+// Returns the chosen solution and the selection record.
+std::pair<Solution, SelectionRecord> select_base(const std::vector<Solution>& front, const std::vector<Solution>& pool,
                                       PyRandom& rng, bool pool_selection_enabled = true,
                                       double elite_probability = 0.3, double fixed_pool_probability = 0.3,
                                       bool elite_enabled = true,

@@ -91,7 +91,8 @@ void dump_value(std::string& out, const Json& v, int indent, bool allow_nan, int
       for (std::size_t i = 0; i < v.size(); ++i) {
         if (i) out += item_sep;
         nl(level + 1);
-        dump_value(out, v[i], indent, allow_nan, level + 1);
+        if (v.is_lazy()) dump_value(out, v.item(i), indent, allow_nan, level + 1);
+        else dump_value(out, v[i], indent, allow_nan, level + 1);
       }
       nl(level);
       out += ']';
@@ -384,32 +385,37 @@ Json campaign_statistics(const Json& statistics) {
   };
   Json metrics = Json::array();
   if (const Json* m = get_list("metrics_history"))
-    if (m->size() > 0) metrics.push_back((*m)[m->size() - 1]);
+    if (m->size() > 0) metrics.push_back(m->item(m->size() - 1));
   summary.set("metrics_history", std::move(metrics));
   const Json* br = get_list("budget_repairs");
   summary.set("budget_repair_count", Json(static_cast<long long>(br ? br->size() : 0)));
   const Json* cr = get_list("communication_repair_history");
   summary.set("communication_repair_history_count", Json(static_cast<long long>(cr ? cr->size() : 0)));
-  std::vector<const Json*> events;
+  std::vector<Json> events;
   double best = -INF;
-  const Json* last = nullptr;
+  std::size_t last_index = 0;
+  bool has_last = false;
+  std::size_t last_event_index = 0;
   if (const Json* eh = get_list("evaluation_history")) {
-    for (const Json& row : eh->items()) {
+    for (std::size_t i = 0; i < eh->size(); ++i) {
+      Json row = eh->item(i);
       const Json* reward = row.find("archive_best_reward");
       const Json* within = row.find("within_runtime_limit");
       if (reward == nullptr || reward->is_null() || (within != nullptr && !within->as_bool())) continue;
-      last = &row;
+      last_index = i;
+      has_last = true;
       if (reward->as_double() > best) {
         best = reward->as_double();
-        events.push_back(&row);
+        last_event_index = i;
+        events.push_back(std::move(row));
       }
     }
+    if (has_last && last_index != last_event_index) events.push_back(eh->item(last_index));
   }
-  if (last != nullptr && last != events.back()) events.push_back(last);
   Json hist = Json::array();
-  for (const Json* row : events) {
+  for (const Json& row : events) {
     Json o = Json::object();
-    for (const char* key : {"elapsed_seconds", "exact_evaluations", "archive_best_reward"}) o.set(key, row->at(key));
+    for (const char* key : {"elapsed_seconds", "exact_evaluations", "archive_best_reward"}) o.set(key, row.at(key));
     hist.push_back(std::move(o));
   }
   summary.set("evaluation_history", std::move(hist));

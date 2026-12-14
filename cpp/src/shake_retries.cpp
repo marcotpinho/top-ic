@@ -6,11 +6,10 @@
 
 namespace topcc {
 
-std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int strength, Json& selection) {
+std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int strength, SelectionRecord& selection) {
   const int retry_limit = runner.config.shake_duplicate_retries;
-  Json attempts = Json::array();
-  Json outcomes = Json::array();
-  selection.set("shake_duplicate_retry_limit", retry_limit);
+  std::vector<ShakeAttemptRow> attempts;
+  selection.shake_duplicate_retry_limit = retry_limit;
 
   std::optional<Solution> evaluated;
   for (int attempt_index = 0; attempt_index < retry_limit + 1; ++attempt_index) {
@@ -22,20 +21,13 @@ std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int
     long long duplicates_before = runner.counts.geti("duplicate");
     evaluated = runner.evaluate(candidate, "ruin_recreate");
     bool duplicate = runner.counts.geti("duplicate") > duplicates_before;
-    Json item = Json::object();
-    item.set("strength", attempt_strength);
-    item.set("duplicate", duplicate);
-    item.set("evaluated", evaluated.has_value());
-    attempts.push_back(std::move(item));
-    outcomes.push_back(duplicate);
+    attempts.push_back(ShakeAttemptRow{attempt_strength, duplicate, evaluated.has_value()});
     if (evaluated.has_value()) break;
     if (!duplicate || attempt_index == retry_limit || runner.exhausted()) break;
   }
 
-  const long long count = static_cast<long long>(attempts.size());
-  selection.set("shake_attempts", std::move(attempts));
-  selection.set("shake_duplicate_outcomes", std::move(outcomes));
-  selection.set("shake_retry_count", std::max(0LL, count - 1));
+  selection.shake_attempts = std::move(attempts);
+  selection.flags |= SelectionRecord::HasShake;
   return evaluated;
 }
 

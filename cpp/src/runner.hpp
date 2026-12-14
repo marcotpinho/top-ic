@@ -12,6 +12,7 @@
 #include "config.hpp"
 #include "counter.hpp"
 #include "evaluator.hpp"
+#include "history.hpp"
 #include "json.hpp"
 #include "neighborhood.hpp"
 #include "problem.hpp"
@@ -57,20 +58,20 @@ class Runner {
   Counter counts;
   CounterMap by_family;
   std::unordered_set<std::uint64_t> seen;            // 64-bit digests of Solution::key (duplicate detection)
-  std::vector<Json> history;                         // accepted_history rows
-  std::vector<Json> objective_history;
-  std::vector<Json> budget_repairs;
+  std::vector<AcceptedRow> history;                  // accepted_history rows
+  std::vector<ObjectiveRow> objective_history;
+  std::vector<BudgetRepairRow> budget_repairs;
   std::optional<Solution> active_base;
   std::optional<std::string> active_base_source;
-  std::vector<Json> repair_history;
-  std::vector<Json> metrics_history;
-  std::vector<Json> initialization_history;
+  std::vector<RepairRow> repair_history;
+  std::vector<MetricsRow> metrics_history;
+  std::vector<InitializationRow> initialization_history;
   Json first_feasible;                               // null or object
   std::optional<Solution> best_feasible;
-  std::vector<Json> best_feasible_history;
+  std::vector<FeasibleRecord> best_feasible_history;
   std::vector<Json> incumbent_route_snapshots;
-  std::unordered_map<std::string, std::string> incumbent_snapshot_ids;  // Solution::key -> snapshot id
-  std::vector<Json> evaluation_history;
+  std::unordered_map<std::string, std::uint32_t> incumbent_snapshot_ids;  // Solution::key -> snapshot id
+  std::vector<EvaluationEvent> evaluation_history;
   std::vector<Json> time_checkpoints;
   std::size_t next_time_checkpoint = 0;
   double started = 0.0;                              // perf_counter at search start (seconds, steady clock)
@@ -96,7 +97,7 @@ class Runner {
   double now() const;       // perf_counter() equivalent (seconds)
 
  private:
-  std::string snapshot_incumbent(const Solution& solution, const Json& record);
+  std::uint32_t snapshot_incumbent(const Solution& solution, const FeasibleRecord& record);
   Json time_checkpoint(double target, bool target_is_int, double observed, const std::string& kind,
                        const std::string& status = "");
   std::pair<double, double> normalize_objectives(const std::vector<double>& objectives, std::pair<double, double> scales) const;

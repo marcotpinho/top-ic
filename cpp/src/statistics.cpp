@@ -133,12 +133,20 @@ RunResult finish(Runner& runner, const std::string& status) {
   Json stats_src = Json::object();
   for (const auto& kv : runner.archive.selection_source_stats) stats_src.set(kv.first, kv.second.to_json());
 
-  const auto& selection = runner.archive.selection_history;
+  auto& selection = runner.archive.selection_history;
   long long pool_sel = 0, elite_sel = 0;
-  for (const Json& row : selection) {
-    const std::string& src = row.at("source").as_string();
-    pool_sel += src == "pool";
-    elite_sel += src == "elite";
+  for (const SelectionRecord& row : selection) {
+    pool_sel += row.source == SelectionSource::Pool;
+    elite_sel += row.source == SelectionSource::Elite;
+  }
+  const std::size_t selection_count = selection.size();
+  if (runner.now() - runner.started >= runner.config.max_seconds) {
+    const double limit = runner.config.max_seconds;
+    auto past = [limit](const auto& row) { return !(row.elapsed_seconds <= limit); };
+    auto& oh = runner.objective_history;
+    auto& mh = runner.metrics_history;
+    oh.erase(std::remove_if(oh.begin(), oh.end(), past), oh.end());
+    mh.erase(std::remove_if(mh.begin(), mh.end(), past), mh.end());
   }
   long long exact = runner.counts.geti("exact_evaluations");
 
@@ -151,17 +159,17 @@ RunResult finish(Runner& runner, const std::string& status) {
   statistics.set("hypervolume_scales", std::move(hv_scales));
   statistics.set("neighborhood_hv_tau", Json(runner.config.neighborhood_hv_tau));
   statistics.set("neighborhood_max_passes", Json(static_cast<long long>(runner.config.neighborhood_max_passes)));
-  statistics.set("accepted_history", jarr(runner.history));
-  statistics.set("objective_history", jarr(runner.objective_history));
-  statistics.set("metrics_history", jarr(runner.metrics_history));
-  statistics.set("selection_history", jarr(selection));
+  statistics.set("accepted_history", rows_json(std::move(runner.history)));
+  statistics.set("objective_history", rows_json(std::move(runner.objective_history)));
+  statistics.set("metrics_history", rows_json(std::move(runner.metrics_history)));
+  statistics.set("selection_history", rows_json(std::move(selection)));
   statistics.set("selection_source_stats", std::move(stats_src));
-  statistics.set("communication_repair_history", jarr(runner.repair_history));
-  statistics.set("initialization_history", jarr(runner.initialization_history));
+  statistics.set("communication_repair_history", rows_json(std::move(runner.repair_history)));
+  statistics.set("initialization_history", rows_json(std::move(runner.initialization_history)));
   statistics.set("first_feasible", runner.first_feasible);
-  statistics.set("best_feasible_history", jarr(runner.best_feasible_history));
+  statistics.set("best_feasible_history", rows_json(std::move(runner.best_feasible_history)));
   statistics.set("incumbent_route_snapshots", jarr(runner.incumbent_route_snapshots));
-  statistics.set("evaluation_history", jarr(runner.evaluation_history));
+  statistics.set("evaluation_history", rows_json(std::move(runner.evaluation_history)));
   statistics.set("time_checkpoints", jarr(runner.time_checkpoints));
   {
     Json limits = Json::object();
@@ -172,14 +180,14 @@ RunResult finish(Runner& runner, const std::string& status) {
     statistics.set("stopping_limits", std::move(limits));
   }
   statistics.set("neighborhood_execution_count", Json(static_cast<long long>(runner.neighborhood.executions.size())));
-  statistics.set("neighborhood_executions", jarr(runner.neighborhood.executions));
-  statistics.set("budget_repairs", jarr(runner.budget_repairs));
+  statistics.set("neighborhood_executions", rows_json(std::move(runner.neighborhood.executions)));
+  statistics.set("budget_repairs", rows_json(std::move(runner.budget_repairs)));
   statistics.set("pool_size", Json(static_cast<long long>(runner.archive.pool().size())));
   statistics.set("pool", runner.archive.pareto_pool.diagnostics().to_json());
   statistics.set("pool_base_fraction",
-                 Json(!selection.empty() ? static_cast<double>(pool_sel) / static_cast<double>(selection.size()) : 0.0));
+                 Json(selection_count != 0 ? static_cast<double>(pool_sel) / static_cast<double>(selection_count) : 0.0));
   statistics.set("elite_base_fraction",
-                 Json(!selection.empty() ? static_cast<double>(elite_sel) / static_cast<double>(selection.size()) : 0.0));
+                 Json(selection_count != 0 ? static_cast<double>(elite_sel) / static_cast<double>(selection_count) : 0.0));
   statistics.set("evaluations_per_new_front_member",
                  front_entries ? Json(static_cast<double>(exact) / static_cast<double>(front_entries)) : Json());
   statistics.set("maximum_reward", maximum_reward_json);
@@ -194,15 +202,6 @@ RunResult finish(Runner& runner, const std::string& status) {
     for (const std::string& k : incremental.keys()) inc.set(k, incremental.at(k));
     inc.set("divergences", jarr(runner.evaluator.incremental_divergences));
     statistics.set("incremental_evaluation", std::move(inc));
-  }
-  if (runner.now() - runner.started >= runner.config.max_seconds) {
-    Json oh = Json::array(), mh = Json::array();
-    for (const Json& row : runner.objective_history)
-      if (row.at("elapsed_seconds").as_double() <= runner.config.max_seconds) oh.push_back(row);
-    for (const Json& row : runner.metrics_history)
-      if (row.at("elapsed_seconds").as_double() <= runner.config.max_seconds) mh.push_back(row);
-    statistics.set("objective_history", std::move(oh));
-    statistics.set("metrics_history", std::move(mh));
   }
   RunResult result{runner.problem, runner.config, std::vector<Solution>(front.begin(), front.end()),
                    std::move(statistics), 0.0, status, {}, {}, runner.best_feasible};

@@ -28,6 +28,8 @@ const std::string& Json::as_string() const {
   return s_;
 }
 
+Json Json::item(std::size_t i) const { return lazy_ ? lazy_->row(i) : items_.at(i); }
+
 const Json* Json::find(const std::string& key) const {
   for (std::size_t i = 0; i < keys_.size(); ++i)
     if (keys_[i] == key) return &vals_[i];
@@ -265,12 +267,13 @@ void Json::dump_to(std::string& out, int indent, int level) const {
     case Type::Double: out += format_double(d_); break;
     case Type::String: escape(out, s_); break;
     case Type::Array:
-      if (items_.empty()) { out += "[]"; break; }
+      if (size() == 0) { out += "[]"; break; }
       out += '[';
-      for (std::size_t i = 0; i < items_.size(); ++i) {
+      for (std::size_t i = 0; i < size(); ++i) {
         if (i) out += indent >= 0 ? "," : ", ";
         nl(level + 1);
-        items_[i].dump_to(out, indent, level + 1);
+        if (lazy_) item(i).dump_to(out, indent, level + 1);
+        else items_[i].dump_to(out, indent, level + 1);
       }
       nl(level);
       out += ']';

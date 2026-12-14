@@ -396,7 +396,7 @@ Solution Archive::select(long long iteration) {
   bool elite_enabled = elite_cooldown_remaining == 0;
   if (elite_cooldown_remaining) --elite_cooldown_remaining;
   Probabilities probabilities = adaptive_probabilities(elite_enabled);
-  std::pair<Solution, Json> chosen;
+  std::pair<Solution, SelectionRecord> chosen;
   {
     ScopedTimer t(profile->base_selection_seconds);
     chosen = select_base(front(), pool(), *rng, pool_selection_enabled, probabilities.elite,
@@ -404,7 +404,7 @@ Solution Archive::select(long long iteration) {
   }
   {
     ScopedTimer t(profile->recording_seconds);
-    chosen.second.set("iteration", iteration + 1);
+    chosen.second.iteration = iteration + 1;
     selection_history.push_back(std::move(chosen.second));
   }
   return std::move(chosen.first);
@@ -432,17 +432,15 @@ void Archive::mark_expansion(const Solution& solution, bool improved) {
   ScopedTimer t(profile->pool_maintenance_seconds);
   pareto_pool.set_expansion_result(solution, improved);
   if (selection_history.empty()) return;
-  Json& record = selection_history.back();
-  record.set("improved", improved);
-  std::string source = record.at("source").as_string();
+  SelectionRecord& record = selection_history.back();
+  record.improved = improved;
+  const std::string source = source_name(record.source);
   SourceStats& st = stats(source);
   st.attempts += 1;
   st.improvements += improved ? 1 : 0;
-  const Json* hv = record.find("hypervolume_gain");
-  st.hypervolume_gain += hv ? hv->as_double() : 0.0;
-  const Json* ev = record.find("exact_evaluations_spent");
-  st.evaluations += ev ? ev->as_int() : 0;
-  record.set("source_stats", st.to_json());
+  st.hypervolume_gain += record.has(SelectionRecord::HasExecution) ? record.hypervolume_gain : 0.0;
+  st.evaluations += record.has(SelectionRecord::HasExecution) ? record.exact_evaluations_spent : 0;
+  record.source_stats = SourceStatsRow{st.attempts, st.improvements, st.hypervolume_gain, st.evaluations};
   if (source == "elite") {
     elite_failures = improved ? 0 : elite_failures + 1;
     if (elite_failures >= elite_cooldown_after) {
@@ -450,8 +448,9 @@ void Archive::mark_expansion(const Solution& solution, bool improved) {
       elite_cooldown_remaining = elite_cooldown_iterations;
     }
   }
-  record.set("elite_failures", elite_failures);
-  record.set("elite_cooldown_remaining", elite_cooldown_remaining);
+  record.elite_failures = elite_failures;
+  record.elite_cooldown_remaining = elite_cooldown_remaining;
+  record.flags |= SelectionRecord::HasExpansion;
 }
 
 }  // namespace topcc

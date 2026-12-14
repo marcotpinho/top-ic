@@ -51,8 +51,8 @@ std::pair<double, std::vector<Solution>> search_family(Runner& runner, const std
         }
       }
     }
-    runner.neighborhood.executions[execution_index].set("candidates_evaluated",
-                                                        runner.counts.geti("evaluated") - evaluated_before);
+    runner.neighborhood.executions[execution_index].candidates_evaluated =
+        runner.counts.geti("evaluated") - evaluated_before;
   }
   if (base_cv > runner.config.numerical_tolerance) return {base_cv - best_cv, std::move(cv_entrants)};
   std::vector<Solution> entrants;
@@ -87,7 +87,7 @@ void run_iterations(Runner& runner) {
     Solution base = runner.archive.select(iteration);
     std::size_t selection_index = runner.archive.selection_history.size() - 1;
     bool reward_based_reset = runner.config.elite_reward_stagnation &&
-                              runner.archive.selection_history[selection_index].at("source").as_string() == "elite";
+                              runner.archive.selection_history[selection_index].source == SelectionSource::Elite;
     std::optional<double> best_before;
     if (reward_based_reset && runner.best_feasible) best_before = runner.best_feasible->evaluation->reward();
     std::optional<long long> remaining_neighbors;
@@ -97,7 +97,7 @@ void run_iterations(Runner& runner) {
     long long evaluations_started = runner.counts.geti("exact_evaluations");
     double hypervolume_started = runner.archive_hypervolume();
     runner.active_base = base;
-    runner.active_base_source = runner.archive.selection_history[selection_index].at("source").as_string();
+    runner.active_base_source = source_name(runner.archive.selection_history[selection_index].source);
     std::unordered_set<std::string> initial_front_keys;
     for (const auto& solution : runner.archive.front()) initial_front_keys.insert(solution.key);
     std::set<PoolVector> initial_pool_vectors = nondominated_pool_vectors(runner);
@@ -115,9 +115,10 @@ void run_iterations(Runner& runner) {
         result = runner.evaluate(shaken, "ruin_recreate");
       }
       if (runner.config.max_cpu_seconds) {
-        Json& sel = runner.archive.selection_history[selection_index];
-        sel.set("removal_strength", static_cast<long long>(strength));
-        sel.set("shake_evaluated", result.has_value());
+        SelectionRecord& sel = runner.archive.selection_history[selection_index];
+        sel.removal_strength = strength;
+        sel.shake_evaluated = result.has_value();
+        sel.flags |= SelectionRecord::HasRemoval;
       }
       working = result ? *result : base;
     } else {
@@ -159,7 +160,7 @@ void run_iterations(Runner& runner) {
                                : runner.config.neighborhood_hv_tau;
         auto [improvement, entrants] = search_family(runner, name, pass_base, iteration, pass_index, pass_quota);
         if (family_quota) {
-          long long generated = runner.neighborhood.executions.back().at("candidates_generated").as_int();
+          long long generated = runner.neighborhood.executions.back().candidates_generated;
           local_generated += generated;
           *family_quota -= generated;
           *remaining_neighbors -= generated;
@@ -180,16 +181,18 @@ void run_iterations(Runner& runner) {
         if (vector_dominates(previous, vector)) { dominated = true; break; }
       if (!dominated) { pool_improvement = true; break; }
     }
-    Json& selection = runner.archive.selection_history[selection_index];
+    SelectionRecord& selection = runner.archive.selection_history[selection_index];
     if (remaining_neighbors) {
-      selection.set("repair_neighbors_generated", repair_generated);
-      selection.set("local_neighbors_generated", local_generated);
+      selection.repair_neighbors_generated = repair_generated;
+      selection.local_neighbors_generated = local_generated;
+      selection.flags |= SelectionRecord::HasNeighbors;
     }
-    selection.set("exact_evaluations_spent", runner.counts.geti("exact_evaluations") - evaluations_started);
-    selection.set("elapsed_seconds", runner.now() - selection_started);
-    selection.set("hypervolume_gain", runner.archive_hypervolume() - hypervolume_started);
-    selection.set("front_changed", new_front);
-    selection.set("pool_improved", pool_improvement);
+    selection.exact_evaluations_spent = runner.counts.geti("exact_evaluations") - evaluations_started;
+    selection.elapsed_seconds = runner.now() - selection_started;
+    selection.hypervolume_gain = runner.archive_hypervolume() - hypervolume_started;
+    selection.front_changed = new_front;
+    selection.pool_improved = pool_improvement;
+    selection.flags |= SelectionRecord::HasExecution;
     runner.archive.mark_expansion(base, new_front || pool_improvement);
     bool reset_stagnation = new_front || pool_improvement;
     if (reward_based_reset) {
@@ -197,7 +200,10 @@ void run_iterations(Runner& runner) {
                          (!best_before || runner.best_feasible->evaluation->reward() > *best_before);
     }
     stagnation = reset_stagnation ? 0 : stagnation + 1;
-    if (runner.config.max_cpu_seconds) selection.set("stagnation_reset", reset_stagnation);
+    if (runner.config.max_cpu_seconds) {
+      selection.stagnation_reset = reset_stagnation;
+      selection.flags |= SelectionRecord::HasStagnation;
+    }
     runner.active_base.reset();
     runner.active_base_source.reset();
     runner.record_archive_objectives(iteration + 1);

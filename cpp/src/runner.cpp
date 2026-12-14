@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <ctime>
+#include <stdexcept>
 
 #include "archive_updates.hpp"
 #include "entity_json.hpp"
@@ -123,14 +124,15 @@ void Runner::observe_solution(const Solution& solution, double elapsed) {
     double reward = evaluation->reward();
     double mean_time = mean_completion(solution);
     double max_length = max_route_length(problem, solution);
-    Json record = Json::object();
-    record.set("elapsed_seconds", Json(elapsed));
-    record.set("exact_evaluations", Json(counts.geti("exact_evaluations")));
-    record.set("evaluated_candidates", Json(counts.geti("evaluated")));
-    record.set("reward", reward_json(*evaluation));
-    record.set("mean_completion_time", Json(mean_time));
-    record.set("maximum_route_length", Json(max_length));
-    if (first_feasible.is_null()) first_feasible = record;
+    FeasibleRecord record;
+    record.elapsed_seconds = elapsed;
+    record.exact_evaluations = counts.geti("exact_evaluations");
+    record.evaluated_candidates = counts.geti("evaluated");
+    record.reward = reward;
+    record.reward_kind = reward_is_int_zero(*evaluation) ? NumKind::IntZero : NumKind::Double;
+    record.mean_completion_time = mean_time;
+    record.maximum_route_length = max_length;
+    if (first_feasible.is_null()) first_feasible = record.to_json();
     double current[3] = {-reward, mean_time, max_length};
     bool better = true;
     if (best_feasible) {
@@ -140,30 +142,27 @@ void Runner::observe_solution(const Solution& solution, double elapsed) {
     }
     if (better) {
       best_feasible = solution;
-      std::string snapshot_id = snapshot_incumbent(solution, record);
+      std::uint32_t snapshot_id = snapshot_incumbent(solution, record);
       if (!first_feasible.is_null() && first_feasible.at("elapsed_seconds").as_double() == elapsed)
-        first_feasible.set("route_snapshot_id", Json(snapshot_id));
-      Json row = record;
-      row.set("route_snapshot_id", Json(snapshot_id));
-      best_feasible_history.push_back(std::move(row));
+        first_feasible.set("route_snapshot_id", Json(snapshot_label(snapshot_id)));
+      record.snapshot_index = snapshot_id;
+      best_feasible_history.push_back(record);
     }
   }
 }
 
-std::string Runner::snapshot_incumbent(const Solution& solution, const Json& record) {
+std::uint32_t Runner::snapshot_incumbent(const Solution& solution, const FeasibleRecord& record) {
   auto it = incumbent_snapshot_ids.find(solution.key);
   if (it != incumbent_snapshot_ids.end()) return it->second;
-  char buf[32];
-  std::snprintf(buf, sizeof buf, "incumbent-%06zu", incumbent_route_snapshots.size() + 1);
-  std::string snapshot_id = buf;
+  const std::uint32_t snapshot_id = static_cast<std::uint32_t>(incumbent_route_snapshots.size() + 1);
   incumbent_snapshot_ids[solution.key] = snapshot_id;
   Json row = Json::object();
-  row.set("snapshot_id", Json(snapshot_id));
-  row.set("elapsed_seconds", record.at("elapsed_seconds"));
-  row.set("exact_evaluations", record.at("exact_evaluations"));
-  row.set("reward", record.at("reward"));
-  row.set("mean_completion_time", record.at("mean_completion_time"));
-  row.set("maximum_route_length", record.at("maximum_route_length"));
+  row.set("snapshot_id", Json(snapshot_label(snapshot_id)));
+  row.set("elapsed_seconds", Json(record.elapsed_seconds));
+  row.set("exact_evaluations", Json(record.exact_evaluations));
+  row.set("reward", num_json(record.reward, record.reward_kind));
+  row.set("mean_completion_time", Json(record.mean_completion_time));
+  row.set("maximum_route_length", Json(record.maximum_route_length));
   row.set("routes", to_json(solution.r()));
   incumbent_route_snapshots.push_back(std::move(row));
   return snapshot_id;
@@ -171,27 +170,29 @@ std::string Runner::snapshot_incumbent(const Solution& solution, const Json& rec
 
 void Runner::record_evaluation_event(const Solution& solution, double elapsed, bool within_runtime_limit) {
   const Evaluation& evaluation = *solution.evaluation;
-  Json row = Json::object();
-  row.set("elapsed_seconds", Json(elapsed));
-  row.set("within_runtime_limit", Json(within_runtime_limit));
-  row.set("exact_evaluations", Json(counts.geti("exact_evaluations")));
-  row.set("evaluated_candidates", Json(counts.geti("evaluated")));
-  row.set("candidate_reward", evaluation.valid ? reward_json(evaluation) : Json());
-  row.set("candidate_feasible", Json(evaluation.valid && evaluation.comm_violation <= config.numerical_tolerance));
-  row.set("archive_front_size", Json(static_cast<long long>(archive.front().size())));
-  Json best;
+  EvaluationEvent row;
+  row.elapsed_seconds = elapsed;
+  row.within_runtime_limit = within_runtime_limit;
+  row.exact_evaluations = counts.geti("exact_evaluations");
+  row.evaluated_candidates = counts.geti("evaluated");
+  if (evaluation.valid) {
+    row.candidate_reward = evaluation.reward();
+    row.candidate_reward_kind = reward_is_int_zero(evaluation) ? NumKind::IntZero : NumKind::Double;
+  }
+  row.candidate_feasible = evaluation.valid && evaluation.comm_violation <= config.numerical_tolerance;
+  row.archive_front_size = static_cast<std::int32_t>(archive.front().size());
   bool first = true;
   double best_value = 0.0;
   for (const Solution& item : archive.front()) {
     double r = item.evaluation->reward();
     if (first || r > best_value) {
       best_value = r;
-      best = reward_json(*item.evaluation);
+      row.archive_best_reward = r;
+      row.archive_best_reward_kind = reward_is_int_zero(*item.evaluation) ? NumKind::IntZero : NumKind::Double;
     }
     first = false;
   }
-  row.set("archive_best_reward", best);
-  evaluation_history.push_back(std::move(row));
+  evaluation_history.push_back(row);
   record_time_checkpoints();
 }
 
@@ -229,12 +230,12 @@ void Runner::record_time_checkpoints(bool final, const std::string& status) {
 
 Json Runner::time_checkpoint(double target, bool target_is_int, double observed, const std::string& kind,
                              const std::string& status) {
-  const Json* last_event = nullptr;
-  for (const Json& row : evaluation_history)
-    if (row.at("elapsed_seconds").as_double() <= target) last_event = &row;
-  const Json* best = nullptr;
-  for (const Json& row : best_feasible_history)
-    if (row.at("elapsed_seconds").as_double() <= target) best = &row;
+  const EvaluationEvent* last_event = nullptr;
+  for (const EvaluationEvent& row : evaluation_history)
+    if (row.elapsed_seconds <= target) last_event = &row;
+  const FeasibleRecord* best = nullptr;
+  for (const FeasibleRecord& row : best_feasible_history)
+    if (row.elapsed_seconds <= target) best = &row;
   const Json* first = (!first_feasible.is_null() && first_feasible.at("elapsed_seconds").as_double() <= target)
                           ? &first_feasible
                           : nullptr;
@@ -244,13 +245,14 @@ Json Runner::time_checkpoint(double target, bool target_is_int, double observed,
   o.set("target_elapsed_seconds",
         target_is_int ? Json(static_cast<long long>(target)) : Json(target));
   o.set("observed_elapsed_seconds", Json(observed));
-  o.set("exact_evaluations", last_event ? last_event->at("exact_evaluations") : Json(0LL));
-  o.set("evaluated_candidates", last_event ? last_event->at("evaluated_candidates") : Json(0LL));
-  o.set("archive_front_size", last_event ? last_event->at("archive_front_size") : Json(0LL));
-  o.set("archive_best_reward", last_event ? last_event->at("archive_best_reward") : Json());
-  o.set("best_feasible_reward", best ? best->at("reward") : Json());
-  o.set("best_feasible_elapsed_seconds", best ? best->at("elapsed_seconds") : Json());
-  o.set("best_feasible_route_snapshot_id", best ? best->at("route_snapshot_id") : Json());
+  o.set("exact_evaluations", Json(last_event ? last_event->exact_evaluations : 0LL));
+  o.set("evaluated_candidates", Json(last_event ? last_event->evaluated_candidates : 0LL));
+  o.set("archive_front_size", Json(last_event ? static_cast<long long>(last_event->archive_front_size) : 0LL));
+  o.set("archive_best_reward",
+        last_event ? num_json(last_event->archive_best_reward, last_event->archive_best_reward_kind) : Json());
+  o.set("best_feasible_reward", best ? num_json(best->reward, best->reward_kind) : Json());
+  o.set("best_feasible_elapsed_seconds", best ? Json(best->elapsed_seconds) : Json());
+  o.set("best_feasible_route_snapshot_id", best ? Json(snapshot_label(best->snapshot_index)) : Json());
   o.set("first_feasible_elapsed_seconds", first ? first->at("elapsed_seconds") : Json());
   {
     const Json* id = first ? first->find("route_snapshot_id") : nullptr;
@@ -294,30 +296,29 @@ std::string Runner::run_search() {
 void Runner::record_archive_objectives(long long iteration) {
   ScopedTimer timer(profile.recording_seconds);
   hypervolume_scales();
-  Json vectors = Json::array();
+  ObjectiveRow row;
   for (const Solution& solution : archive.front()) {
     if (solution.evaluation) {
-      vectors.push_back(objectives_json(*solution.evaluation));
+      const Evaluation& ev = *solution.evaluation;
+      if (ev.objectives.size() != 2) throw std::logic_error("objective vector must have two entries");
+      row.objectives.push_back(ObjectivePoint{ev.objectives[0], ev.objectives[1], reward_is_int_zero(ev)});
     }
   }
   double maximum = 0.0;
-  Json maximum_json = Json(0.0);
   bool first = true;
   for (const Solution& s : archive.front()) {
     double r = s.evaluation->reward();
     if (first || r > maximum) {
       maximum = r;
-      maximum_json = reward_json(*s.evaluation);
+      row.maximum_reward = r;
+      row.maximum_reward_kind = reward_is_int_zero(*s.evaluation) ? NumKind::IntZero : NumKind::Double;
     }
     first = false;
   }
-  Json row = Json::object();
-  row.set("iteration", Json(iteration));
-  row.set("elapsed_seconds", Json(now() - started));
-  row.set("exact_evaluations", Json(counts.geti("exact_evaluations")));
-  row.set("maximum_reward", maximum_json);
-  row.set("objectives", std::move(vectors));
-  row.set("hypervolume", Json(archive_hypervolume()));
+  row.iteration = iteration;
+  row.elapsed_seconds = now() - started;
+  row.exact_evaluations = counts.geti("exact_evaluations");
+  row.hypervolume = archive_hypervolume();
   objective_history.push_back(std::move(row));
 }
 
@@ -328,28 +329,21 @@ void Runner::record_metrics(long long iteration) {
   long long requests = counts.geti("cache_hits") + counts.geti("exact_evaluations");
   const auto& selections = archive.selection_history;
   long long pool_selections = 0;
-  for (const Json& row : selections) pool_selections += row.at("source").as_string() == "pool";
+  for (const SelectionRecord& row : selections) pool_selections += row.source == SelectionSource::Pool;
   PoolDiagnostics diagnostics = archive.pareto_pool.diagnostics();
-  const Json* last = selections.empty() ? nullptr : &selections.back();
-  auto last_get = [&](const char* key) -> Json {
-    const Json* v = last ? last->find(key) : nullptr;
-    return v ? *v : Json();
-  };
-  Json row = Json::object();
-  row.set("iteration", Json(iteration));
-  row.set("elapsed_seconds", Json(now() - started));
-  row.set("exact_evaluations", Json(counts.geti("exact_evaluations")));
-  row.set("front_size", Json(static_cast<long long>(archive.front().size())));
-  row.set("pool_size", Json(static_cast<long long>(archive.pool().size())));
-  if (pool_cvs.empty()) {
-    row.set("pool_min_cv", Json());
-    row.set("pool_median_cv", Json());
-  } else {
+  const SelectionRecord* last = selections.empty() ? nullptr : &selections.back();
+  MetricsRow row;
+  row.iteration = iteration;
+  row.elapsed_seconds = now() - started;
+  row.exact_evaluations = counts.geti("exact_evaluations");
+  row.front_size = static_cast<long long>(archive.front().size());
+  row.pool_size = static_cast<long long>(archive.pool().size());
+  if (!pool_cvs.empty()) {
     double mn = pool_cvs[0];
     for (double v : pool_cvs)
       if (v < mn) mn = v;
-    row.set("pool_min_cv", Json(mn));
-    row.set("pool_median_cv", Json(py_median(pool_cvs)));
+    row.pool_min_cv = mn;
+    row.pool_median_cv = py_median(pool_cvs);
   }
   double mean_age = 0.0;
   if (!diagnostics.ages.empty()) {
@@ -357,32 +351,32 @@ void Runner::record_metrics(long long iteration) {
     for (long long a : diagnostics.ages) total += a;
     mean_age = static_cast<double>(total) / static_cast<double>(diagnostics.ages.size());
   }
-  row.set("pool_mean_age", Json(mean_age));
-  row.set("pool_age_discards", Json(diagnostics.age_discards));
-  row.set("pool_capacity_discards", Json(diagnostics.capacity_discards));
-  row.set("pool_dominance_discards", Json(diagnostics.dominance_discards));
-  row.set("pool_base_fraction",
-          Json(!selections.empty() ? static_cast<double>(pool_selections) / static_cast<double>(selections.size())
-                                   : 0.0));
-  row.set("rho_front", last_get("rho_front"));
-  row.set("rho_pool", last_get("rho_pool"));
-  row.set("nd_front_size", last_get("nd_front_size"));
-  row.set("nd_pool_size", last_get("nd_pool_size"));
-  row.set("cache_hit_rate",
-          Json(requests ? static_cast<double>(counts.geti("cache_hits")) / static_cast<double>(requests) : 0.0));
-  row.set("hypervolume", Json(archive_hypervolume()));
+  row.pool_mean_age = mean_age;
+  row.pool_age_discards = diagnostics.age_discards;
+  row.pool_capacity_discards = diagnostics.capacity_discards;
+  row.pool_dominance_discards = diagnostics.dominance_discards;
+  row.pool_base_fraction =
+      !selections.empty() ? static_cast<double>(pool_selections) / static_cast<double>(selections.size()) : 0.0;
+  if (last) {
+    row.rho_front = last->rho_front;
+    row.rho_pool = last->rho_pool;
+    row.nd_front_size = last->nd_front_size;
+    row.nd_pool_size = last->nd_pool_size;
+  }
+  row.cache_hit_rate =
+      requests ? static_cast<double>(counts.geti("cache_hits")) / static_cast<double>(requests) : 0.0;
+  row.hypervolume = archive_hypervolume();
   double maximum = 0.0;
-  Json maximum_json = Json(0.0);
   bool first = true;
   for (const Solution& s : archive.front()) {
     double r = s.evaluation->reward();
     if (first || r > maximum) {
       maximum = r;
-      maximum_json = reward_json(*s.evaluation);
+      row.maximum_reward = r;
+      row.maximum_reward_kind = reward_is_int_zero(*s.evaluation) ? NumKind::IntZero : NumKind::Double;
     }
     first = false;
   }
-  row.set("maximum_reward", maximum_json);
   metrics_history.push_back(std::move(row));
 }
 
