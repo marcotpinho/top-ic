@@ -38,7 +38,8 @@ RUN make -C cpp CXX=g++ LDLIBS="-llapack -lblas -lz" -j"$(nproc)" \
 COPY scripts scripts
 COPY --from=chao / maps/chao/official
 COPY --from=sisr / baselines/sisr-top
-RUN python scripts/prepare_sisr_top.py --source-dir baselines/sisr-top/source \
+RUN rm -rf baselines/sisr-top/source/build \
+    && python scripts/prepare_sisr_top.py --source-dir baselines/sisr-top/source \
     && git -C baselines/sisr-top/source rev-parse HEAD > SISR_REVISION \
     && sha256sum baselines/sisr-top/source/build/solver >> BINARY_SHA256
 
