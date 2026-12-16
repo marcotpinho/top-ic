@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "evaluate_mode.hpp"
 #include "harness.hpp"
 #include "matched_variant.hpp"
 
@@ -106,6 +107,7 @@ int main(int argc, char** argv) {
         std::cout << kUsage;
         return 0;
       }
+    for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--evaluate-solutions") return topcc::cc::evaluate_solutions_main(argc, argv);
     Options options = parse(argc, argv);
     if (options.matched) {
       topcc::cc::MatchedVariant matched(options.reward_only);
