@@ -415,7 +415,7 @@ def _readme(arguments, output_dir, topicc_root, instance, result):
         "NEIGHBORHOOD_LOG": "not exposed by TOP-CC",
         "NEIGHBORHOOD_LOG_LINK": "not available",
         "GIT_COMMIT": result["repository_revision"],
-        "PATCH_OR_NONE": "comparison_runner.py added in the isolated clone",
+        "PATCH_OR_NONE": "run_top_cc.py added in the isolated clone",
         "PYTHON_VERSION": platform.python_version(),
         "DEPENDENCY_SOURCE_OR_LOCKFILE": "TOP-CC pyproject.toml dependencies installed with uv",
         "OPERATING_SYSTEM": platform.platform(),
