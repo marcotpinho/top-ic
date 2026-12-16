@@ -40,3 +40,18 @@ top_cc --instance PATH --output-dir DIR --comm-range R [--speed 3.0] [--seed 42]
 - Stdout: the same short JSON summary the Python script prints.
 - Exit status 0 on `ok` or any limit stop; non-zero on error.
 - `run-info.json`, plots, README and reproduce script are written by the Python wrapper, not the binary.
+
+## Equivalence protocol (decision: consensus of two independent reviewers plus orchestrator)
+
+The Python baseline is not seed-deterministic (numba `np.random` state is not seeded by `np.random.seed`),
+so trajectories cannot be compared. RNG policy: portable MT19937, not numpy-compatible.
+
+- Exact layer: golden fixtures dumped from Python (evaluator, reward, length, budget and connectivity
+  feasibility, matched objective mapping) fed to both sides, with RSSI noise injected as an explicit array.
+  Tolerance |a-b| <= 1e-9 + 1e-9|b|; feasibility flags identical except where |slack| < 1e-9 (listed, not failed).
+- Statistical layer: small Chao instances, 30 seeds per implementation, evaluation cap (not wall time),
+  Mann-Whitney U plus median-reward difference within max(5% of Python mean, 1 reward unit, 2 SE);
+  a Python-vs-Python control sets the margins; feasibility-rate difference <= 0.02; archive-size median within 20%.
+- C++ solutions are re-evaluated by the reference Python evaluator (reward and feasibility must match).
+- Operators that draw inside numba kernels are validated statistically only. Unvalidatable: per-seed
+  trajectories, numba-internal draws, wall-clock behavior, tail events.
