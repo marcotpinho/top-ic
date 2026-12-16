@@ -11,14 +11,34 @@
 #include "pymath.hpp"
 #include "types.hpp"
 
+#ifdef __APPLE__
 extern "C" void topcc_dgeev(const char* jobvl, const char* jobvr, const std::int64_t* n, double* a,
                             const std::int64_t* lda, double* wr, double* wi, double* vl, const std::int64_t* ldvl,
                             double* vr, const std::int64_t* ldvr, double* work, const std::int64_t* lwork,
                             std::int64_t* info) __asm__("_dgeev$NEWLAPACK$ILP64");
+#else
+extern "C" void dgeev_(const char* jobvl, const char* jobvr, const int* n, double* a, const int* lda, double* wr,
+                       double* wi, double* vl, const int* ldvl, double* vr, const int* ldvr, double* work,
+                       const int* lwork, int* info, std::size_t jobvl_len, std::size_t jobvr_len);
+#endif
 
 namespace topcc {
 
 namespace {
+
+// Eigenvalues only (jobvl = jobvr = "N"). Accelerate's ILP64 dgeev on macOS, reference LP64 LAPACK elsewhere.
+void dgeev_eigenvalues(std::int64_t n, double* a, double* wr, double* wi, double* work, std::int64_t lwork,
+                       std::int64_t* info) {
+  double dummy = 0.0;
+#ifdef __APPLE__
+  std::int64_t lda = n, one = 1;
+  topcc_dgeev("N", "N", &n, a, &lda, wr, wi, &dummy, &one, &dummy, &one, work, &lwork, info);
+#else
+  int n32 = static_cast<int>(n), lda = n32, one = 1, lwork32 = static_cast<int>(lwork), info32 = 0;
+  dgeev_("N", "N", &n32, a, &lda, wr, wi, &dummy, &one, &dummy, &one, work, &lwork32, &info32, 1, 1);
+  *info = info32;
+#endif
+}
 
 // ---------------------------------------------------------------- numpy helpers
 
@@ -84,13 +104,12 @@ std::vector<Eig> eigvals_companion(const Poly& c) {
     cell = cell - q;
   }
   std::vector<double> wr(static_cast<std::size_t>(n)), wi(static_cast<std::size_t>(n));
-  std::int64_t lda = n, one = 1, info = 0, lwork = -1;
-  double wkopt = 0.0, dummy = 0.0;
-  topcc_dgeev("N", "N", &n, mat.data(), &lda, wr.data(), wi.data(), &dummy, &one, &dummy, &one, &wkopt, &lwork, &info);
+  std::int64_t info = 0, lwork = -1;
+  double wkopt = 0.0;
+  dgeev_eigenvalues(n, mat.data(), wr.data(), wi.data(), &wkopt, lwork, &info);
   lwork = static_cast<std::int64_t>(wkopt);
   std::vector<double> work(static_cast<std::size_t>(lwork));
-  topcc_dgeev("N", "N", &n, mat.data(), &lda, wr.data(), wi.data(), &dummy, &one, &dummy, &one, work.data(), &lwork,
-              &info);
+  dgeev_eigenvalues(n, mat.data(), wr.data(), wi.data(), work.data(), lwork, &info);
   if (info != 0) throw ValueError("Eigenvalues did not converge");
   std::vector<Eig> out(static_cast<std::size_t>(n));
   for (std::int64_t i = 0; i < n; ++i) out[static_cast<std::size_t>(i)] = {wr[static_cast<std::size_t>(i)], wi[static_cast<std::size_t>(i)]};

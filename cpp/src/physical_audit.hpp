@@ -1,7 +1,7 @@
 // Independent polynomial audit of serialized physical trajectories (mirrors core/evaluation/physical_audit.py).
 // Operates on JSON dicts like the Python original. numpy/scipy numerics are reproduced with the same libraries
 // where the result is library-dependent: roots via Accelerate dgeev (as numpy.linalg.eigvals), quad via a QUADPACK
-// dqagse port. Link with -framework Accelerate.
+// dqagse port. Link with -framework Accelerate on macOS, -llapack -lblas elsewhere (results may differ in the last bits).
 #pragma once
 #include <functional>
 #include <string>
