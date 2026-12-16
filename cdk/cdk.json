@@ -1,0 +1,23 @@
+{
+  "app": "npx ts-node --prefer-ts-exts bin/app.ts",
+  "watch": {
+    "include": ["**"],
+    "exclude": ["README.md", "cdk*.json", "package*.json", "tsconfig.json", "node_modules", "cdk.out", "dist"]
+  },
+  "context": {
+    "campaignId": "topicc-2026-12",
+    "account": "000000000000",
+    "region": "us-east-2",
+    "instanceType": "c8g.8xlarge",
+    "spotMaxVcpus": 400,
+    "onDemandMaxVcpus": 300,
+    "totalMaxVcpus": 700,
+    "jobMemoryMiB": 1792,
+    "cpuBudgetSeconds": 600,
+    "wallGuardSeconds": 900,
+    "killGraceSeconds": 30,
+    "jobTimeoutSeconds": 1200,
+    "hardCapUsd": 100,
+    "alertEmail": "you@example.com"
+  }
+}

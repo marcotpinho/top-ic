@@ -1,0 +1,7 @@
+**
+!cpp/Makefile
+!cpp/src/**
+!scripts/**
+!maps/chao/official/**
+**/__pycache__
+**/*.pyc
