@@ -2,11 +2,14 @@
 
 Reads its row from a JSONL manifest (line AWS_BATCH_JOB_ARRAY_INDEX + INDEX_OFFSET), refuses to run unless the row's
 commit equals the image commit, runs the solver, and stores the result under
-    results/<campaign>/<commit>/<job_id>/        final artifacts, `_COMPLETE` written last
-    tmp/<campaign>/<commit>/<job_id>/<attempt>/  staging, removed after promotion
-    failed/<campaign>/<commit>/<job_id>/<attempt>/  failure record and log, never overwritten
-A job whose `_COMPLETE` marker exists exits 0 without running (resume). Exit codes: 0 done or already done,
-64 commit mismatch and 65 integrity error (both non-retryable in the job definition), anything else is a retryable failure.
+    results/<campaign>/<commit>/<job_id>/attempts/<attempt>/  every file of one attempt (never mixed with another attempt)
+    results/<campaign>/<commit>/<job_id>/_COMPLETE            written last, first writer wins: names the winning attempt and
+                                                             the sha256 of its files; readers must follow it
+    failed/<campaign>/<commit>/<job_id>/<attempt>/            failure record and log, never overwritten
+A job whose `_COMPLETE` marker exists exits 0 without running (resume). An attempt that loses the marker race exits 0 and
+leaves its (harmless, ignored) attempt directory. Exit codes: 0 done or already done; 64 commit mismatch, 65 integrity or
+manifest error, 66 deterministic solver failure (wall guard, OOM kill); all three are non-retryable in the job definition;
+1 any other failure (solver error, spot SIGTERM, no result), retried by Batch.
 
 Environment: CAMPAIGN_ID, MANIFEST_KEY, and BUCKET (S3) or STORE_DIR (a local directory with the same key layout).
 """
@@ -43,6 +46,8 @@ THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NU
 COMPRESS_SUFFIXES = {".json", ".jsonl", ".log", ".txt", ".csv", ".time"}
 EXIT_COMMIT_MISMATCH = 64
 EXIT_INTEGRITY = 65
+EXIT_DETERMINISTIC = 66
+EXIT_RETRYABLE = 1
 
 
 def utc_now() -> str:
@@ -95,9 +100,6 @@ class S3Store:
                 raise AlreadyExists(key) from error
             raise
 
-    def delete(self, key: str) -> None:
-        self.client.delete_object(Bucket=self.bucket, Key=key)
-
 
 class DirStore:
     """Local directory with the bucket's key layout, for testing without AWS."""
@@ -122,9 +124,6 @@ class DirStore:
                 raise AlreadyExists(key) from error
         else:
             path.write_bytes(body)
-
-    def delete(self, key: str) -> None:
-        (self.root / key).unlink(missing_ok=True)
 
 
 def make_store():
@@ -317,16 +316,22 @@ def main() -> int:
     store = make_store()
     campaign = os.environ["CAMPAIGN_ID"]
     index = int(os.environ.get("AWS_BATCH_JOB_ARRAY_INDEX", "0")) + int(os.environ.get("INDEX_OFFSET", "0"))
-    lines = store.get(os.environ["MANIFEST_KEY"]).decode().splitlines()
-    row = json.loads(lines[index])
-    validate_row(row)
+    try:
+        lines = store.get(os.environ["MANIFEST_KEY"]).decode().splitlines()
+        row = json.loads(lines[index])
+        validate_row(row)
+    except (IndexError, ValueError, KeyError, TypeError) as error:
+        print(f"manifest row {index} unusable: {error!r}", file=sys.stderr)
+        return EXIT_INTEGRITY
     if row["campaign"] != campaign:
-        raise SystemExit(f"row campaign {row['campaign']} != CAMPAIGN_ID {campaign}")
+        print(f"row campaign {row['campaign']} != CAMPAIGN_ID {campaign}", file=sys.stderr)
+        return EXIT_INTEGRITY
 
     job_id, commit = row["job_id"], row["commit"]
     base = f"{campaign}/{commit}/{job_id}"
     final, marker = f"results/{base}", f"results/{base}/_COMPLETE"
-    attempt = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{os.environ.get('AWS_BATCH_JOB_ID', uuid.uuid4().hex[:8])}"
+    attempt = (f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{os.environ.get('AWS_BATCH_JOB_ID', 'local')}"
+               f"-a{os.environ.get('AWS_BATCH_JOB_ATTEMPT', '0')}-{uuid.uuid4().hex[:8]}")
     if store.exists(marker):
         print(f"{job_id}: _COMPLETE exists, skipping", file=sys.stderr)
         return 0
@@ -375,32 +380,29 @@ def main() -> int:
             store.put(f"{failure_prefix}/{name}", body)
         store.put(f"{failure_prefix}/failure.json", json.dumps(info, indent=2, sort_keys=True).encode())
         print(f"{job_id}: {status['outcome']}, record in {failure_prefix}", file=sys.stderr)
-        code = status.get("exit_code")
-        return code if isinstance(code, int) and code > 0 else 1
+        if status["outcome"] == "integrity_error":
+            return status["exit_code"]
+        return EXIT_DETERMINISTIC if status["outcome"] in ("wall_kill", "oom_or_killed") else EXIT_RETRYABLE
 
-    stage = f"tmp/{base}/{attempt}"
+    prefix = f"{final}/attempts/{attempt}"
     digests = {}
     for name, body in files.items():
-        store.put(f"{stage}/{name}", body)
+        store.put(f"{prefix}/{name}", body)
         digests[name] = sha256_bytes(body)
-    info["files"] = digests
+    info["files"] = dict(digests)
     job_info = json.dumps(info, indent=2, sort_keys=True).encode()
-    store.put(f"{stage}/job-info.json", job_info)
+    store.put(f"{prefix}/job-info.json", job_info)
+    digests["job-info.json"] = sha256_bytes(job_info)
+    missing = [name for name in digests if not store.exists(f"{prefix}/{name}")]
+    if missing:
+        print(f"{job_id}: attempt files missing after upload: {missing}", file=sys.stderr)
+        return EXIT_RETRYABLE
     try:
-        for name, body in {**files, "job-info.json": job_info}.items():
-            try:
-                store.put(f"{final}/{name}", body)
-            except AlreadyExists:
-                print(f"{job_id}: {name} already promoted by another attempt", file=sys.stderr)
-        store.put(marker, json.dumps({"job_id": job_id, "attempt_id": attempt, "files": digests, "completed_at": utc_now()}, indent=2).encode())
+        store.put(marker, json.dumps({"job_id": job_id, "attempt_id": attempt, "prefix": prefix, "files": digests, "completed_at": utc_now()}, indent=2).encode())
     except AlreadyExists:
-        print(f"{job_id}: completed by another attempt", file=sys.stderr)
-    for name in [*files, "job-info.json"]:
-        try:
-            store.delete(f"{stage}/{name}")
-        except Exception as error:  # lifecycle removes tmp/ anyway
-            print(f"could not delete staged {name}: {error}", file=sys.stderr)
-    print(f"{job_id}: complete, {final}", file=sys.stderr)
+        print(f"{job_id}: completed by another attempt; {prefix} left in place and ignored", file=sys.stderr)
+        return 0
+    print(f"{job_id}: complete, {prefix}", file=sys.stderr)
     return 0
 
 

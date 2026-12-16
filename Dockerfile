@@ -4,11 +4,11 @@
 #   --build-context chao=<maps/chao/official>   the Chao instances
 #   --build-context sisr=<baselines/sisr-top>   pinned SISR-TOP checkout (with .git) and campaign.patch
 #   --build-arg GIT_REVISION=<40-hex commit of this repository>
-FROM scratch AS chao
-FROM scratch AS sisr
+FROM --platform=linux/arm64 scratch AS chao
+FROM --platform=linux/arm64 scratch AS sisr
 
 # python:3.12-slim-trixie, multi-arch index digest (resolved 2026-12-15)
-FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM --platform=linux/arm64 python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends g++ clang make liblapack-dev libblas-dev zlib1g-dev time git ca-certificates \
