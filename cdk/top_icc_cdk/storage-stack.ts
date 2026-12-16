@@ -1,4 +1,4 @@
-import { Duration, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Duration, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
 import * as ecr from 'aws-cdk-lib/aws-ecr';
 import * as iam from 'aws-cdk-lib/aws-iam';
@@ -18,24 +18,29 @@ export class StorageStack extends Stack {
     super(scope, id, props);
     const { cfg } = props;
 
+    // Key layout: manifests/ (inputs), results/<campaign>/<commit>/<job>/ (final), tmp/ (staging), failed/ (records).
     this.bucket = new s3.Bucket(this, 'Results', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
       versioned: false,
+      // The only resource that survives `cdk destroy`: the results are the product of the campaign.
       removalPolicy: RemovalPolicy.RETAIN,
       lifecycleRules: [
-        { id: 'expire-raw', prefix: 'raw/', expiration: Duration.days(30) },
-        { id: 'expire-jobs', prefix: 'jobs/', expiration: Duration.days(90) },
+        // Safety net: collect results before this expires.
+        { id: 'expire-everything', expiration: Duration.days(cfg.resultsExpirationDays) },
+        { id: 'expire-staging', prefix: 'tmp/', expiration: Duration.days(2) },
+        { id: 'abort-multipart', abortIncompleteMultipartUploadAfter: Duration.days(2) },
       ],
     });
+    // Every job write is conditional (If-None-Match), so a result, record or staging key is written once.
     this.bucket.addToResourcePolicy(
       new iam.PolicyStatement({
-        sid: 'RawWriteOnce',
+        sid: 'WriteOnce',
         effect: iam.Effect.DENY,
         principals: [new iam.AnyPrincipal()],
         actions: ['s3:PutObject'],
-        resources: [this.bucket.arnForObjects('raw/*')],
+        resources: ['results/*', 'failed/*', 'tmp/*'].map((prefix) => this.bucket.arnForObjects(prefix)),
         conditions: { Null: { 's3:if-none-match': 'true' } },
       }),
     );
@@ -43,10 +48,15 @@ export class StorageStack extends Stack {
     this.repository = new ecr.Repository(this, 'Image', {
       imageScanOnPush: true,
       imageTagMutability: ecr.TagMutability.IMMUTABLE,
-      removalPolicy: RemovalPolicy.RETAIN,
+      // Destroyable, but ECR refuses to delete a repository that still holds images: delete them first (runbook).
+      removalPolicy: RemovalPolicy.DESTROY,
     });
 
     this.addBudget(cfg);
+
+    new CfnOutput(this, 'BucketName', { value: this.bucket.bucketName });
+    new CfnOutput(this, 'RepositoryName', { value: this.repository.repositoryName });
+    new CfnOutput(this, 'RepositoryUri', { value: this.repository.repositoryUri });
   }
 
   private addBudget(cfg: CampaignConfig): void {

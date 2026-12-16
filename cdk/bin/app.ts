@@ -9,7 +9,7 @@ const env = { account: cfg.account, region: cfg.region };
 
 const storage = new StorageStack(app, `${cfg.campaignId}-storage`, { cfg, env });
 
-// The compute stack needs the image digest, so it exists only once the image is pushed.
+// The compute stack pins the image by digest, so it exists only once the image is pushed (-c imageDigest=...).
 if (cfg.imageDigest) {
   const compute = new ComputeStack(app, `${cfg.campaignId}-compute`, {
     cfg,
@@ -17,7 +17,7 @@ if (cfg.imageDigest) {
     bucket: storage.bucket,
     repository: storage.repository,
   });
-  compute.addDependency(storage);
+  compute.addStackDependency(storage);
 }
 
 cdk.Tags.of(app).add('Project', 'topicc-campaign');

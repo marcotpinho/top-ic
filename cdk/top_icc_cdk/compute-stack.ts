@@ -34,15 +34,19 @@ export class ComputeStack extends Stack {
   constructor(scope: Construct, id: string, props: ComputeStackProps) {
     super(scope, id, props);
     const { cfg, bucket, repository } = props;
-    if (!cfg.imageDigest) {
-      throw new Error('imageDigest is required for ComputeStack');
+    if (!cfg.imageDigest || !cfg.vpcId) {
+      throw new Error('imageDigest and vpcId are required for ComputeStack');
     }
 
-    const vpc = this.vpc(cfg);
-    const securityGroup = new ec2.SecurityGroup(this, 'NoInbound', { vpc, allowAllOutbound: true });
+    // Default VPC, public subnets, public IPs, no NAT gateway; no inbound rule at all.
+    const securityGroup = new ec2.CfnSecurityGroup(this, 'NoInbound', {
+      vpcId: cfg.vpcId,
+      groupDescription: `${cfg.campaignId} batch hosts: egress only`,
+    });
 
     const instanceRole = new iam.Role(this, 'InstanceRole', {
       assumedBy: new iam.ServicePrincipal('ec2.amazonaws.com'),
+      // Standard ECS agent permissions, including the ECR pull of the job image and the awslogs driver.
       managedPolicies: [
         iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AmazonEC2ContainerServiceforEC2Role'),
       ],
@@ -68,8 +72,9 @@ export class ComputeStack extends Stack {
           desiredvCpus: 0,
           maxvCpus: options.maxvCpus,
           instanceTypes: [cfg.instanceType],
-          subnets: vpc.publicSubnets.map((subnet) => subnet.subnetId),
-          securityGroupIds: [securityGroup.securityGroupId],
+          ec2Configuration: [{ imageType: 'ECS_AL2023' }],
+          subnets: cfg.subnetIds,
+          securityGroupIds: [securityGroup.attrGroupId],
           instanceRole: instanceProfile.attrArn,
           launchTemplate: {
             launchTemplateId: launchTemplate.launchTemplateId,
@@ -91,38 +96,49 @@ export class ComputeStack extends Stack {
       maxvCpus: cfg.onDemandMaxVcpus,
     });
 
-    const queue = (name: string, environments: batch.CfnComputeEnvironment[]) =>
-      new batch.CfnJobQueue(this, `${name}Queue`, {
-        priority: 1,
-        state: 'ENABLED',
-        computeEnvironmentOrder: environments.map((env, index) => ({
-          order: index + 1,
-          computeEnvironment: env.ref,
-        })),
-      });
-    const queueMain = queue('Main', [spotEnv, onDemandEnv]);
-    const queueOnDemand = queue('OnDemandOnly', [onDemandEnv]);
+    // One queue: spot first, on-demand when spot cannot place the job.
+    const queue = new batch.CfnJobQueue(this, 'Queue', {
+      priority: 1,
+      state: 'ENABLED',
+      computeEnvironmentOrder: [spotEnv, onDemandEnv].map((env, index) => ({
+        order: index + 1,
+        computeEnvironment: env.ref,
+      })),
+    });
 
+    const campaign = cfg.campaignId;
     const jobRole = new iam.Role(this, 'JobRole', {
       assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com'),
     });
+    const objects = (prefix: string) => bucket.arnForObjects(`${prefix}/${campaign}/*`);
     jobRole.addToPolicy(
       new iam.PolicyStatement({
+        sid: 'ReadManifestsAndOwnResults',
         actions: ['s3:GetObject'],
-        resources: [bucket.arnForObjects(`jobs/${cfg.campaignId}/*`)],
+        resources: [objects('manifests'), objects('results'), objects('tmp')],
       }),
     );
     jobRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ['s3:PutObject', 's3:AbortMultipartUpload'],
-        resources: [bucket.arnForObjects(`raw/${cfg.campaignId}/*`)],
+        sid: 'WriteCampaignPrefixesOnly',
+        actions: ['s3:PutObject'],
+        resources: [objects('results'), objects('tmp'), objects('failed')],
       }),
     );
     jobRole.addToPolicy(
       new iam.PolicyStatement({
+        sid: 'CleanStaging',
+        actions: ['s3:DeleteObject'],
+        resources: [objects('tmp')],
+      }),
+    );
+    // Without s3:ListBucket a missing key answers 403 instead of 404, so the completion-marker check would fail.
+    // The condition key s3:prefix does not apply to HeadObject, hence no prefix condition; this exposes key names only.
+    jobRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'MarkerCheck',
         actions: ['s3:ListBucket'],
         resources: [bucket.bucketArn],
-        conditions: { StringLike: { 's3:prefix': [`raw/${cfg.campaignId}/*`] } },
       }),
     );
 
@@ -140,9 +156,12 @@ export class ComputeStack extends Stack {
 
     const variables: Record<string, string> = {
       BUCKET: bucket.bucketName,
-      CAMPAIGN_ID: cfg.campaignId,
-      SUBMISSION: 'unset',
+      CAMPAIGN_ID: campaign,
+      MANIFEST_KEY: 'unset', // overridden per submission (manifests/<campaign>/<commit>/manifest-NNN.jsonl)
       INDEX_OFFSET: '0',
+      IMAGE_DIGEST: cfg.imageDigest,
+      WALL_GUARD_SECONDS: String(cfg.wallGuardSeconds),
+      KILL_GRACE_SECONDS: String(cfg.killGraceSeconds),
       ...Object.fromEntries(THREAD_VARS.map((name) => [name, '1'])),
     };
 
@@ -151,10 +170,13 @@ export class ComputeStack extends Stack {
       platformCapabilities: ['EC2'],
       timeout: { attemptDurationSeconds: cfg.jobTimeoutSeconds },
       retryStrategy: {
-        attempts: 4,
+        attempts: cfg.jobAttempts,
+        // First match wins: 64 (commit mismatch) and 65 (integrity error) are deterministic and never retried.
         evaluateOnExit: [
+          { action: 'EXIT', onExitCode: '64' },
+          { action: 'EXIT', onExitCode: '65' },
           { action: 'RETRY', onStatusReason: 'Host EC2*' },
-          { action: 'EXIT', onReason: '*' },
+          { action: 'RETRY', onReason: '*' },
         ],
       },
       containerProperties: {
@@ -173,22 +195,10 @@ export class ComputeStack extends Stack {
       },
     });
 
-    new CfnOutput(this, 'QueueMainArn', { value: queueMain.ref });
-    new CfnOutput(this, 'QueueOnDemandArn', { value: queueOnDemand.ref });
+    new CfnOutput(this, 'QueueName', { value: queue.ref });
     new CfnOutput(this, 'JobDefinitionArn', { value: jobDefinition.ref });
     new CfnOutput(this, 'SpotEnvironmentName', { value: spotEnv.ref });
     new CfnOutput(this, 'OnDemandEnvironmentName', { value: onDemandEnv.ref });
-  }
-
-  // `vpcId` skips the lookup so synth can run offline with the placeholder account.
-  private vpc(cfg: CampaignConfig): ec2.IVpc {
-    if (cfg.vpcId) {
-      return ec2.Vpc.fromVpcAttributes(this, 'Vpc', {
-        vpcId: cfg.vpcId,
-        availabilityZones: ['a', 'b', 'c'].map((zone) => `${cfg.region}${zone}`),
-        publicSubnetIds: ['a', 'b', 'c'].map((zone) => `subnet-placeholder-${zone}`),
-      });
-    }
-    return ec2.Vpc.fromLookup(this, 'Vpc', { isDefault: true });
+    new CfnOutput(this, 'LogGroupName', { value: logGroup.logGroupName });
   }
 }
