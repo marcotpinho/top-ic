@@ -233,7 +233,7 @@ def main():
     if not args.no_plots and result.get("status") in ("completed", "trivial_optimum_reward_zero"):
         write_plot(data, points, result, output_dir / "paths.png")
         write_animation(points, result, output_dir / "paths-animation.gif")
-    campaign_repository_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    campaign_repository_commit = os.environ.get("IMAGE_COMMIT") or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     wrapper_args = [".venv/bin/python", str(SCRIPT_DIR / "run_sisr_top.py"), "--instance", str(instance_path.relative_to(ROOT)), "--output-dir", str(output_dir.relative_to(ROOT)), "--source-dir", str(source_dir), "--seed", str(args.seed), "--time-limit-seconds", str(args.time_limit_seconds)]
     if args.configuration:
         wrapper_args.extend(["--configuration", str(args.configuration.resolve())])
