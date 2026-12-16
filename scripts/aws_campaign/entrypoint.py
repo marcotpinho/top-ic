@@ -1,14 +1,18 @@
-"""Container entry point for one AWS Batch campaign job (contract: spec/cdk.md).
+"""Container entry point for one AWS Batch campaign job.
 
-Reads the job's manifest row, runs the solver command, and writes every artifact of the attempt to
-raw/<campaign>/<job_id>/attempt-NNN/ with write-once keys. status.json is always written last.
+Reads its row from a JSONL manifest (line AWS_BATCH_JOB_ARRAY_INDEX + INDEX_OFFSET), refuses to run unless the row's
+commit equals the image commit, runs the solver, and stores the result under
+    results/<campaign>/<commit>/<job_id>/        final artifacts, `_COMPLETE` written last
+    tmp/<campaign>/<commit>/<job_id>/<attempt>/  staging, removed after promotion
+    failed/<campaign>/<commit>/<job_id>/<attempt>/  failure record and log, never overwritten
+A job whose `_COMPLETE` marker exists exits 0 without running (resume). Exit codes: 0 done or already done,
+64 commit mismatch and 65 integrity error (both non-retryable in the job definition), anything else is a retryable failure.
 
-Self-test (no AWS): entrypoint.py --self-test ROW.json --store-dir DIR
+Environment: CAMPAIGN_ID, MANIFEST_KEY, and BUCKET (S3) or STORE_DIR (a local directory with the same key layout).
 """
 
 from __future__ import annotations
 
-import argparse
 import gzip
 import hashlib
 import json
@@ -22,17 +26,31 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(os.environ.get("TOPCC_ROOT", Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from jobspec import build_command, row_sha256, validate_row  # noqa: E402
+
+ROOT = Path(os.environ.get("TOPICC_CHECKOUT", Path(__file__).resolve().parents[2])).resolve()
+SCRATCH_ROOT = Path(os.environ.get("SCRATCH_DIR", ROOT / "results" / "aws"))
 KILL_GRACE_SECONDS = int(os.environ.get("KILL_GRACE_SECONDS", "30"))
-CPU_BACKSTOP_SECONDS = 60
+WALL_GUARD_SECONDS = int(os.environ.get("WALL_GUARD_SECONDS", "840"))
+CPU_BACKSTOP_SECONDS = 120
 IMDS = "http://169.254.169.254/latest"
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS")
+COMPRESS_SUFFIXES = {".json", ".jsonl", ".log", ".txt", ".csv", ".time"}
+EXIT_COMMIT_MISMATCH = 64
+EXIT_INTEGRITY = 65
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def sha256_file(path: Path) -> str:
@@ -41,10 +59,6 @@ def sha256_file(path: Path) -> str:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
-
-
-def canonical(row: dict) -> bytes:
-    return json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
 class AlreadyExists(Exception):
@@ -63,48 +77,60 @@ class S3Store:
     def get(self, key: str) -> bytes:
         return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
-    def put(self, key: str, body: bytes) -> None:
+    def exists(self, key: str) -> bool:
         try:
-            self.client.put_object(Bucket=self.bucket, Key=key, Body=body, IfNoneMatch="*")
+            self.client.head_object(Bucket=self.bucket, Key=key)
+            return True
+        except self._error as error:
+            if error.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+                return False
+            raise
+
+    def put(self, key: str, body: bytes, once: bool = True) -> None:
+        extra = {"IfNoneMatch": "*"} if once else {}
+        try:
+            self.client.put_object(Bucket=self.bucket, Key=key, Body=body, **extra)
         except self._error as error:
             if error.response["Error"]["Code"] in ("PreconditionFailed", "ConditionalRequestConflict"):
                 raise AlreadyExists(key) from error
             raise
 
-    def list_prefixes(self, prefix: str) -> list[str]:
-        names: list[str] = []
-        token = None
-        while True:
-            args = {"Bucket": self.bucket, "Prefix": prefix, "Delimiter": "/"}
-            if token:
-                args["ContinuationToken"] = token
-            page = self.client.list_objects_v2(**args)
-            names += [item["Prefix"][len(prefix):].strip("/") for item in page.get("CommonPrefixes", [])]
-            token = page.get("NextContinuationToken")
-            if not token:
-                return names
+    def delete(self, key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=key)
 
 
 class DirStore:
-    """Local stand-in for the bucket, used by --self-test."""
+    """Local directory with the bucket's key layout, for testing without AWS."""
 
-    def __init__(self, root: Path, row_path: Path):
+    def __init__(self, root: Path):
         self.root = root
-        self.row_path = row_path
 
     def get(self, key: str) -> bytes:
-        return self.row_path.read_bytes()
+        return (self.root / key).read_bytes()
 
-    def put(self, key: str, body: bytes) -> None:
+    def exists(self, key: str) -> bool:
+        return (self.root / key).is_file()
+
+    def put(self, key: str, body: bytes, once: bool = True) -> None:
         path = self.root / key
-        if path.exists():
-            raise AlreadyExists(key)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(body)
+        if once:
+            try:
+                with path.open("xb") as handle:
+                    handle.write(body)
+            except FileExistsError as error:
+                raise AlreadyExists(key) from error
+        else:
+            path.write_bytes(body)
 
-    def list_prefixes(self, prefix: str) -> list[str]:
-        base = self.root / prefix
-        return [p.name for p in base.iterdir() if p.is_dir()] if base.is_dir() else []
+    def delete(self, key: str) -> None:
+        (self.root / key).unlink(missing_ok=True)
+
+
+def make_store():
+    if os.environ.get("STORE_DIR"):
+        return DirStore(Path(os.environ["STORE_DIR"]))
+    return S3Store(os.environ["BUCKET"])
 
 
 def imds(path: str, token: str | None) -> str | None:
@@ -116,22 +142,27 @@ def imds(path: str, token: str | None) -> str | None:
         return None
 
 
-def instance_info() -> dict:
-    token = None
+def imds_token(ttl: int = 300) -> str | None:
+    request = urllib.request.Request(f"{IMDS}/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": str(ttl)})
     try:
-        request = urllib.request.Request(
-            f"{IMDS}/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": "300"}
-        )
         with urllib.request.urlopen(request, timeout=1) as response:
-            token = response.read().decode()
+            return response.read().decode()
     except (urllib.error.URLError, OSError):
-        pass
+        return None
+
+
+def host_info() -> dict:
+    token = imds_token()
     cpu = None
     try:
-        cpu = subprocess.run(["lscpu"], capture_output=True, text=True, timeout=5).stdout
-        cpu = next((line.split(":", 1)[1].strip() for line in cpu.splitlines() if line.startswith("Model name")), None)
+        text = subprocess.run(["lscpu"], capture_output=True, text=True, timeout=5).stdout
+        cpu = next((line.split(":", 1)[1].strip() for line in text.splitlines() if line.startswith("Model name")), None)
     except (OSError, subprocess.SubprocessError):
         pass
+    try:
+        threads = len(os.sched_getaffinity(0))
+    except AttributeError:
+        threads = os.cpu_count()
     return {
         "instance_id": imds("instance-id", token),
         "instance_type": imds("instance-type", token),
@@ -139,20 +170,16 @@ def instance_info() -> dict:
         "purchase_option": imds("instance-life-cycle", token),
         "cpu_model": cpu or platform.processor() or platform.machine(),
         "machine": platform.machine(),
+        "visible_cpus": threads,
+        "thread_env": {name: os.environ.get(name) for name in THREAD_VARS},
+        "batch_job_id": os.environ.get("AWS_BATCH_JOB_ID"),
+        "batch_attempt": os.environ.get("AWS_BATCH_JOB_ATTEMPT"),
     }
 
 
 def spot_interruption_notice() -> bool:
-    token = None
-    try:
-        request = urllib.request.Request(
-            f"{IMDS}/api/token", method="PUT", headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"}
-        )
-        with urllib.request.urlopen(request, timeout=1) as response:
-            token = response.read().decode()
-    except (urllib.error.URLError, OSError):
-        return False
-    return imds("spot/instance-action", token) is not None
+    token = imds_token(60)
+    return token is not None and imds("spot/instance-action", token) is not None
 
 
 def parse_time_output(text: str) -> dict:
@@ -175,140 +202,144 @@ def parse_time_output(text: str) -> dict:
     return {"cpu_seconds": cpu, "peak_rss_mb": None if rss_kb is None else rss_kb / 1024}
 
 
-def stop_reason(output_dir: Path) -> str | None:
-    """Best effort: the solver's stop kind from a minimal or full record."""
-    try:
-        record = output_dir / "record.json.gz"
-        if record.is_file():
-            with gzip.open(record, "rt") as handle:
-                return json.load(handle).get("effort", {}).get("stop_reason")
-        for name in ("result.json.gz", "result.json"):
-            path = output_dir / name
-            if path.is_file():
-                opener = gzip.open if name.endswith(".gz") else open
-                with opener(path, "rt") as handle:
-                    checkpoints = json.load(handle).get("time_checkpoints") or []
-                return checkpoints[-1].get("kind") if checkpoints else None
-    except (OSError, ValueError, AttributeError):
-        pass
-    return None
+def result_files(directory: Path) -> list[Path]:
+    names = ("result.json.gz", "result.json", "record.json.gz")
+    return [directory / name for name in names if (directory / name).is_file() and (directory / name).stat().st_size > 0]
+
+
+def read_binary_hashes() -> dict[str, str]:
+    """BINARY_SHA256 lists `<sha256>  <path relative to the image root>` lines written at build time."""
+    path = ROOT / "BINARY_SHA256"
+    hashes = {}
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            digest, _, name = line.partition("  ")
+            if digest and name:
+                hashes[name.strip()] = digest.strip()
+    return hashes
+
+
+def image_commit() -> str | None:
+    value = os.environ.get("IMAGE_COMMIT")
+    revision_file = ROOT / "REVISION"
+    if not value and revision_file.is_file():
+        value = revision_file.read_text().strip()
+    return value or None
+
+
+SOLVER_BINARIES = {"topicc": "cpp/build/topcc", "top_cc": "cpp/build/top_cc", "sisr_top": "baselines/sisr-top/source/build/solver"}
+
+
+def integrity_problems(row: dict, commit: str | None) -> list[str]:
+    problems = []
+    if not commit or commit == "unknown":
+        problems.append("image commit is missing or unknown")
+    elif row["commit"] != commit:
+        problems.append(f"commit mismatch: row {row['commit']} != image {commit}")
+    if row_sha256(row) != row.get("row_sha256"):
+        problems.append("row_sha256 mismatch")
+    instance = ROOT / row["instance"]
+    if not instance.is_file() or sha256_file(instance) != row["instance_sha256"]:
+        problems.append("instance hash mismatch")
+    binary = ROOT / SOLVER_BINARIES[row["solver"]]
+    expected = read_binary_hashes().get(SOLVER_BINARIES[row["solver"]])
+    if not binary.is_file():
+        problems.append(f"solver binary missing: {SOLVER_BINARIES[row['solver']]}")
+    elif expected is None:
+        problems.append("BINARY_SHA256 has no entry for the solver binary")
+    elif sha256_file(binary) != expected:
+        problems.append("solver binary hash mismatch")
+    return problems
 
 
 def run_command(row: dict, output_dir: Path, log_path: Path, state: dict) -> dict:
-    command = [part.replace("{output_dir}", str(output_dir)) for part in row["command"]]
+    command = build_command(row, str(output_dir.relative_to(ROOT)) if row["solver"] == "topicc" else str(output_dir))
     time_file = log_path.with_suffix(".time")
-    timer = ["/usr/bin/time", "-l" if sys.platform == "darwin" else "-v", "-o", str(time_file)]
-    if not Path("/usr/bin/time").exists():
-        timer = []
-    cpu_limit = int(row["cpu_limit"])
-    guard = int(row["wall_guard"])
+    timer = ["/usr/bin/time", "-l" if sys.platform == "darwin" else "-v", "-o", str(time_file)] if Path("/usr/bin/time").exists() else []
+    cpu_limit = int(row["budget_value"]) + CPU_BACKSTOP_SECONDS
 
     def limits() -> None:
         os.setsid()
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit + CPU_BACKSTOP_SECONDS, cpu_limit + 2 * CPU_BACKSTOP_SECONDS))
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit + CPU_BACKSTOP_SECONDS))
 
+    env = os.environ.copy()
+    env.update({name: "1" for name in THREAD_VARS})
     started = time.monotonic()
+    killed_by_guard = False
     with log_path.open("wb") as log:
-        process = subprocess.Popen(
-            [*timer, *command], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, preexec_fn=limits
-        )
+        process = subprocess.Popen([*timer, *command], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, preexec_fn=limits)
         state["process"] = process
-        killed_by_guard = False
         try:
-            process.wait(timeout=guard + KILL_GRACE_SECONDS)
+            process.wait(timeout=WALL_GUARD_SECONDS)
         except subprocess.TimeoutExpired:
             killed_by_guard = True
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
-    wall = time.monotonic() - started
+            os.killpg(process.pid, signal.SIGTERM)
+            try:
+                process.wait(timeout=KILL_GRACE_SECONDS)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
     measured = parse_time_output(time_file.read_text()) if time_file.is_file() else {}
     return {
-        "exit_code": process.returncode,
-        "killed_by_guard": killed_by_guard,
-        "wall_seconds": wall,
-        "cpu_seconds": measured.get("cpu_seconds"),
-        "peak_rss_mb": measured.get("peak_rss_mb"),
-        "command": command,
+        "exit_code": process.returncode, "killed_by_guard": killed_by_guard, "wall_seconds": time.monotonic() - started,
+        "cpu_seconds": measured.get("cpu_seconds"), "peak_rss_mb": measured.get("peak_rss_mb"), "command": command,
     }
 
 
-def outcome_for(row: dict, result: dict, terminated: bool) -> str:
-    code = result["exit_code"]
+def outcome_for(result: dict, terminated: bool, produced: bool) -> str:
     if terminated:
         return "terminated"
     if result["killed_by_guard"]:
         return "wall_kill"
-    if code == 0:
-        return "ok"
+    code = result["exit_code"]
     if code in (137, -9):
-        return "oom"
-    if code == 2 and row["solver"] == "topicc":
-        return "usage_error"
-    if code == 1 and row["solver"] == "topicc":
-        return "empty_front"
-    return "solver_error"
+        return "oom_or_killed"
+    if code != 0:
+        return "solver_error"
+    return "ok" if produced else "no_result"
+
+
+def stage_files(scratch: Path, log_path: Path) -> dict[str, bytes]:
+    """Files to store, text ones gzipped; relative name -> bytes."""
+    files = {}
+    paths = [(p.relative_to(scratch).as_posix(), p) for p in sorted(scratch.rglob("*")) if p.is_file() and not p.name.startswith(".")]
+    paths += [(name, path) for name, path in (("run.log", log_path), ("time.txt", log_path.with_suffix(".time"))) if path.is_file()]
+    for name, path in paths:
+        body = path.read_bytes()
+        if path.suffix in COMPRESS_SUFFIXES:
+            body, name = gzip.compress(body, 6, mtime=0), name + ".gz"
+        files[name] = body
+    return files
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--self-test", metavar="ROW_JSON")
-    parser.add_argument("--store-dir")
-    args = parser.parse_args()
+    os.environ.update({name: "1" for name in THREAD_VARS})
+    store = make_store()
+    campaign = os.environ["CAMPAIGN_ID"]
+    index = int(os.environ.get("AWS_BATCH_JOB_ARRAY_INDEX", "0")) + int(os.environ.get("INDEX_OFFSET", "0"))
+    lines = store.get(os.environ["MANIFEST_KEY"]).decode().splitlines()
+    row = json.loads(lines[index])
+    validate_row(row)
+    if row["campaign"] != campaign:
+        raise SystemExit(f"row campaign {row['campaign']} != CAMPAIGN_ID {campaign}")
 
-    if args.self_test:
-        row_path = Path(args.self_test)
-        store = DirStore(Path(args.store_dir or "self-test-store"), row_path)
-        campaign, submission, index = "self-test", "s000", 0
-    else:
-        campaign = os.environ["CAMPAIGN_ID"]
-        submission = os.environ["SUBMISSION"]
-        index = int(os.environ.get("AWS_BATCH_JOB_ARRAY_INDEX", "0")) + int(os.environ.get("INDEX_OFFSET", "0"))
-        store = S3Store(os.environ["BUCKET"])
+    job_id, commit = row["job_id"], row["commit"]
+    base = f"{campaign}/{commit}/{job_id}"
+    final, marker = f"results/{base}", f"results/{base}/_COMPLETE"
+    attempt = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{os.environ.get('AWS_BATCH_JOB_ID', uuid.uuid4().hex[:8])}"
+    if store.exists(marker):
+        print(f"{job_id}: _COMPLETE exists, skipping", file=sys.stderr)
+        return 0
 
-    row = json.loads(store.get(f"jobs/{campaign}/{submission}/{index}.json"))
-    job_id = row["job_id"]
-    base = f"raw/{campaign}/{job_id}"
-    attempts = [int(name.split("-")[1]) for name in store.list_prefixes(f"{base}/") if re.fullmatch(r"attempt-\d+", name)]
-    attempt = max(attempts, default=0) + 1
-    prefix = f"{base}/attempt-{attempt:03d}"
-
-    def upload(name: str, body: bytes) -> str:
-        store.put(f"{prefix}/{name}", body)
-        return hashlib.sha256(body).hexdigest()
-
-    row_sha = hashlib.sha256(canonical({k: v for k, v in row.items() if k != "row_sha256"})).hexdigest()
-    binary = Path(os.environ.get("TOPCC_BIN", ROOT / "cpp" / "build" / "topcc"))
-    problems = []
-    if row_sha != row.get("row_sha256"):
-        problems.append("row_sha256 mismatch")
-    instance_file = ROOT / row["instance"]
-    if not instance_file.is_file() or sha256_file(instance_file) != row["instance_sha256"]:
-        problems.append("instance hash mismatch")
-    revision_file = ROOT / "REVISION"
-    if row.get("solver_revision") and revision_file.is_file() and revision_file.read_text().strip() != row["solver_revision"]:
-        problems.append("solver revision mismatch")
-    expected_binary = ROOT / "BINARY_SHA256"
-    binary_sha = sha256_file(binary) if binary.is_file() else None
-    if expected_binary.is_file() and binary_sha != expected_binary.read_text().strip():
-        problems.append("binary hash mismatch")
-
-    started = {
-        "job_id": job_id,
-        "attempt": attempt,
-        "submission": submission,
-        "row_sha256": row_sha,
-        "image_digest": os.environ.get("IMAGE_DIGEST"),
-        "binary_sha256": binary_sha,
-        "started_at": utc_now(),
-        **instance_info(),
+    info = {
+        "job_id": job_id, "row": row, "row_sha256": row["row_sha256"], "seed": row["seed"], "instance_sha256": row["instance_sha256"],
+        "code_commit": row["commit"], "image_commit": image_commit(), "image_digest": os.environ.get("IMAGE_DIGEST"),
+        "sisr_revision": (ROOT / "SISR_REVISION").read_text().strip() if (ROOT / "SISR_REVISION").is_file() else None,
+        "binary_sha256": read_binary_hashes(), "attempt_id": attempt, "started_at": utc_now(), **host_info(),
     }
-    upload("started.json", json.dumps(started, indent=2).encode())
-
-    status: dict = {"job_id": job_id, "attempt": attempt}
-    files: dict[str, str] = {}
-    scratch = ROOT / "results" / "aws" / job_id / f"attempt-{attempt:03d}"
+    scratch = SCRATCH_ROOT / job_id / attempt
     scratch.mkdir(parents=True, exist_ok=True)
-    log_path = scratch.parent / f"attempt-{attempt:03d}.log"
+    log_path = scratch.parent / f"{attempt}.log"
     state: dict = {"terminated": False}
 
     def on_term(signum, frame):
@@ -320,38 +351,58 @@ def main() -> int:
 
     signal.signal(signal.SIGTERM, on_term)
 
+    commit_now = image_commit()
+    problems = integrity_problems(row, commit_now)
+    status: dict = {}
     if problems:
-        status.update(outcome="integrity_error", problems=problems, exit_code=1)
         log_path.write_text("\n".join(problems) + "\n")
+        status = {"outcome": "integrity_error", "problems": problems, "exit_code": EXIT_COMMIT_MISMATCH if any("commit" in p for p in problems) else EXIT_INTEGRITY}
     else:
         result = run_command(row, scratch, log_path, state)
-        status.update(
-            outcome=outcome_for(row, result, state["terminated"]),
-            stop_reason=stop_reason(scratch),
-            exit_code=result["exit_code"],
-            wall_seconds=result["wall_seconds"],
-            cpu_seconds=result["cpu_seconds"],
-            peak_rss_mb=result["peak_rss_mb"],
-            spot_interruption_notice=state.get("spot_notice"),
-        )
+        produced = bool(result_files(scratch))
+        status = {
+            "outcome": outcome_for(result, state["terminated"], produced), "exit_code": result["exit_code"],
+            "wall_seconds": result["wall_seconds"], "cpu_seconds": result["cpu_seconds"], "peak_rss_mb": result["peak_rss_mb"],
+            "command": result["command"], "spot_interruption_notice": state.get("spot_notice"),
+        }
+    status["finished_at"] = utc_now()
+    info["status"] = status
+    files = stage_files(scratch, log_path)
 
-    for path in sorted(p for p in scratch.rglob("*") if p.is_file() and not p.name.startswith(".")):
-        files[path.relative_to(scratch).as_posix()] = upload(path.relative_to(scratch).as_posix(), path.read_bytes())
-    files["run.log"] = upload("run.log", log_path.read_bytes() if log_path.is_file() else b"")
-    files["row.json"] = upload("row.json", json.dumps(row, indent=2, sort_keys=True).encode())
-    files["job-info.json"] = upload(
-        "job-info.json",
-        json.dumps({k: row.get(k) for k in ("job_id", "solver", "variant", "seed", "regime", "radius")} | {"attempt": attempt, "submission": submission}, indent=2).encode(),
-    )
-    status.update(files=files, finished_at=utc_now())
-    upload("status.json", json.dumps(status, indent=2).encode())
-    code = int(status.get("exit_code") or 0)
-    return 128 - code if code < 0 else code
+    if status["outcome"] != "ok":
+        failure_prefix = f"failed/{base}/{attempt}"
+        for name, body in files.items():
+            store.put(f"{failure_prefix}/{name}", body)
+        store.put(f"{failure_prefix}/failure.json", json.dumps(info, indent=2, sort_keys=True).encode())
+        print(f"{job_id}: {status['outcome']}, record in {failure_prefix}", file=sys.stderr)
+        code = status.get("exit_code")
+        return code if isinstance(code, int) and code > 0 else 1
+
+    stage = f"tmp/{base}/{attempt}"
+    digests = {}
+    for name, body in files.items():
+        store.put(f"{stage}/{name}", body)
+        digests[name] = sha256_bytes(body)
+    info["files"] = digests
+    job_info = json.dumps(info, indent=2, sort_keys=True).encode()
+    store.put(f"{stage}/job-info.json", job_info)
+    try:
+        for name, body in {**files, "job-info.json": job_info}.items():
+            try:
+                store.put(f"{final}/{name}", body)
+            except AlreadyExists:
+                print(f"{job_id}: {name} already promoted by another attempt", file=sys.stderr)
+        store.put(marker, json.dumps({"job_id": job_id, "attempt_id": attempt, "files": digests, "completed_at": utc_now()}, indent=2).encode())
+    except AlreadyExists:
+        print(f"{job_id}: completed by another attempt", file=sys.stderr)
+    for name in [*files, "job-info.json"]:
+        try:
+            store.delete(f"{stage}/{name}")
+        except Exception as error:  # lifecycle removes tmp/ anyway
+            print(f"could not delete staged {name}: {error}", file=sys.stderr)
+    print(f"{job_id}: complete, {final}", file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except AlreadyExists as error:
-        print(f"attempt key already exists: {error}", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())

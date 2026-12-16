@@ -1,7 +1,10 @@
-"""Build the linux/arm64 campaign image, push it to ECR and record its digest.
+"""Build the linux/arm64 campaign image, locally or for ECR.
 
-Works from macOS (Apple Silicon builds natively, Intel uses QEMU) and from Linux. Requires docker with buildx
-and the AWS CLI. Writes results/manifests/<campaign>/build-info.json and updates aws-config.json when present.
+Local (no AWS, no network beyond base-image pulls):  build_image.py --load
+Push to ECR (after the storage stack exists):         build_image.py --push --repository <ECR repo> --account <ID>
+
+The push mode needs the AWS CLI for the ECR login and the digest lookup; --dry-run prints every command
+and runs none of them. The image is tagged with the code commit (ECR tags are immutable).
 """
 
 from __future__ import annotations
@@ -14,11 +17,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+MAIN_CHECKOUT_HINT = "the checkout that holds the gitignored maps/ and baselines/"
 
 
-def run(command: list[str], **kwargs) -> subprocess.CompletedProcess:
+def run(command: list[str], dry: bool, **kwargs) -> subprocess.CompletedProcess | None:
     print("+", " ".join(command), file=sys.stderr)
-    return subprocess.run(command, check=True, text=True, **kwargs)
+    return None if dry else subprocess.run(command, check=True, text=True, **kwargs)
 
 
 def output(command: list[str], cwd: Path = ROOT) -> str:
@@ -26,85 +30,64 @@ def output(command: list[str], cwd: Path = ROOT) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--campaign-id", required=True)
-    parser.add_argument("--repository", required=True, help="ECR repository name, as in the storage stack output")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--load", action="store_true", help="build into the local docker image store, no push, no AWS")
+    mode.add_argument("--push", action="store_true", help="build and push to ECR")
+    parser.add_argument("--campaign-id", default="local")
+    parser.add_argument("--maps-dir", type=Path, default=ROOT / "maps/chao/official", help=f"Chao instances ({MAIN_CHECKOUT_HINT})")
+    parser.add_argument("--sisr-dir", type=Path, default=ROOT / "baselines/sisr-top", help=f"pinned SISR-TOP checkout ({MAIN_CHECKOUT_HINT})")
+    parser.add_argument("--repository", help="ECR repository name (stack output)")
+    parser.add_argument("--account", help="AWS account id for the registry (--push)")
     parser.add_argument("--region", default="us-east-2")
-    parser.add_argument("--tag", help="image tag (default: short commit)")
-    parser.add_argument("--top-cc-root", type=Path, help="pinned TOP-CC checkout (with .git), needed by TOP-CC rows")
-    parser.add_argument("--allow-dirty", action="store_true", help="build from a dirty tree and record dirty=true")
-    parser.add_argument("--dry-run", action="store_true", help="print the commands without running them")
+    parser.add_argument("--tag", help="image tag (default: the full commit)")
+    parser.add_argument("--allow-dirty", action="store_true", help="build a dirty tree; recorded in build-info.json")
+    parser.add_argument("--dry-run", action="store_true", help="print the commands only")
     args = parser.parse_args()
+
+    for path, what in ((args.maps_dir, "--maps-dir"), (args.sisr_dir / "source/.git", "--sisr-dir (source/.git)"), (args.sisr_dir / "campaign.patch", "--sisr-dir (campaign.patch)")):
+        if not path.exists():
+            raise SystemExit(f"{what} not found: {path}")
+    if args.push and not (args.repository and args.account):
+        parser.error("--push needs --repository and --account")
 
     revision = output(["git", "rev-parse", "HEAD"])
     dirty = bool(output(["git", "status", "--porcelain", "--untracked-files=no"]))
     if dirty and not args.allow_dirty:
-        raise SystemExit("working tree has tracked changes; commit them or pass --allow-dirty (recorded in build-info)")
-    tag = args.tag or revision[:12]
-
-    account = "000000000000" if args.dry_run else output(
-        ["aws", "sts", "get-caller-identity", "--query", "Account", "--output", "text", "--region", args.region]
-    )
-    registry = f"{account}.dkr.ecr.{args.region}.amazonaws.com"
-    image = f"{registry}/{args.repository}:{tag}"
+        raise SystemExit("working tree has tracked changes; commit them or pass --allow-dirty (the image is built from the working tree, labelled with HEAD)")
+    tag = args.tag or revision
+    registry = f"{args.account}.dkr.ecr.{args.region}.amazonaws.com" if args.push else None
+    image = f"{registry}/{args.repository}:{tag}" if args.push else f"top-icc-campaign:{tag}"
 
     build = [
-        "docker", "buildx", "build",
-        "--platform", "linux/arm64",
-        "--provenance=false",
+        "docker", "buildx", "build", "--platform", "linux/arm64", "--provenance=false",
         "--build-arg", f"GIT_REVISION={revision}",
-        "-t", image,
-        "--push",
+        "--build-context", f"chao={args.maps_dir}", "--build-context", f"sisr={args.sisr_dir}",
+        "-t", image, "--push" if args.push else "--load", str(ROOT),
     ]
-    top_cc_revision = None
-    if args.top_cc_root:
-        build += ["--build-context", f"topcc={args.top_cc_root}"]
-        top_cc_revision = output(["git", "rev-parse", "HEAD"], cwd=args.top_cc_root)
-    build.append(str(ROOT))
-
+    if args.push:
+        password = "<ecr-password>" if args.dry_run else output(["aws", "ecr", "get-login-password", "--region", args.region])
+        print(f"+ aws ecr get-login-password | docker login --username AWS {registry}", file=sys.stderr)
+        if not args.dry_run:
+            run(["docker", "login", "--username", "AWS", "--password-stdin", registry], False, input=password)
+    run(build, args.dry_run)
     if args.dry_run:
-        print("+ aws ecr get-login-password | docker login", registry)
-        print("+", " ".join(build))
         return 0
 
-    password = output(["aws", "ecr", "get-login-password", "--region", args.region])
-    run(["docker", "login", "--username", "AWS", "--password-stdin", registry], input=password)
-    run(build)
-
-    digest = output([
-        "aws", "ecr", "describe-images", "--region", args.region, "--repository-name", args.repository,
-        "--image-ids", f"imageTag={tag}", "--query", "imageDetails[0].imageDigest", "--output", "text",
-    ])
-    binary_sha = None
-    try:
-        binary_sha = output([
-            "docker", "run", "--rm", "--platform", "linux/arm64", "--entrypoint", "cat",
-            f"{registry}/{args.repository}@{digest}", "/opt/topicc/BINARY_SHA256",
+    info = {"campaign_id": args.campaign_id, "image": image, "tag": tag, "revision": revision, "dirty": dirty,
+            "builtAt": datetime.now(timezone.utc).isoformat()}
+    if args.push:
+        info["imageDigest"] = output([
+            "aws", "ecr", "describe-images", "--region", args.region, "--repository-name", args.repository,
+            "--image-ids", f"imageTag={tag}", "--query", "imageDetails[0].imageDigest", "--output", "text",
         ])
-    except subprocess.CalledProcessError:
-        print("could not read BINARY_SHA256 from the image; the entry point still records it per attempt", file=sys.stderr)
-
-    info = {
-        "campaign_id": args.campaign_id,
-        "image": f"{registry}/{args.repository}",
-        "tag": tag,
-        "imageDigest": digest,
-        "revision": revision,
-        "dirty": dirty,
-        "binarySha256": binary_sha,
-        "topCcRevision": top_cc_revision,
-        "builtAt": datetime.now(timezone.utc).isoformat(),
-    }
+    info["binarySha256"] = output(["docker", "run", "--rm", "--platform", "linux/arm64", "--entrypoint", "cat", image, "/opt/topicc/BINARY_SHA256"]).splitlines()
     directory = ROOT / "results" / "manifests" / args.campaign_id
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "build-info.json").write_text(json.dumps(info, indent=2) + "\n")
-    config = directory / "aws-config.json"
-    if config.is_file():
-        data = json.loads(config.read_text())
-        data.update({k: info[k] for k in ("imageDigest", "revision", "binarySha256")})
-        config.write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps(info, indent=2))
-    print(f"\ncdk deploy with: -c imageDigest={digest}")
+    if args.push:
+        print(f"\ncdk deploy with: -c imageDigest={info['imageDigest']}")
     return 0
 
 
