@@ -35,7 +35,7 @@ def main() -> int:
     mode.add_argument("--load", action="store_true", help="build into the local docker image store, no push, no AWS")
     mode.add_argument("--push", action="store_true", help="build and push to ECR")
     parser.add_argument("--campaign-id", default="local")
-    parser.add_argument("--maps-dir", type=Path, default=ROOT / "maps/chao/official", help=f"Chao instances ({MAIN_CHECKOUT_HINT})")
+    parser.add_argument("--maps-dir", type=Path, default=ROOT / "maps/chao/official", help=f"directory with the Chao instance JSONs, i.e. maps/chao/official ({MAIN_CHECKOUT_HINT})")
     parser.add_argument("--sisr-dir", type=Path, default=ROOT / "baselines/sisr-top", help=f"pinned SISR-TOP checkout ({MAIN_CHECKOUT_HINT})")
     parser.add_argument("--repository", help="ECR repository name (stack output)")
     parser.add_argument("--account", help="AWS account id for the registry (--push)")
