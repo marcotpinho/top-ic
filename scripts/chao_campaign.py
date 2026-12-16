@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from script_paths import SCRIPT_DIR, TOPICC_ROOT as ROOT, TOPCC_ROOT
+from script_paths import SCRIPT_DIR, TOPICC_ROOT as ROOT
 
 DATASET = ROOT / "results/manifests/chao-dataset.json"
 INVENTORY = ROOT / "results/manifests/chao-inventory.csv"
@@ -48,8 +48,8 @@ def validator_icc():
 def validator_topcc():
     code = (
         f"import json,sys; from pathlib import Path; sys.path.insert(0,{str(SCRIPT_DIR)!r}); "
-        "from campaign_validate import validate; p=Path(sys.argv[1]); d=json.loads((p/'result.json').read_text()); "
-        "v=validate(p/'result.json'); expected=len(d.get('kinematic_solutions',[])) if d.get('algorithm')=='TOPCC-matched' else len(d.get('solutions',[])); "
+        "from campaign_validate import validate, read_result, result_path; p=Path(sys.argv[1]); r=result_path(p/'result.json'); d=read_result(r); "
+        "v=validate(r); expected=len(d.get('kinematic_solutions',[])) if d.get('algorithm','').startswith('TOPCC-matched') else len(d.get('solutions',[])); "
         "assert v['validated_count']==expected"
     )
     return [sys.executable, "-c", code, "{output_dir}"]
@@ -130,17 +130,16 @@ def topicc_job(row, regime, alpha, seed=42, seconds=600, variant="TOPICC-full", 
 def topcc_job(row, method, alpha, seed=42, seconds=600):
     instance, data, diameter, tref = chao_context(row)
     radius = alpha * diameter
-    cc_python = TOPCC_ROOT / ".venv/bin/python"
     command = [
-        str(cc_python), str(SCRIPT_DIR / "top_cc_baseline/run_top_cc.py"), "--instance", str(instance),
-        "--output-dir", "{output_dir}", "--topicc-root", str(ROOT), "--max-seconds", str(seconds),
+        sys.executable, str(SCRIPT_DIR / "top_cc_baseline/run_top_cc.py"), "--instance", str(instance),
+        "--output-dir", "{output_dir}", "--max-seconds", str(seconds),
         "--seed", str(seed), "--speed", str(V_REF), "--comm-range", f"{radius:.17g}",
     ]
     if method in {"TOPCC-matched", "TOPCC-matched-reward-only"}:
         command.append("--matched")
     if method == "TOPCC-matched-reward-only":
         command.append("--reward-only")
-    revision = git_revision(TOPCC_ROOT)
+    revision = git_revision()
     return {
         "kind": "generic", "experiment": "E3", "variant": method, "instance_id": row["id"],
         "instance": str(instance), "instance_sha256": sha256(instance), "source_sha256": row["source_sha256"],

@@ -116,7 +116,7 @@ def _hypervolume_metadata(data, problem_data, algorithm):
 def validate(path):
     data = read_result(path)
     algorithm = data.get("algorithm", "TOP-ICC")
-    matched = algorithm == "TOPCC-matched"
+    matched = algorithm in {"TOPCC-matched", "TOPCC-matched-reward-only"}
     native = algorithm.startswith("TOPCC") and not matched
     problem = json.loads(Path(data["instance"]).read_text()) if "instance" in data else data["problem"]
     solutions = data.get("kinematic_solutions", []) if matched else data.get("solutions", []) if native else data.get("front", [])
