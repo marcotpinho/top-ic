@@ -1,5 +1,6 @@
 // Core value types mirroring the Python entities (frozen dataclasses).
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <map>
