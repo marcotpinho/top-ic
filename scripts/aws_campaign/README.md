@@ -207,7 +207,7 @@ A second run exits 0 with "_COMPLETE exists". A wrong `IMAGE_COMMIT` exits 64, a
 
 ## Known limits and open items
 
-* The image has not been built here (no Docker in the authoring environment); the first `build_image.py --load` is the first real test of the Dockerfile, in particular
-  `make -C cpp` (needs the `top_cc` sources and `-lz`), `prepare_sisr_top.py` under clang, and the pinned wheels.
+* The image was built locally (arm64, Colima) and one job of each baseline solver (TOP-CC native, TOP-CC matched, SISR-TOP, 20 s, `--cpus 1`) ran to `_COMPLETE` in `STORE_DIR` mode; a second run skipped. Observed: CPU/wall about 1.0, peak RSS about 121 MB (TOP-CC native). Not run in the container: TOP-ICC rows and `--build-arg` builds with a dirty tree.
+  Build with `--maps-dir <repo>/maps/chao/official`; the image rebuilds the SISR-TOP solver itself (a host-built `source/build` is deleted first).
 * Prices, memory per job (`jobMemoryMiB`) and per-job overhead are placeholders to calibrate in a pilot.
 * Numba kernels (TOP-ICC rows) may JIT-compile in every job, since the image sets no on-disk cache; unmeasured.
