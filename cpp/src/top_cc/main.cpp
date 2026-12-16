@@ -7,6 +7,7 @@
 #include <string>
 
 #include "harness.hpp"
+#include "matched_variant.hpp"
 
 namespace {
 
@@ -93,7 +94,6 @@ Options parse(int argc, char** argv) {
   if (o.speed <= 0) throw std::invalid_argument("--speed must be positive");
   if (o.archive_size < 1) throw std::invalid_argument("--archive-size must be positive");
   if (o.max_seconds <= 0) throw std::invalid_argument("--max-seconds must be positive");
-  if (o.matched) throw std::invalid_argument("--matched is not implemented yet");
   return o;
 }
 
@@ -107,6 +107,10 @@ int main(int argc, char** argv) {
         return 0;
       }
     Options options = parse(argc, argv);
+    if (options.matched) {
+      topcc::cc::MatchedVariant matched(options.reward_only);
+      return topcc::cc::run_top_cc(options, matched);
+    }
     topcc::cc::Variant native;
     return topcc::cc::run_top_cc(options, native);
   } catch (const std::exception& e) {
