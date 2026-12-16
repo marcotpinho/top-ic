@@ -10,7 +10,7 @@
 - Check the current branch, revision and working-tree status before changing code. Preserve unrelated changes.
 - Use Graphify, when available, for targeted symbol, dependency and call-path queries. Check that the index corresponds to the active checkout; fall back to `rg`, targeted file reads and Git when it is unavailable, stale or insufficient.
 - Verify behavior in the actual source. Do not load an entire graph, generated report, dataset, log directory or result archive into context. Retrieve the smallest relevant excerpts and expand only as needed.
-- Keep the graph code-only by default: prioritize `scripts/` and relevant `tst/` files; exclude generated results, maps, benchmark data, figures, environments and third-party sources. Avoid LLM-based indexing unless explicitly authorized.
+- Keep the graph code-only by default: prioritize `src/` and relevant `scripts/` and `tst/` files; exclude generated results, maps, benchmark data, figures, environments and third-party sources. Avoid LLM-based indexing unless explicitly authorized.
 - Refresh affected graph data after structural changes using the installed tool's supported commands. Do not regenerate it after every minor edit or maintain a second manual symbol index.
 
 ## Agent loop
@@ -30,7 +30,7 @@
 
 ## Code and experiment integrity
 
-- Preserve the approved TOP-ICC contract summarized in `ARCHITECTURE.md`. Changes to scientific assumptions, objectives, feasible sets or experimental protocols require explicit authorization.
+- Changes to scientific assumptions, objectives, feasible sets or experimental protocols require explicit authorization.
 - Keep permanent solver improvements distinct from experimental variants. Respect the active branch and requested integration strategy; do not merge, push, discard local work or interrupt active campaigns without authorization.
 - Do not create or run unit tests unless the current task explicitly authorizes them. Use the requested validation protocol; report tests not run. Avoid unnecessary comments; use a short comment only for obscure logic.
 - Run new TOP-ICC experiments through `scripts/run_experiment.py` or the campaign runner that invokes it. Preserve the requested reproduction script, run log, run info, result JSON, neighborhood log, plots, animation and README under `results/`.
@@ -41,7 +41,32 @@
 ## Route visualization
 
 - Save all standalone figures and previews in the project workspace under `figures/`.
-- For route plots, follow [ROUTE_VISUALIZATION.md](ROUTE_VISUALIZATION.md).
+- Use `plot_route_and_rssi_comparison` in `scripts/top_icc/core/visualization/visualization.py` as the basis for manuscript route plots.
+- To regenerate the paper figures from the frozen artifacts, choose a new output directory. Use `--figures` with figure numbers to render a subset, or add `--animate` to export the corresponding route MP4s.
+
+  ```sh
+  PYTHONPATH=scripts .venv/bin/python -m top_icc.core.visualization.visualization --output figures/paper-rendered
+  ```
+
+  Rendering Figure 4 also exports `figure_deadline_thresholds.csv` in the destination directory.
+
+- To plot one saved result, run from the project root, replacing the input and choosing an output directory that does not already exist:
+
+  ```sh
+  PYTHONPATH=scripts .venv/bin/python -m top_icc.core.visualization.visualization --tc-results path/to/result.json --regime-labels C0 --output figures/case-c0
+  ```
+
+- To compare several configurations, pass the result files in column order and one label per file:
+
+  ```sh
+  PYTHONPATH=scripts .venv/bin/python -m top_icc.core.visualization.visualization --tc-results path/to/c0/result.json path/to/c1/result.json path/to/c2/result.json path/to/off/result.json --regime-labels C0 C1 C2 Off --output figures/case-comparison
+  ```
+
+- Results in a comparison must use the same physical instance and communication radius. The plot selects the highest-reward saved front solution, breaking ties by mean completion time. Each column shows all agents' trajectories above pairwise RSSI. The output directory contains `tc-contact-sweep.pdf` and `tc-contact-sweep.png`.
+- To show a temporal relay over two frames, pass one result with `--relay-frames FIRST_TIME SECOND_TIME --relay-agents SOURCE RELAY RECEIVER --solution-index INDEX`. Agent numbers are one-based, the solution index is zero-based, and the two times must correspond to validated events carrying the same update.
+
+
+
 
 ## graphify
 
