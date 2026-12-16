@@ -1,4 +1,4 @@
-import { CfnOutput, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
+import { CfnOutput, RemovalPolicy, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import * as batch from 'aws-cdk-lib/aws-batch';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecr from 'aws-cdk-lib/aws-ecr';
@@ -55,10 +55,21 @@ export class ComputeStack extends Stack {
       roles: [instanceRole.roleName],
     });
 
+    // Hop limit 2 lets containers reach IMDS through the ECS agent's bridge (the entry point reads instance metadata).
+    // Tradeoff: any process in a container can then read the instance role credentials; the instance role is the stock
+    // ECS one and the job images run only this repository's code.
+    // The public IP is requested in the template's network interface (hosts have no NAT gateway); the security group
+    // therefore belongs to that interface and is not repeated in the compute resources.
     const launchTemplate = new ec2.LaunchTemplate(this, 'Hosts', {
       httpTokens: ec2.LaunchTemplateHttpTokens.REQUIRED,
       httpPutResponseHopLimit: 2,
+      associatePublicIpAddress: true,
+      securityGroup: ec2.SecurityGroup.fromSecurityGroupId(this, 'NoInboundRef', securityGroup.attrGroupId),
     });
+    // Instance and volume tag specifications, so the hosts and their EBS volumes carry the cost-allocation tags.
+    Tags.of(launchTemplate).add('Project', 'topicc-campaign');
+    Tags.of(launchTemplate).add('Campaign', cfg.campaignId);
+    Tags.of(launchTemplate).add('Name', `${cfg.campaignId}-batch-host`);
 
     const tags = { Project: 'topicc-campaign', Campaign: cfg.campaignId };
     const environment = (options: EnvironmentOptions) =>
@@ -74,7 +85,6 @@ export class ComputeStack extends Stack {
           instanceTypes: [cfg.instanceType],
           ec2Configuration: [{ imageType: 'ECS_AL2023' }],
           subnets: cfg.subnetIds,
-          securityGroupIds: [securityGroup.attrGroupId],
           instanceRole: instanceProfile.attrArn,
           launchTemplate: {
             launchTemplateId: launchTemplate.launchTemplateId,
@@ -96,7 +106,8 @@ export class ComputeStack extends Stack {
       maxvCpus: cfg.onDemandMaxVcpus,
     });
 
-    // One queue: spot first, on-demand when spot cannot place the job.
+    // One queue: spot first, on-demand when spot cannot place the job. On-demand is a small bounded fallback;
+    // the total ceiling is spotMaxVcpus + onDemandMaxVcpus.
     const queue = new batch.CfnJobQueue(this, 'Queue', {
       priority: 1,
       state: 'ENABLED',
@@ -115,21 +126,14 @@ export class ComputeStack extends Stack {
       new iam.PolicyStatement({
         sid: 'ReadManifestsAndOwnResults',
         actions: ['s3:GetObject'],
-        resources: [objects('manifests'), objects('results'), objects('tmp')],
+        resources: [objects('manifests'), objects('results')],
       }),
     );
     jobRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'WriteCampaignPrefixesOnly',
         actions: ['s3:PutObject'],
-        resources: [objects('results'), objects('tmp'), objects('failed')],
-      }),
-    );
-    jobRole.addToPolicy(
-      new iam.PolicyStatement({
-        sid: 'CleanStaging',
-        actions: ['s3:DeleteObject'],
-        resources: [objects('tmp')],
+        resources: [objects('results'), objects('failed')],
       }),
     );
     // Without s3:ListBucket a missing key answers 403 instead of 404, so the completion-marker check would fail.
@@ -142,17 +146,30 @@ export class ComputeStack extends Stack {
       }),
     );
 
-    const executionRole = new iam.Role(this, 'ExecutionRole', {
-      assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com'),
-      managedPolicies: [
-        iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AmazonECSTaskExecutionRolePolicy'),
-      ],
-    });
-
     const logGroup = new logs.LogGroup(this, 'Logs', {
       retention: logs.RetentionDays.ONE_WEEK,
       removalPolicy: RemovalPolicy.DESTROY,
     });
+
+    // Inline replacement of AmazonECSTaskExecutionRolePolicy, scoped to this repository and this log group.
+    const executionRole = new iam.Role(this, 'ExecutionRole', {
+      assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com'),
+    });
+    executionRole.addToPolicy(new iam.PolicyStatement({ sid: 'EcrToken', actions: ['ecr:GetAuthorizationToken'], resources: ['*'] }));
+    executionRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'EcrPullThisRepository',
+        actions: ['ecr:BatchCheckLayerAvailability', 'ecr:GetDownloadUrlForLayer', 'ecr:BatchGetImage'],
+        resources: [repository.repositoryArn],
+      }),
+    );
+    executionRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: 'LogsToThisGroup',
+        actions: ['logs:CreateLogStream', 'logs:PutLogEvents'],
+        resources: [logGroup.logGroupArn],
+      }),
+    );
 
     const variables: Record<string, string> = {
       BUCKET: bucket.bucketName,
@@ -168,13 +185,18 @@ export class ComputeStack extends Stack {
     const jobDefinition = new batch.CfnJobDefinition(this, 'Job', {
       type: 'container',
       platformCapabilities: ['EC2'],
+      propagateTags: true,
       timeout: { attemptDurationSeconds: cfg.jobTimeoutSeconds },
       retryStrategy: {
         attempts: cfg.jobAttempts,
-        // First match wins: 64 (commit mismatch) and 65 (integrity error) are deterministic and never retried.
+        // Evaluated in order, first match wins; a job matching no rule is not retried.
+        // 64 commit mismatch, 65 integrity or manifest error, 66 deterministic solver failure (wall guard, OOM kill)
+        // and a container-level OOM kill are never retried. Spot reclaim (Host EC2*) and any other failure are retried.
         evaluateOnExit: [
           { action: 'EXIT', onExitCode: '64' },
           { action: 'EXIT', onExitCode: '65' },
+          { action: 'EXIT', onExitCode: '66' },
+          { action: 'EXIT', onReason: 'OutOfMemoryError*' },
           { action: 'RETRY', onStatusReason: 'Host EC2*' },
           { action: 'RETRY', onReason: '*' },
         ],

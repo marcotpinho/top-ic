@@ -5,6 +5,11 @@ const INSTANCE_TYPES: Record<string, { vcpus: number; registeredMiB: number }> =
   'c8g.8xlarge': { vcpus: 32, registeredMiB: 62_000 },
 };
 
+// The default VPC of us-east-2 has three AZs; the check cannot see AZs offline, so it requires exactly this many subnets.
+const REGION_AZ_COUNT = 3;
+const PLACEHOLDER_ACCOUNT = '000000000000';
+const PLACEHOLDER_EMAIL = 'you@example.com';
+
 export interface CampaignConfig {
   campaignId: string;
   account: string;
@@ -21,7 +26,8 @@ export interface CampaignConfig {
   jobTimeoutSeconds: number;
   jobAttempts: number;
   resultsExpirationDays: number;
-  hardCapUsd: number;
+  budgetAlertUsd: number;
+  offlineSynth: boolean;
   alertEmail: string;
   imageDigest?: string;
 }
@@ -41,8 +47,9 @@ export function loadConfig(node: Node): CampaignConfig {
     instanceType: String(get('instanceType', 'c8g.8xlarge')),
     vpcId: get<string | undefined>('vpcId'),
     subnetIds: list(get('subnetIds', [])),
-    spotMaxVcpus: Number(get('spotMaxVcpus', 1000)),
-    onDemandMaxVcpus: Number(get('onDemandMaxVcpus', 1000)),
+    // 992 = 31 x 32 vCPUs: the closest multiple of the instance size below the intended 1000. On-demand is a bounded fallback.
+    spotMaxVcpus: Number(get('spotMaxVcpus', 992)),
+    onDemandMaxVcpus: Number(get('onDemandMaxVcpus', 64)),
     // {PLACEHOLDER} memory per 1-vCPU job: calibrate from peak_rss_mb in a pilot, then set jobMemoryMiB.
     jobMemoryMiB: Number(get('jobMemoryMiB', 1792)),
     budgetSeconds: Number(get('budgetSeconds', 600)),
@@ -51,7 +58,8 @@ export function loadConfig(node: Node): CampaignConfig {
     jobTimeoutSeconds: Number(get('jobTimeoutSeconds', 900)),
     jobAttempts: Number(get('jobAttempts', 3)),
     resultsExpirationDays: Number(get('resultsExpirationDays', 30)),
-    hardCapUsd: Number(get('hardCapUsd', 100)),
+    budgetAlertUsd: Number(get('budgetAlertUsd', 100)),
+    offlineSynth: String(get('offlineSynth', 'false')) === 'true',
     alertEmail: String(get('alertEmail', '')),
     imageDigest: get<string | undefined>('imageDigest'),
   };
@@ -85,8 +93,21 @@ function validate(cfg: CampaignConfig): void {
   if (type.vcpus * cfg.jobMemoryMiB > type.registeredMiB) {
     throw new Error('vCPUs x jobMemoryMiB exceeds the memory ECS registers for the instance type');
   }
-  if (cfg.hardCapUsd <= 0) {
-    throw new Error('hardCapUsd must be positive');
+  if (cfg.budgetAlertUsd <= 0) {
+    throw new Error('budgetAlertUsd must be positive');
+  }
+  for (const [name, value] of [['spotMaxVcpus', cfg.spotMaxVcpus], ['onDemandMaxVcpus', cfg.onDemandMaxVcpus]] as const) {
+    if (!Number.isInteger(value) || value < 0 || value % type.vcpus !== 0) {
+      throw new Error(`${name} must be a non-negative multiple of ${type.vcpus}`);
+    }
+  }
+  if (!cfg.offlineSynth) {
+    if (cfg.account === PLACEHOLDER_ACCOUNT) {
+      throw new Error('account is the placeholder 000000000000: pass -c account=<id>, or -c offlineSynth=true for a local synth');
+    }
+    if (cfg.alertEmail === PLACEHOLDER_EMAIL) {
+      throw new Error('alertEmail is the placeholder you@example.com: pass -c alertEmail=<address>, or -c offlineSynth=true');
+    }
   }
   if (!cfg.alertEmail) {
     throw new Error('alertEmail is required (-c alertEmail=...)');
@@ -99,8 +120,14 @@ function validate(cfg: CampaignConfig): void {
     if (!cfg.vpcId || !/^vpc-[0-9a-f]+$/.test(cfg.vpcId)) {
       throw new Error('vpcId (default VPC id) is required with imageDigest');
     }
-    if (cfg.subnetIds.length === 0 || cfg.subnetIds.some((id) => !/^subnet-[0-9a-f]+$/.test(id))) {
-      throw new Error('subnetIds (one default subnet per AZ of the region) are required with imageDigest');
+    if (cfg.subnetIds.some((id) => !/^subnet-[0-9a-f]+$/.test(id))) {
+      throw new Error('subnetIds must be subnet-<hex> ids');
+    }
+    if (new Set(cfg.subnetIds).size !== cfg.subnetIds.length) {
+      throw new Error('subnetIds must not contain duplicates');
+    }
+    if (cfg.subnetIds.length !== REGION_AZ_COUNT) {
+      throw new Error(`subnetIds must list exactly one default subnet per AZ (${REGION_AZ_COUNT} in ${cfg.region})`);
     }
   }
 }

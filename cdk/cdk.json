@@ -9,8 +9,8 @@
     "account": "000000000000",
     "region": "us-east-2",
     "instanceType": "c8g.8xlarge",
-    "spotMaxVcpus": 1000,
-    "onDemandMaxVcpus": 1000,
+    "spotMaxVcpus": 992,
+    "onDemandMaxVcpus": 64,
     "jobMemoryMiB": 1792,
     "budgetSeconds": 600,
     "wallGuardSeconds": 840,
@@ -18,7 +18,7 @@
     "jobTimeoutSeconds": 900,
     "jobAttempts": 3,
     "resultsExpirationDays": 30,
-    "hardCapUsd": 100,
+    "budgetAlertUsd": 100,
     "alertEmail": "you@example.com",
     "@aws-cdk/core:defaultCrossStackReferences": "strong"
   }

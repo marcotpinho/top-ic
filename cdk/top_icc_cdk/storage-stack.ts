@@ -18,7 +18,7 @@ export class StorageStack extends Stack {
     super(scope, id, props);
     const { cfg } = props;
 
-    // Key layout: manifests/ (inputs), results/<campaign>/<commit>/<job>/ (final), tmp/ (staging), failed/ (records).
+    // Key layout: manifests/ (inputs), results/<campaign>/<commit>/<job>/attempts/<attempt>/ plus the _COMPLETE marker, failed/ (records).
     this.bucket = new s3.Bucket(this, 'Results', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
@@ -27,20 +27,21 @@ export class StorageStack extends Stack {
       // The only resource that survives `cdk destroy`: the results are the product of the campaign.
       removalPolicy: RemovalPolicy.RETAIN,
       lifecycleRules: [
-        // Safety net: collect results before this expires.
-        { id: 'expire-everything', expiration: Duration.days(cfg.resultsExpirationDays) },
-        { id: 'expire-staging', prefix: 'tmp/', expiration: Duration.days(2) },
+        // Safety net: collect results before this expires. Attempt directories that lost the _COMPLETE race expire with it.
+        { id: 'expire-results', prefix: 'results/', expiration: Duration.days(cfg.resultsExpirationDays) },
+        { id: 'expire-failed', prefix: 'failed/', expiration: Duration.days(cfg.resultsExpirationDays) },
+        { id: 'expire-manifests', prefix: 'manifests/', expiration: Duration.days(90) },
         { id: 'abort-multipart', abortIncompleteMultipartUploadAfter: Duration.days(2) },
       ],
     });
-    // Every job write is conditional (If-None-Match), so a result, record or staging key is written once.
+    // Every job write is conditional (If-None-Match), so a result, marker or failure-record key is written once.
     this.bucket.addToResourcePolicy(
       new iam.PolicyStatement({
         sid: 'WriteOnce',
         effect: iam.Effect.DENY,
         principals: [new iam.AnyPrincipal()],
         actions: ['s3:PutObject'],
-        resources: ['results/*', 'failed/*', 'tmp/*'].map((prefix) => this.bucket.arnForObjects(prefix)),
+        resources: ['results/*', 'failed/*'].map((prefix) => this.bucket.arnForObjects(prefix)),
         conditions: { Null: { 's3:if-none-match': 'true' } },
       }),
     );
@@ -48,8 +49,9 @@ export class StorageStack extends Stack {
     this.repository = new ecr.Repository(this, 'Image', {
       imageScanOnPush: true,
       imageTagMutability: ecr.TagMutability.IMMUTABLE,
-      // Destroyable, but ECR refuses to delete a repository that still holds images: delete them first (runbook).
+      // emptyOnDelete removes the images (custom resource) before the repository on `cdk destroy`.
       removalPolicy: RemovalPolicy.DESTROY,
+      emptyOnDelete: true,
     });
 
     this.addBudget(cfg);
@@ -77,7 +79,8 @@ export class StorageStack extends Stack {
       budget: {
         budgetType: 'COST',
         timeUnit: 'MONTHLY',
-        budgetLimit: { amount: cfg.hardCapUsd, unit: 'USD' },
+        // Alert only: a budget notification never stops spending.
+        budgetLimit: { amount: cfg.budgetAlertUsd, unit: 'USD' },
         costFilters: { TagKeyValue: [`user:Campaign$${cfg.campaignId}`] },
       },
       notificationsWithSubscribers: [
