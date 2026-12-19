@@ -17,7 +17,7 @@
 #include "solver.hpp"
 #include "statistics.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -548,10 +548,10 @@ int narrow(long long v) {
 CliOutcome parse_cli(const std::vector<std::string>& argv, const std::string& prog) {
   CliOutcome outcome;
   auto replace_prog = [&](std::string text) {
-    if (prog == "topcc") return text;
+    if (prog == "top_icc") return text;
     std::size_t pos = 0;
-    while ((pos = text.find("topcc", pos)) != std::string::npos && pos < 12) {
-      text.replace(pos, 5, prog);
+    while ((pos = text.find("top_icc", pos)) != std::string::npos && pos < 12) {
+      text.replace(pos, 7, prog);
       pos += prog.size();
     }
     return text;
@@ -658,9 +658,9 @@ int run_main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) args.emplace_back(argv[i]);
   CliOutcome outcome;
   try {
-    outcome = parse_cli(args, "topcc");
+    outcome = parse_cli(args, "top_icc");
   } catch (const std::exception& e) {
-    std::cerr << "topcc: " << e.what() << "\n";
+    std::cerr << "top_icc: " << e.what() << "\n";
     return 1;
   }
   if (!outcome.run) {
@@ -669,7 +669,7 @@ int run_main(int argc, char** argv) {
     return outcome.exit_code;
   }
   auto parser_error = [&](const std::string& message) {
-    std::cerr << CLI_USAGE << "topcc: error: " << message << "\n";
+    std::cerr << CLI_USAGE << "top_icc: error: " << message << "\n";
     return 2;
   };
   try {
@@ -728,4 +728,4 @@ int run_main(int argc, char** argv) {
   }
 }
 
-}  // namespace topcc
+}  // namespace top_icc

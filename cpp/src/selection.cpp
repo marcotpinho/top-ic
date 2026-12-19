@@ -10,7 +10,7 @@
 
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // ---------------------------------------------------------------- SHA-256
 namespace {
@@ -359,4 +359,4 @@ std::pair<Solution, SelectionRecord> select_base(const std::vector<Solution>& fr
   return {std::move(chosen), std::move(rec)};
 }
 
-}  // namespace topcc
+}  // namespace top_icc

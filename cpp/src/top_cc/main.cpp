@@ -12,7 +12,7 @@
 
 namespace {
 
-using topcc::cc::Options;
+using top_icc::cc::Options;
 
 const char* kUsage =
     "usage: top_cc --instance PATH --output-dir DIR --comm-range R [--speed 3.0] [--seed 42]\n"
@@ -107,14 +107,14 @@ int main(int argc, char** argv) {
         std::cout << kUsage;
         return 0;
       }
-    for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--evaluate-solutions") return topcc::cc::evaluate_solutions_main(argc, argv);
+    for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--evaluate-solutions") return top_icc::cc::evaluate_solutions_main(argc, argv);
     Options options = parse(argc, argv);
     if (options.matched) {
-      topcc::cc::MatchedVariant matched(options.reward_only);
-      return topcc::cc::run_top_cc(options, matched);
+      top_icc::cc::MatchedVariant matched(options.reward_only);
+      return top_icc::cc::run_top_cc(options, matched);
     }
-    topcc::cc::Variant native;
-    return topcc::cc::run_top_cc(options, native);
+    top_icc::cc::Variant native;
+    return top_icc::cc::run_top_cc(options, native);
   } catch (const std::exception& e) {
     std::cerr << "top_cc: error: " << e.what() << "\n" << kUsage;
     return 2;

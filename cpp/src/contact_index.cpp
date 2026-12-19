@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace topcc {
+namespace top_icc {
 
 std::shared_ptr<const PairContactIndex> build_contact_index(const std::vector<ContactRecord>& records,
                                                             int num_agents) {
@@ -68,4 +68,4 @@ std::pair<std::vector<ContactWitness>, std::vector<ContactSlack>> build_contact_
   return {std::move(witnesses), std::move(slacks)};
 }
 
-}  // namespace topcc
+}  // namespace top_icc

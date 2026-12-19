@@ -15,7 +15,7 @@
 #include "selection.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace epsilon {
 
@@ -136,4 +136,4 @@ class Archive {
   SearchProfile own_profile_;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

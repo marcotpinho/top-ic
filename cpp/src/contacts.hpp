@@ -7,7 +7,7 @@
 
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 using Interval = std::pair<double, double>;
 
@@ -93,4 +93,4 @@ std::vector<Interval> pair_contacts_suffix(const AgentTrajectory& first,
                                            const AgentTrajectory& second, double horizon,
                                            double rssi_threshold, double start_time);
 
-}  // namespace topcc
+}  // namespace top_icc

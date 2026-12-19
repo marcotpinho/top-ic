@@ -10,7 +10,7 @@
 #include "routing.hpp"
 #include "scheduling.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -247,4 +247,4 @@ std::pair<std::optional<Solution>, BudgetRepairRow> repair_over_budget(Runner& r
   return {std::nullopt, std::move(record)};
 }
 
-}  // namespace topcc
+}  // namespace top_icc

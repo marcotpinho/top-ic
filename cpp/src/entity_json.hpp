@@ -9,7 +9,7 @@
 #include "solution.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 Json to_json(const MotionPiece& v);
 Json to_json(const State& v);
@@ -46,4 +46,4 @@ std::shared_ptr<const CandidateImpact> candidate_impact_from_json(const Json& j)
 std::shared_ptr<const CommunicationResult> communication_from_json(const Json& j);  // null JSON -> nullptr
 EvaluationPtr evaluation_from_json(const Json& j);
 
-}  // namespace topcc
+}  // namespace top_icc

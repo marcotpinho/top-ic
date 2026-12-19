@@ -6,7 +6,7 @@
 #include "problem.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct ScheduleResult {
   std::vector<std::vector<std::pair<double, double>>> timing;  // per agent, per visit (arrival, departure)
@@ -15,4 +15,4 @@ struct ScheduleResult {
 
 ScheduleResult schedule(const Routes& routes, const Problem& problem);
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -16,7 +16,7 @@
 #include "runner.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 using SeedConsumer = std::function<bool(Solution)>;
 
@@ -31,4 +31,4 @@ void run_seed_phases(Runner& runner, const Solution& direct);
 // `base` is the evaluated direct solution (base.evaluation must be set).
 void construct_reward_seed(Runner& runner, const Solution& base);
 
-}  // namespace topcc
+}  // namespace top_icc

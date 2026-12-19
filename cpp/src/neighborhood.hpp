@@ -11,7 +11,7 @@
 #include "pyrandom.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 class Neighborhood {
  public:
@@ -37,4 +37,4 @@ class Neighborhood {
   PyRandom& rng_;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

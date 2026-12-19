@@ -20,7 +20,7 @@
 #include "runner.hpp"
 #include "stop.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -341,4 +341,4 @@ int run_top_cc(const Options& opt, Variant& variant) {
   return 0;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 Geometry path_geometry(const std::vector<int>& path, const Environment& env, double speed) {
   Geometry g;
@@ -131,4 +131,4 @@ bool constant_connectivity(const std::vector<Geometry>& geometries, double radiu
   return true;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

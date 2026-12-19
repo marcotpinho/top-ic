@@ -2,7 +2,7 @@
 
 #include "motion.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 ScheduleResult schedule(const Routes& routes, const Problem& problem) {
   ScheduleResult out;
@@ -25,4 +25,4 @@ ScheduleResult schedule(const Routes& routes, const Problem& problem) {
   return out;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -6,7 +6,7 @@
 #include "environment.hpp"
 #include "evaluator_iface.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 constexpr double kFeasibilityTolerance = 1e-13;
 
@@ -25,4 +25,4 @@ class MatchedEvaluator : public EvaluatorBase {
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

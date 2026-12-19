@@ -1,7 +1,7 @@
 // Output record mode (CLI-only option, not part of Config).
 #pragma once
-namespace topcc {
+namespace top_icc {
 
 enum class RecordMode { Full, Minimal, Check };
 
-}  // namespace topcc
+}  // namespace top_icc

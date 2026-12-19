@@ -6,7 +6,7 @@
 #include "environment.hpp"
 #include "rng.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 struct Solution {
   const ProblemContext* ctx = nullptr;
@@ -49,4 +49,4 @@ using DominatesFn = bool (*)(const Solution&, const Solution&);
 // Random initial solution: uniform unique assignment, then budget bounding (Solution.__init__ with paths=None).
 Solution make_initial_solution(const ProblemContext& ctx, const Environment& env, Rng& rng);
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

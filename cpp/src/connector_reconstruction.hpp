@@ -9,7 +9,7 @@
 #include "solution.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct SuffixReconstruction {
   TrajectoryPtr trajectory;
@@ -23,4 +23,4 @@ struct SuffixReconstruction {
 SuffixReconstruction reconstruct_connection_suffix(int agent, const Route& route, const Solution& parent,
                                                    const RouteEdit& edit, const Problem& problem);
 
-}  // namespace topcc
+}  // namespace top_icc

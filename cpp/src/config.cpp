@@ -6,7 +6,7 @@
 
 #include "rssi.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 // Conditions Python checks at validation time that the typed C++ struct cannot represent.
@@ -303,4 +303,4 @@ Json Config::to_json() const {
   return o;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

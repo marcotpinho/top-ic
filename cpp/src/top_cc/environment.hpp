@@ -6,7 +6,7 @@
 
 #include "json.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 struct Environment {
   int tasks = 0;
@@ -35,4 +35,4 @@ struct Instance {
 
 Instance load_instance(const std::string& path, double speed);
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

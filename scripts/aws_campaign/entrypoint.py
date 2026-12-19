@@ -226,7 +226,7 @@ def image_commit() -> str | None:
     return value or None
 
 
-SOLVER_BINARIES = {"topicc": "cpp/build/topcc", "top_cc": "cpp/build/top_cc", "sisr_top": "baselines/sisr-top/source/build/solver"}
+SOLVER_BINARIES = {"topicc": "cpp/build/top_icc", "top_cc": "cpp/build/top_cc", "sisr_top": "baselines/sisr-top/source/build/solver"}
 
 
 def integrity_problems(row: dict, commit: str | None) -> list[str]:

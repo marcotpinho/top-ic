@@ -8,7 +8,7 @@
 #include "pyrandom.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom& rng, int strength,
                        const Problem& problem);
@@ -17,4 +17,4 @@ Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom&
 // (non-negative ints only). Exposed for validation.
 std::vector<std::pair<long long, long long>> py_set_order(const std::vector<std::pair<long long, long long>>& items);
 
-}  // namespace topcc
+}  // namespace top_icc

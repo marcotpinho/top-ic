@@ -3,7 +3,7 @@
 #include "environment.hpp"
 #include "evaluator_iface.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 class NativeEvaluator : public EvaluatorBase {
  public:
@@ -17,4 +17,4 @@ class NativeEvaluator : public EvaluatorBase {
   void score(Solution& s);
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

@@ -21,7 +21,7 @@
 #include "pyrandom.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // dict[str, Counter] with insertion order and setdefault.
 class CounterMap {
@@ -108,4 +108,4 @@ class Runner {
   std::pair<double, double> normalize_objectives(const std::vector<double>& objectives, std::pair<double, double> scales) const;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

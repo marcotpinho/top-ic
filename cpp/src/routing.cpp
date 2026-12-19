@@ -5,7 +5,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 constexpr double PI = 3.141592653589793;
@@ -156,4 +156,4 @@ Solution decode_structural(const Solution& solution, const Problem& problem) {
   return Solution(std::move(routes));
 }
 
-}  // namespace topcc
+}  // namespace top_icc

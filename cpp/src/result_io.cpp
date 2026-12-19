@@ -11,7 +11,7 @@
 #include "physical_audit.hpp"
 #include "rssi.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -543,4 +543,4 @@ void save_result(const RunResult& result, const std::string& path, bool campaign
   write(p, json_dumps(data, 2, false) + "\n");
 }
 
-}  // namespace topcc
+}  // namespace top_icc

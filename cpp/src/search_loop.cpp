@@ -12,7 +12,7 @@
 #include "shake_retries.hpp"
 #include "shaking.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 std::pair<double, std::vector<Solution>> search_family(Runner& runner, const std::string& name, const Solution& base,
                                                        long long iteration, long long pass_index,
@@ -193,4 +193,4 @@ void run_iterations(Runner& runner) {
   }
 }
 
-}  // namespace topcc
+}  // namespace top_icc

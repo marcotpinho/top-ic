@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 Instance load_instance(const std::string& path, double speed) {
   Instance inst;
@@ -45,4 +45,4 @@ Instance load_instance(const std::string& path, double speed) {
   return inst;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

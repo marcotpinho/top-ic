@@ -2,7 +2,7 @@
 #pragma once
 #include "harness.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 class MatchedVariant : public Variant {
  public:
@@ -23,4 +23,4 @@ class MatchedVariant : public Variant {
   bool reward_only_;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

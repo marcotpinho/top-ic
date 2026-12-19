@@ -2,11 +2,11 @@
 // (equivalence validation, see README "Equivalence protocol"). No search is performed.
 #pragma once
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 // Input JSON: {"instance": PATH, "comm_range": R, "speed": S, "matched": bool, "reward_only": bool,
 //              "solutions": [ [[agent row of task values] ...], ... ]}. Writes a JSON array of results to
 // stdout, or to the file given by `--output FILE`. Returns the process exit status.
 int evaluate_solutions_main(int argc, char** argv);
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

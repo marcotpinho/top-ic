@@ -10,7 +10,7 @@
 #include "matched_variant.hpp"
 #include "result_writer.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -71,4 +71,4 @@ int evaluate_solutions_main(int argc, char** argv) {
   return 0;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

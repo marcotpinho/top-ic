@@ -7,7 +7,7 @@
 #include "generation_stop.hpp"
 #include "selection.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -201,4 +201,4 @@ void construct_reward_seed(Runner& runner, const Solution& base) {
   }
 }
 
-}  // namespace topcc
+}  // namespace top_icc

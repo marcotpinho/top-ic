@@ -9,7 +9,7 @@
 #include "operators.hpp"
 #include "stop.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 struct NeighborhoodRow {
   bool search = false;  // phase "search" (else "initialization")
@@ -46,4 +46,4 @@ class Runner {
   void save_statistics();
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

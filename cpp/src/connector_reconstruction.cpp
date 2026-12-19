@@ -5,7 +5,7 @@
 
 #include "motion.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 SuffixReconstruction reconstruct_connection_suffix(int agent, const Route& route, const Solution& parent,
                                                    const RouteEdit& edit, const Problem& problem) {
@@ -77,4 +77,4 @@ SuffixReconstruction reconstruct_connection_suffix(int agent, const Route& route
   return out;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

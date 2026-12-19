@@ -10,7 +10,7 @@
 
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct RouteEdit {
   int agent = 0;
@@ -192,4 +192,4 @@ inline std::uint64_t key_hash64(const std::string& key) {
   return h;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

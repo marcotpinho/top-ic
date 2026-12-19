@@ -22,7 +22,7 @@ extern "C" void dgeev_(const char* jobvl, const char* jobvr, const int* n, doubl
                        const int* lwork, int* info, std::size_t jobvl_len, std::size_t jobvr_len);
 #endif
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -947,4 +947,4 @@ Json audit(const Json& solution, const Json& problem, double gamma, double tc, d
   return out;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

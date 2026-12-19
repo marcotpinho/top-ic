@@ -2,7 +2,7 @@
 
 #include "problem.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 const std::vector<std::string> FixedPointDistances::empty_;
 
@@ -79,4 +79,4 @@ const std::vector<std::string>& FixedPointDistances::neighbors(const std::string
   return neighbors_.emplace(key, std::move(out)).first->second;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

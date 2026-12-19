@@ -6,7 +6,7 @@
 
 #include "environment.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 using Point = std::array<double, 2>;
 
@@ -20,4 +20,4 @@ Geometry path_geometry(const std::vector<int>& path, const Environment& env, dou
 Point position_at(const Geometry& g, double time);
 bool constant_connectivity(const std::vector<Geometry>& geometries, double radius);
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

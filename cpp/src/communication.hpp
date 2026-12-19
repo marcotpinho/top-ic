@@ -9,7 +9,7 @@
 #include "solution.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // numpy float64 np.sum over a contiguous 1-D array (identity 0.0 + pairwise blocks).
 double np_sum(const double* a, std::size_t n);
@@ -35,4 +35,4 @@ CommunicationResult evaluate_communication(
     const std::set<int>* reusable_agents = nullptr, std::optional<double> parent_horizon = std::nullopt,
     Counter* metrics = nullptr, const std::vector<TimingImpact>& timing_impacts = {});
 
-}  // namespace topcc
+}  // namespace top_icc

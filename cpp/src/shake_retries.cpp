@@ -4,7 +4,7 @@
 
 #include "shaking.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int strength, SelectionRecord& selection) {
   const int retry_limit = runner.config.shake_duplicate_retries;
@@ -27,4 +27,4 @@ std::optional<Solution> evaluate_shake(Runner& runner, const Solution& base, int
   return evaluated;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

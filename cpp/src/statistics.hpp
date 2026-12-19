@@ -10,7 +10,7 @@
 #include "runner.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct RunResult {
   Problem problem;
@@ -38,4 +38,4 @@ double mean_task_jaccard(const Runner& runner);  // _mean_task_jaccard
 double mean_task_jaccard(const std::vector<Solution>& front);
 RunResult finish(Runner& runner, const std::string& status);
 
-}  // namespace topcc
+}  // namespace top_icc

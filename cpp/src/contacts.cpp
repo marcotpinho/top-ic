@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace topcc {
+namespace top_icc {
 namespace {
 
 namespace rssi_detail {
@@ -289,4 +289,4 @@ std::vector<Interval> pair_contacts_suffix(const AgentTrajectory& first,
   return pair_contacts_impl(first, second, horizon, rssi_threshold, start_time);
 }
 
-}  // namespace topcc
+}  // namespace top_icc

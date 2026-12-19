@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -158,4 +158,4 @@ std::vector<Solution> Neighborhood::local_search(const Solution& solution, int n
   return neighbors;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

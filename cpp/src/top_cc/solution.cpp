@@ -5,7 +5,7 @@
 #include <numeric>
 #include <stdexcept>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 std::vector<int> Solution::sorted_nodes(int agent) const {
   std::vector<int> idx;
@@ -111,4 +111,4 @@ Solution make_initial_solution(const ProblemContext& ctx, const Environment& env
   return s;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

@@ -5,7 +5,7 @@ LDLIBS ?= $(if $(filter Darwin,$(UNAME)),-framework Accelerate,-llapack -lblas)
 BUILD ?= build
 SRC := $(wildcard src/*.cpp)
 OBJ := $(SRC:src/%.cpp=$(BUILD)/%.o)
-BIN := $(BUILD)/topcc
+BIN := $(BUILD)/top_icc
 CC_SRC := $(wildcard src/top_cc/*.cpp)
 CC_OBJDIR := $(BUILD)/top_cc_obj
 CC_OBJ := $(CC_SRC:src/top_cc/%.cpp=$(CC_OBJDIR)/%.o)

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 void Runner::save_statistics() {
   if (archive_.front.empty()) return;
@@ -50,4 +50,4 @@ void Runner::run() {
   iteration_limit_reached_ = true;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

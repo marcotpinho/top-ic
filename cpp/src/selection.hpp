@@ -12,7 +12,7 @@
 #include "pyrandom.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 using PoolVector = std::array<double, 3>;
 
@@ -59,4 +59,4 @@ std::pair<Solution, SelectionRecord> select_base(const std::vector<Solution>& fr
                                       bool elite_enabled = true,
                                       const std::string& objective_mode = "reward_time");
 
-}  // namespace topcc
+}  // namespace top_icc

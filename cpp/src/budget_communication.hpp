@@ -6,7 +6,7 @@
 #include "runner.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // _contacts(pieces, other, horizon, radius, start, end)
 std::vector<Interval> budget_contacts(const std::vector<MotionPiece>& pieces, const AgentTrajectory& other,
@@ -16,4 +16,4 @@ bool preserves_local_contacts(Runner& runner, const std::vector<TrajectoryPtr>& 
                               const std::vector<TrajectoryPtr>& new_trajectories, int agent, double old_start,
                               double old_end, double new_start, double new_end);
 
-}  // namespace topcc
+}  // namespace top_icc

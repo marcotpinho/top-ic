@@ -12,7 +12,7 @@
 
 #include "json.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // JSON spelling of a numeric value: null, the Python int 0 (sum() of no rewards) or a float.
 enum class NumKind : std::uint8_t { Null, IntZero, Double };
@@ -437,4 +437,4 @@ struct SelectionRecord {
   }
 };
 
-}  // namespace topcc
+}  // namespace top_icc

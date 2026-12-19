@@ -14,7 +14,7 @@
 #include "profiling.hpp"
 #include "scheduling.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -496,4 +496,4 @@ std::pair<std::shared_ptr<const CommunicationResult>, double> Evaluator::evaluat
   return {std::move(communication), py_sum(terms)};
 }
 
-}  // namespace topcc
+}  // namespace top_icc

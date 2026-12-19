@@ -8,7 +8,7 @@
 #include "neighborhood.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct StopGeneration {};
 
@@ -25,4 +25,4 @@ inline void generate_until(Neighborhood& neighborhood, const std::string& name, 
   }
 }
 
-}  // namespace topcc
+}  // namespace top_icc

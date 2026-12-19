@@ -5,7 +5,7 @@
 
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 inline double py_min2(double a, double b) { return b < a ? b : a; }
@@ -53,4 +53,4 @@ double hypervolume_2d(const std::vector<std::pair<double, double>>& points) {
   return hypervolume_2d(v);
 }
 
-}  // namespace topcc
+}  // namespace top_icc

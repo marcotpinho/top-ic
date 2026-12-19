@@ -9,7 +9,7 @@
 #include "pymath.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 inline double py_max2(double a, double b) { return b > a ? b : a; }
@@ -454,4 +454,4 @@ void Archive::mark_expansion(const Solution& solution, bool improved) {
   record.flags |= SelectionRecord::HasExpansion;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -8,7 +8,7 @@
 #include "runner.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // _search_family: (CV reduction or front hypervolume gain, entrants).
 std::pair<double, std::vector<Solution>> search_family(Runner& runner, const std::string& name, const Solution& base,
@@ -17,4 +17,4 @@ std::pair<double, std::vector<Solution>> search_family(Runner& runner, const std
 
 void run_iterations(Runner& runner);
 
-}  // namespace topcc
+}  // namespace top_icc

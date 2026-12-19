@@ -7,7 +7,7 @@
 #include "json.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct Config {
   long long seed = 42;
@@ -74,4 +74,4 @@ struct Config {
   Json to_json() const;                              // asdict(config) order and values
 };
 
-}  // namespace topcc
+}  // namespace top_icc

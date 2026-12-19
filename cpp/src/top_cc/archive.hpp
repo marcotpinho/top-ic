@@ -7,7 +7,7 @@
 #include "rng.hpp"
 #include "solution.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 struct Config {
   int archive_size = 40;
@@ -60,4 +60,4 @@ class Archive {
   static void assign_crowding(std::vector<Solution>& solutions);
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

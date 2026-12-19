@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -112,4 +112,4 @@ void NativeEvaluator::evaluate(std::vector<Solution>& solutions) {
   push_history(row);
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

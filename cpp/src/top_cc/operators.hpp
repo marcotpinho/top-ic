@@ -7,7 +7,7 @@
 #include "solution.hpp"
 #include "stop.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 constexpr double INVERSION_PROBABILITY = 0.75;
 constexpr double EPSILON = 1e-4;
@@ -28,4 +28,4 @@ class Neighborhood {
   static constexpr int kLocalSearch = 5;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

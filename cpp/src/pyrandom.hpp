@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace topcc {
+namespace top_icc {
 
 class PyRandom {
  public:
@@ -164,4 +164,4 @@ class PyRandom {
   }
 };
 
-}  // namespace topcc
+}  // namespace top_icc

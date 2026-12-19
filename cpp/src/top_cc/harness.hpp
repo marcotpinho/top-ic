@@ -12,7 +12,7 @@
 #include "json.hpp"
 #include "solution.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 struct Options {
   std::string instance, output_dir;
@@ -74,4 +74,4 @@ class Variant {
 // Runs the whole harness; returns the process exit status.
 int run_top_cc(const Options& options, Variant& variant);
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

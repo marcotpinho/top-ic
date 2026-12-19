@@ -9,7 +9,7 @@
 #include "json.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct Problem {
   std::vector<Task> tasks;
@@ -40,4 +40,4 @@ struct Problem {
   static Problem load(const std::string& path);
 };
 
-}  // namespace topcc
+}  // namespace top_icc

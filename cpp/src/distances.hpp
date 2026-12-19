@@ -9,7 +9,7 @@
 
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct Problem;
 
@@ -38,4 +38,4 @@ class FixedPointDistances {
   static const std::vector<std::string> empty_;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

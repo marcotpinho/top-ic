@@ -8,7 +8,7 @@
 #include "solution.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 Vec2 moving_velocity(const MotionLimits& limits, const Vec2& start, const Vec2& end);
 // Sorted unique tuples, like tuple(sorted(set)).
@@ -22,4 +22,4 @@ Solution align_headings(const Solution& solution, const Problem& problem);
 Solution direct_solution(const Problem& problem);
 Solution decode_structural(const Solution& solution, const Problem& problem);
 
-}  // namespace topcc
+}  // namespace top_icc

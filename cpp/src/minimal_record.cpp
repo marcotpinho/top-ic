@@ -4,7 +4,7 @@
 
 #include "runner.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -116,4 +116,4 @@ Json MinimalRecorder::core(const Runner& runner, const std::string& status) {
   return out;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

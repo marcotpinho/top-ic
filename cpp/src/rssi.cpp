@@ -3,7 +3,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace topcc {
+namespace top_icc {
 
 double rssi(double distance, double tx_power, double path_loss_exponent, double min_distance) {
   if (!std::isfinite(distance) || distance < 0)
@@ -24,4 +24,4 @@ double distance_at_rssi(double threshold, double tx_power, double path_loss_expo
 
 bool meets_threshold(double distance, double threshold) { return rssi(distance) >= threshold; }
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -8,7 +8,7 @@
 #include "json.hpp"
 #include "record_mode.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 class Runner;
 
@@ -42,4 +42,4 @@ class MinimalRecorder {
   double final_observed_ = 0.0;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

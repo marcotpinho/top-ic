@@ -9,7 +9,7 @@
 #include "profiling.hpp"
 #include "routing.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -288,4 +288,4 @@ std::optional<Solution> evaluate_candidate(Runner& runner, const Solution& solut
   return integrate_candidate(runner, scored, family, *prepared->row, prepared->repair_row);
 }
 
-}  // namespace topcc
+}  // namespace top_icc

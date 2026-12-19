@@ -6,7 +6,7 @@
 
 #include "routing.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -204,4 +204,4 @@ Problem Problem::load(const std::string& path) {
   return from_json(Json::parse_file(path));
 }
 
-}  // namespace topcc
+}  // namespace top_icc

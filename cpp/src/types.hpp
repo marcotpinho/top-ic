@@ -14,7 +14,7 @@
 
 #include "pymath.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 using Vec2 = std::array<double, 2>;
 
@@ -137,4 +137,4 @@ struct Visit {
 using Route = std::vector<Visit>;
 using Routes = std::vector<Route>;
 
-}  // namespace topcc
+}  // namespace top_icc

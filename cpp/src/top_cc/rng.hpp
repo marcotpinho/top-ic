@@ -9,7 +9,7 @@
 
 #include "pyrandom.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 class Rng {
  public:
@@ -48,4 +48,4 @@ class Rng {
   PyRandom mt_;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

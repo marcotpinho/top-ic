@@ -14,7 +14,7 @@
 #include "problem.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 using VisitTimes = std::vector<std::vector<std::pair<double, double>>>;  // [agent][visit] -> (arrive, depart)
 using Timing = VisitTimes;
@@ -87,4 +87,4 @@ class Evaluator {
   FifoCache<RouteEntry> route_cache_;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

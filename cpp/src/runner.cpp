@@ -15,7 +15,7 @@
 #include "seed_construction.hpp"
 #include "statistics.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -450,4 +450,4 @@ std::pair<double, double> Runner::normalize_objectives(const std::vector<double>
   return {(objectives[0] + reward_scale) / reward_scale, second};
 }
 
-}  // namespace topcc
+}  // namespace top_icc

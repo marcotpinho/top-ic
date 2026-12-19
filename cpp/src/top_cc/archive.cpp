@@ -5,7 +5,7 @@
 #include <limits>
 #include <stdexcept>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 void Archive::update_archive(std::vector<Solution>& neighbors) {
   std::vector<Solution> all;
@@ -133,4 +133,4 @@ Solution Archive::take(std::vector<Solution>& pool, std::size_t index) {
   return pool[index];
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

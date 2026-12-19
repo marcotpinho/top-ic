@@ -6,7 +6,7 @@
 
 #include "neighborhoods.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 const std::vector<std::string>& Neighborhood::ICC() {
   static const std::vector<std::string> names{"insert", "remove", "two_opt", "assignment", "free_segment",
@@ -75,4 +75,4 @@ void Neighborhood::generate(const std::string& name, const Solution& solution, c
   generate_family(name, solution, problem_, *family_config, rng_, wrapped);
 }
 
-}  // namespace topcc
+}  // namespace top_icc

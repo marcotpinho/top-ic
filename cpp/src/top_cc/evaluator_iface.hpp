@@ -7,7 +7,7 @@
 #include "solution.hpp"
 #include "stop.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 // One row of the anytime history. `time` is steady-clock seconds (Python perf_counter).
 struct HistoryRow {
@@ -54,4 +54,4 @@ class EvaluatorBase {
   const StopControl* stop_ = nullptr;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

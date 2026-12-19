@@ -13,7 +13,7 @@ everything below that touches AWS is for you to execute with your own account. V
 | Compute | Two managed EC2 environments, `c8g.8xlarge` only, `minvCpus 0`: SPOT (`SPOT_PRICE_CAPACITY_OPTIMIZED`, `maxvCpus 992`, 31 hosts, the multiple of 32 closest to the intended 1000) and on-demand (`maxvCpus 64`, 2 hosts). One queue, spot first, on-demand second. On-demand is a bounded fallback, not a second full-size fleet: the total ceiling is spot + on-demand = 1056 vCPUs. ECS AL2023 arm64 AMI. |
 | Network | Default VPC, all its public subnets (exactly 3, one per AZ of us-east-2, hex ids, no duplicates, passed in as `subnetIds`, never looked up), public IP requested in the launch template network interface (`AssociatePublicIpAddress`), no NAT gateway, security group without inbound rules, IMDSv2 required with hop limit 2 (containers, notably the entry point, can reach IMDS; the tradeoff is that any process in a container can also read the instance role credentials, which are the stock ECS ones). |
 | Job | 1 vCPU, `jobMemoryMiB` MiB (`{PLACEHOLDER}`: 1792 until calibrated), timeout 900 s, up to 3 attempts. Exit codes 64 (commit mismatch), 65 (integrity or manifest error) and 66 (deterministic solver failure: wall guard, OOM kill) and a container-level `OutOfMemoryError` are never retried; spot reclaim (`Host EC2*`) and any other failure (exit 1) are retried. Rules are evaluated in order, first match wins. |
-| Image | `linux/arm64`, pinned base image digest and Python packages, builds `cpp/build/topcc` and `cpp/build/top_cc` (`make -C cpp`, no `-march=native`), SISR-TOP built at image build time, Chao instances included, every `FROM` carries `--platform=linux/arm64`, single-thread environment variables. The code commit is baked in (`/opt/topicc/REVISION`, env `IMAGE_COMMIT`, label `org.opencontainers.image.revision`) and is the image tag. |
+| Image | `linux/arm64`, pinned base image digest and Python packages, builds `cpp/build/top_icc` and `cpp/build/top_cc` (`make -C cpp`, no `-march=native`), SISR-TOP built at image build time, Chao instances included, every `FROM` carries `--platform=linux/arm64`, single-thread environment variables. The code commit is baked in (`/opt/topicc/REVISION`, env `IMAGE_COMMIT`, label `org.opencontainers.image.revision`) and is the image tag. |
 | Time budget | Search budget 600 s wall (solver option). `WALL_GUARD_SECONDS=840` SIGTERMs the solver, 30 s later SIGKILL, leaving about 30 s of the 900 s timeout for the upload. SISR-TOP at 600 s has therefore a thinner margin than the TOP-ICC wide29 jobs had (1200 s timeout earlier). |
 
 ### IAM (minimal privilege)
@@ -198,7 +198,7 @@ retained bucket along with the stack, leaving a plain bucket: collect and delete
 ```
 export STORE_DIR=/tmp/store CAMPAIGN_ID=t1 MANIFEST_KEY=manifests/t1/manifest-000.jsonl AWS_BATCH_JOB_ARRAY_INDEX=0 IMAGE_COMMIT=$(git rev-parse HEAD)
 python scripts/aws_campaign/make_manifest.py --campaign-id t1 --commit $IMAGE_COMMIT --campaign topicc --instance-ids p1.2.d --rd 0.5 --budget 5 --out-dir /tmp/store/manifests/t1
-make -C cpp build/topcc && shasum -a 256 cpp/build/topcc > BINARY_SHA256     # outside the image, a hash file for the binary under test
+make -C cpp build/top_icc && shasum -a 256 cpp/build/top_icc > BINARY_SHA256     # outside the image, a hash file for the binary under test
 python scripts/aws_campaign/entrypoint.py                                    # `python` must be on PATH; maps/ must be in the checkout
 ```
 

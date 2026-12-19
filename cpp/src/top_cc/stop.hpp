@@ -6,7 +6,7 @@
 #include <limits>
 #include <string>
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 inline double steady_seconds() {
   return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -66,4 +66,4 @@ class StopControl {
   long long max_evaluations_ = -1;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

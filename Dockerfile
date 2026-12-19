@@ -33,7 +33,7 @@ WORKDIR /opt/topicc
 COPY cpp/Makefile cpp/Makefile
 COPY cpp/src cpp/src
 RUN make -C cpp CXX=g++ LDLIBS="-llapack -lblas -lz" -j"$(nproc)" \
-    && sha256sum cpp/build/topcc cpp/build/top_cc > BINARY_SHA256
+    && sha256sum cpp/build/top_icc cpp/build/top_cc > BINARY_SHA256
 
 COPY scripts scripts
 COPY --from=chao / maps/chao/official
@@ -47,7 +47,7 @@ ARG GIT_REVISION
 RUN test -n "$GIT_REVISION" && test "$GIT_REVISION" != unknown && echo "$GIT_REVISION" > REVISION
 LABEL org.opencontainers.image.revision=$GIT_REVISION
 ENV IMAGE_COMMIT=$GIT_REVISION \
-    TOPCC_BIN=/opt/topicc/cpp/build/topcc \
+    TOP_ICC_BIN=/opt/topicc/cpp/build/top_icc \
     TOP_CC_BIN=/opt/topicc/cpp/build/top_cc \
     TOPICC_CHECKOUT=/opt/topicc \
     PYTHONPATH=/opt/topicc/scripts

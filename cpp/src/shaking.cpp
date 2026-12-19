@@ -12,7 +12,7 @@
 
 #include "neighborhoods.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -432,4 +432,4 @@ Solution ruin_recreate(const Solution& solution, const Config& config, PyRandom&
   return recreate_problem(ruined, problem, config, rng, eligible);
 }
 
-}  // namespace topcc
+}  // namespace top_icc

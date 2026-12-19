@@ -9,7 +9,7 @@
 #include "runner.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct RoutePreview {
   std::vector<double> completion_times;
@@ -42,4 +42,4 @@ std::vector<DropChoice> drop_choices(Runner& runner, const Solution& solution, c
 std::pair<std::optional<Solution>, BudgetRepairRow> repair_over_budget(Runner& runner, const Solution& solution,
                                                             const RoutePreview& preview);
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -10,7 +10,7 @@
 #include "solution.hpp"
 #include "statistics.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct ResultOptions {
   // The Python CLI default speed_fractions list ends with the int 1 (argparse default [.., 1]); the config block
@@ -42,4 +42,4 @@ std::string path_name(const std::string& path);
 std::string path_suffix(const std::string& path);
 std::string path_stem(const std::string& path);
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -67,11 +67,11 @@ def _search_progress(max_seconds: float):
 
 
 def _parse_arguments() -> tuple[argparse.Namespace, list[str]]:
-    """Parse the launcher options and preserve remaining arguments for topcc."""
+    """Parse the launcher options and preserve remaining arguments for top_icc."""
     parser = argparse.ArgumentParser(
         description=(
             "Run one TOP-ICC search with the C++ solver and save its record under results/. "
-            "Pass topcc options after --."
+            "Pass top_icc options after --."
         )
     )
     parser.add_argument(
@@ -537,8 +537,8 @@ def _validate_output_dir(output_dir: Path) -> None:
 
 
 def _solver_binary() -> Path:
-    """Locate the compiled TOP-ICC solver (override with TOPCC_BIN)."""
-    binary = Path(os.environ.get("TOPCC_BIN", ROOT / "cpp" / "build" / "topcc"))
+    """Locate the compiled TOP-ICC solver (override with TOP_ICC_BIN)."""
+    binary = Path(os.environ.get("TOP_ICC_BIN", ROOT / "cpp" / "build" / "top_icc"))
     if not binary.is_file():
         raise SystemExit(f"TOP-ICC solver binary not found: {binary}; build it with `make -C cpp`")
     return binary
@@ -730,12 +730,12 @@ def _run_minimal(output_dir: Path, arguments: list[str], meta: dict) -> int:
 
 
 def main() -> int:
-    """Run topcc and save a minimal record (default) or the full reproducibility bundle."""
+    """Run top_icc and save a minimal record (default) or the full reproducibility bundle."""
     arguments, topcc_arguments = _parse_arguments()
     output_dir = (ROOT / arguments.output_dir).resolve()
     _validate_output_dir(output_dir)
     if not topcc_arguments:
-        raise SystemExit("Pass topcc parameters after --, for example -- --seed 42")
+        raise SystemExit("Pass top_icc parameters after --, for example -- --seed 42")
     if arguments.record_mode == "minimal":
         if arguments.no_plots or arguments.compact_artifacts:
             raise SystemExit("--no-plots and --compact-artifacts apply only to --record-mode full")

@@ -9,7 +9,7 @@
 
 #include "json.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // audit(solution, problem, gamma, tc, tx_power, exponent, min_distance, allow_velocity_jumps, relay_policy)
 Json audit(const Json& solution, const Json& problem, double gamma, double tc = 0.0, double tx_power = -30.0,
@@ -24,4 +24,4 @@ double np_pairwise_sum(const double* a, std::size_t n);                         
 // scipy.integrate.quad(f, a, b) with default tolerances; returns the integral.
 double quad_qagse(const std::function<double(double)>& f, double a, double b, double* abserr = nullptr, int* ier = nullptr);
 
-}  // namespace topcc
+}  // namespace top_icc

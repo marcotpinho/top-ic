@@ -9,7 +9,7 @@
 #include "../result_io.hpp"
 #include "../routing.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -25,20 +25,20 @@ std::string route_repr(const Solution& s) {
 }  // namespace
 
 struct MatchedEvaluator::Impl {
-  ::topcc::Problem problem;
-  ::topcc::Config config;
-  std::unique_ptr<::topcc::Evaluator> evaluator;
+  ::top_icc::Problem problem;
+  ::top_icc::Config config;
+  std::unique_ptr<::top_icc::Evaluator> evaluator;
   bool reward_only;
-  ::topcc::FifoCache<::topcc::Solution> saved;
+  ::top_icc::FifoCache<::top_icc::Solution> saved;
 
   Impl(const Instance& instance, double radius, bool reward_only_mode) : reward_only(reward_only_mode) {
-    problem = ::topcc::Problem::from_json(instance.raw);
+    problem = ::top_icc::Problem::from_json(instance.raw);
     config.comm_range = radius;
     config.recurrence_bound = 0;
     config.objective_mode = "reward_length";
     config.structural_decoder = true;
     config.finalize();
-    evaluator = std::make_unique<::topcc::Evaluator>(problem, config);
+    evaluator = std::make_unique<::top_icc::Evaluator>(problem, config);
   }
 };
 
@@ -51,27 +51,27 @@ void MatchedEvaluator::evaluate(std::vector<Solution>& solutions) {
   if (solutions.empty()) return;
   begin_batch(solutions.size());
   Impl& m = *impl_;
-  const ::topcc::Problem& problem = m.problem;
+  const ::top_icc::Problem& problem = m.problem;
   for (Solution& source : solutions) {
     if (stop()) stop()->check_deadline();
-    ::topcc::Routes routes;
+    ::top_icc::Routes routes;
     std::vector<std::vector<int>> paths = source.get_solution_paths();
     for (std::size_t agent = 0; agent < paths.size(); ++agent) {
-      const ::topcc::Vec2 velocity = problem.initial_velocities.at(agent);
-      ::topcc::Route route;
+      const ::top_icc::Vec2 velocity = problem.initial_velocities.at(agent);
+      ::top_icc::Route route;
       const std::string prefix = std::to_string(agent) + ":";
-      ::topcc::Visit start;
+      ::top_icc::Visit start;
       start.id = prefix + "start";
-      start.kind = ::topcc::Kind::Start;
+      start.kind = ::top_icc::Kind::Start;
       start.position = problem.start;
       start.velocity = velocity;
       start.validate();
       route.push_back(std::move(start));
       for (std::size_t i = 1; i + 1 < paths[agent].size(); ++i) {
-        const ::topcc::Task& task = problem.tasks.at(static_cast<std::size_t>(paths[agent][i]));
-        ::topcc::Visit visit;
+        const ::top_icc::Task& task = problem.tasks.at(static_cast<std::size_t>(paths[agent][i]));
+        ::top_icc::Visit visit;
         visit.id = prefix + task.id;
-        visit.kind = ::topcc::Kind::Task;
+        visit.kind = ::top_icc::Kind::Task;
         visit.position = task.position;
         visit.velocity = velocity;
         visit.task_id = task.id;
@@ -79,18 +79,18 @@ void MatchedEvaluator::evaluate(std::vector<Solution>& solutions) {
         visit.validate();
         route.push_back(std::move(visit));
       }
-      ::topcc::Visit end;
+      ::top_icc::Visit end;
       end.id = prefix + "end";
-      end.kind = ::topcc::Kind::End;
+      end.kind = ::top_icc::Kind::End;
       end.position = problem.end;
       end.velocity = velocity;
       end.validate();
       route.push_back(std::move(end));
       routes.push_back(std::move(route));
     }
-    ::topcc::Solution decoded = ::topcc::decode_structural(::topcc::Solution(std::move(routes)), problem);
-    ::topcc::Solution scored = m.evaluator->evaluate(decoded);
-    const ::topcc::Evaluation& ev = *scored.evaluation;
+    ::top_icc::Solution decoded = ::top_icc::decode_structural(::top_icc::Solution(std::move(routes)), problem);
+    ::top_icc::Solution scored = m.evaluator->evaluate(decoded);
+    const ::top_icc::Evaluation& ev = *scored.evaluation;
 
     double cv = std::numeric_limits<double>::infinity();
     if (ev.valid) cv = ev.comm_violation <= kFeasibilityTolerance ? 0.0 : ev.comm_violation;
@@ -117,10 +117,10 @@ void MatchedEvaluator::evaluate(std::vector<Solution>& solutions) {
 }
 
 bool MatchedEvaluator::physical_dict(const Solution& source, Json& out) const {
-  const ::topcc::Solution* scored = impl_->saved.get(route_repr(source));
+  const ::top_icc::Solution* scored = impl_->saved.get(route_repr(source));
   if (!scored) return false;
-  out = ::topcc::solution_to_dict(*scored);
+  out = ::top_icc::solution_to_dict(*scored);
   return true;
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

@@ -2,7 +2,7 @@
 #pragma once
 #include "archive.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 // Solution.dominates of the matched harness (constraint violation first, then Pareto on the score).
 bool constraint_dominates(const Solution& a, const Solution& b);
@@ -21,4 +21,4 @@ class MatchedArchive : public Archive {
   bool reward_only_;
 };
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

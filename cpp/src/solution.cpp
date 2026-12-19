@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 void put_double(std::string& out, double v) {
@@ -53,4 +53,4 @@ bool Solution::dominates(const Solution& other) const {
   return all_le && any_lt;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

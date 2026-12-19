@@ -7,7 +7,7 @@
 #include "config.hpp"
 #include "record_mode.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct CliArgs {
   bool campaign_output = false;
@@ -26,8 +26,8 @@ struct CliOutcome {
 };
 
 // argparse.parse_args + main._config (ValueError from Config -> parser.error). prog is the usage program name.
-CliOutcome parse_cli(const std::vector<std::string>& argv, const std::string& prog = "topcc");
+CliOutcome parse_cli(const std::vector<std::string>& argv, const std::string& prog = "top_icc");
 
 int run_main(int argc, char** argv);
 
-}  // namespace topcc
+}  // namespace top_icc

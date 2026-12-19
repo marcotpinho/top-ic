@@ -5,7 +5,7 @@
 
 #include "matched_evaluator.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -45,4 +45,4 @@ void MatchedArchive::non_dominated_sort(std::vector<Solution>& all, std::vector<
   sort_by_dominance(unique, non_dominated, dominated_out);
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

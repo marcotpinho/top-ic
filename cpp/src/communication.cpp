@@ -9,7 +9,7 @@
 #include "contact_index.hpp"
 #include "contacts.hpp"
 
-namespace topcc {
+namespace top_icc {
 namespace {
 
 double pairwise_sum(const double* a, std::size_t n) {
@@ -369,4 +369,4 @@ CommunicationResult evaluate_communication(
   return sweep(count, horizon, records, recurrence_bound, relay_policy);
 }
 
-}  // namespace topcc
+}  // namespace top_icc

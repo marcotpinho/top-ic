@@ -6,7 +6,7 @@
 
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 extern const char* const MOTION_VERSION;  // trajectory.VERSION
 constexpr double MOTION_TOLERANCE = 1e-8;  // trajectory.TOL
@@ -47,4 +47,4 @@ std::vector<AxisPattern> synchronization_patterns(double T, double x, double v0,
 bool axis_pattern(double T, double x, double v0, double v1, double V, double A, AxisPattern& out);
 double pattern_acceleration(const AxisPattern& pattern, double t);
 
-}  // namespace topcc
+}  // namespace top_icc

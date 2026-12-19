@@ -12,7 +12,7 @@
 #include <zlib.h>
 #endif
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 namespace {
 
@@ -117,4 +117,4 @@ void write_gzip_atomic(const std::string& path, const std::string& text) {
   std::filesystem::rename(tmp, path);
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

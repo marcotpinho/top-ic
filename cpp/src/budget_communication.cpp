@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 // Python max/min keep the first operand on ties.
@@ -64,4 +64,4 @@ bool preserves_local_contacts(Runner& runner, const std::vector<TrajectoryPtr>& 
   return true;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

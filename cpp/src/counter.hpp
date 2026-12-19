@@ -6,7 +6,7 @@
 
 #include "json.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 class Counter {
  public:
@@ -55,4 +55,4 @@ class Counter {
   std::unordered_map<std::string, Entry> map_;
 };
 
-}  // namespace topcc
+}  // namespace top_icc

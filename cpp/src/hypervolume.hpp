@@ -4,10 +4,10 @@
 #include <utility>
 #include <vector>
 
-namespace topcc {
+namespace top_icc {
 
 double normalize_objective(double value, double reference);  // throws ValueError
 double hypervolume_2d(const std::vector<std::array<double, 2>>& points);
 double hypervolume_2d(const std::vector<std::pair<double, double>>& points);
 
-}  // namespace topcc
+}  // namespace top_icc

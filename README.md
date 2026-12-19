@@ -4,7 +4,7 @@ Staged implementation: MOVNS for single-agent KOP, multi-agent KOP, then intermi
 
 See [implementation status](docs/implementation.md) and [specification](spec/README.md).
 
-The solver is the C++ executable `cpp/build/topcc`, driven by the scripts under `scripts/`. Its evaluation core is checked
+The solver is the C++ executable `cpp/build/top_icc`, driven by the scripts under `scripts/`. Its evaluation core is checked
 against frozen trajectory, contact, staleness, bottleneck, and objective
 fixtures. Historical single-agent, team-only, and LNS runs remain at the
 `pre-topcc-rebuild-20261012` tag.
@@ -58,9 +58,9 @@ The CLI permits an optional search allowance of up to 3,600 seconds. `--max-eval
 
 ## Solver binary
 
-The search runs as the C++ executable `cpp/build/topcc`. Build it with `make -C cpp` (needs `clang++`; on macOS it links
+The search runs as the C++ executable `cpp/build/top_icc`. Build it with `make -C cpp` (needs `clang++`; on macOS it links
 Accelerate for the physical audit, elsewhere `-llapack`). `scripts/run_experiment.py` calls this binary; set
-`TOPCC_BIN` to use another build.
+`TOP_ICC_BIN` to use another build.
 
 ## Saving a new experiment
 

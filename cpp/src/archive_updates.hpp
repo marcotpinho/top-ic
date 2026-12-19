@@ -7,7 +7,7 @@
 #include "runner.hpp"
 #include "solution.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct PreparedCandidate {
   Solution candidate;
@@ -25,4 +25,4 @@ std::optional<Solution> integrate_candidate(Runner& runner, const Solution& scor
 std::optional<Solution> evaluate_candidate(Runner& runner, const Solution& solution, const std::string& family,
                                            const Solution* parent = nullptr);
 
-}  // namespace topcc
+}  // namespace top_icc

@@ -7,7 +7,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace topcc {
+namespace top_icc {
 
 bool Json::as_bool() const {
   if (type_ != Type::Bool) throw std::runtime_error("JSON value is not a boolean");
@@ -300,4 +300,4 @@ std::string Json::dump(int indent) const {
   return out;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

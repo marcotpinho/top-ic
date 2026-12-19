@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
-namespace topcc {
+namespace top_icc {
 
 const char* const MOTION_VERSION = "kop-patterns-1-geometric-heading";
 
@@ -364,4 +364,4 @@ ConnectionPtr connect(const State& start, const State& end, const MotionLimits& 
   return p;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

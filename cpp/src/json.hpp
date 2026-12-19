@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace topcc {
+namespace top_icc {
 
 class Json;
 
@@ -90,4 +90,4 @@ class Json {
 
 std::string format_double(double v);  // Python repr(float) / json.dumps spelling
 
-}  // namespace topcc
+}  // namespace top_icc

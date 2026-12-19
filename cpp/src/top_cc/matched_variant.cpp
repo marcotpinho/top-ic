@@ -5,7 +5,7 @@
 #include "matched_archive.hpp"
 #include "matched_evaluator.hpp"
 
-namespace topcc::cc {
+namespace top_icc::cc {
 
 std::string MatchedVariant::algorithm_name() const {
   return reward_only_ ? "TOPCC-matched-reward-only" : "TOPCC-matched";
@@ -61,4 +61,4 @@ void MatchedVariant::adjust_metrics(const Solution& source, Metrics& row, Evalua
   row.kinematic_solution = std::move(physical);
 }
 
-}  // namespace topcc::cc
+}  // namespace top_icc::cc

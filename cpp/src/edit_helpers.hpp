@@ -1,5 +1,5 @@
 // Private mirrors of core/neighborhoods/common.py (normalize, edited, fresh_id, in_workspace) and impact.py
-// (with_impact), kept inline in namespace topcc::port so they cannot clash with the neighborhoods module.
+// (with_impact), kept inline in namespace top_icc::port so they cannot clash with the neighborhoods module.
 #pragma once
 #include <algorithm>
 #include <memory>
@@ -12,7 +12,7 @@
 #include "solution.hpp"
 #include "types.hpp"
 
-namespace topcc::port {
+namespace top_icc::port {
 
 inline bool physical_equal(const Visit& a, const Visit& b) {
   return a.kind == b.kind && a.position == b.position && a.velocity == b.velocity &&
@@ -114,4 +114,4 @@ inline bool in_workspace(const Vec2& point, const std::optional<std::array<doubl
   return w[0] <= point[0] && point[0] <= w[1] && w[2] <= point[1] && point[1] <= w[3];
 }
 
-}  // namespace topcc::port
+}  // namespace top_icc::port

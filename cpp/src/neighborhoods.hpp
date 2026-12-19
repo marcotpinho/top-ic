@@ -12,7 +12,7 @@
 #include "solution.hpp"
 #include "types.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 using EmitStop = std::function<bool(Solution)>;
 
@@ -58,4 +58,4 @@ void generate_velocity_change(const Solution&, const Problem&, const Config&, Py
 bool generate_family(const std::string& name, const Solution&, const Problem&, const Config&, PyRandom&,
                      const EmitStop&);
 
-}  // namespace topcc
+}  // namespace top_icc

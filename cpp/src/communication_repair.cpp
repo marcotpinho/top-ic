@@ -9,7 +9,7 @@
 #include "generation_stop.hpp"
 #include "selection.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -213,4 +213,4 @@ Solution repair_communication(Runner& runner, const Solution& solution, long lon
   return current;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

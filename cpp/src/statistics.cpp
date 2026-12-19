@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <ctime>
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -223,4 +223,4 @@ RunResult finish(Runner& runner, const std::string& status) {
   return result;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

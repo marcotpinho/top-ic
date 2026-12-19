@@ -6,7 +6,7 @@
 #include "neighborhood.hpp"
 #include "runner.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -83,4 +83,4 @@ Problem smoke_problem(int agents) {
   return p;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

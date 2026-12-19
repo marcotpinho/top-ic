@@ -6,7 +6,7 @@
 #include "record_mode.hpp"
 #include "statistics.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 // Adds the automatic waypoint workspace when missing, rejects unknown disabled neighborhoods (ValueError) and runs
 // Runner(problem, config).run().
@@ -15,4 +15,4 @@ RunResult run_optimization(const Problem& problem, Config config, RecordMode rec
 // environment.smoke_problem(agents) (three tasks, budget 14 s per agent).
 Problem smoke_problem(int agents = 1);
 
-}  // namespace topcc
+}  // namespace top_icc

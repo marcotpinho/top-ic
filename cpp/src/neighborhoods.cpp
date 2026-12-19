@@ -6,7 +6,7 @@
 #include "motion.hpp"
 #include "routing.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -406,4 +406,4 @@ bool generate_family(const std::string& name, const Solution& solution, const Pr
   return true;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

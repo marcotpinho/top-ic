@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <vector>
 
-namespace topcc {
+namespace top_icc {
 
 // builtin sum() over floats: Neumaier compensation; empty sum is 0.
 inline double py_sum(const double* v, std::size_t n) {
@@ -82,4 +82,4 @@ inline double py_round(double x, int ndigits) {
 // round(x) -> int, half to even.
 inline long long py_round_int(double x) { return static_cast<long long>(std::nearbyint(x)); }
 
-}  // namespace topcc
+}  // namespace top_icc

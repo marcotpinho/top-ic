@@ -1,6 +1,6 @@
 #include "entity_json.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 namespace {
 
@@ -498,4 +498,4 @@ EvaluationPtr evaluation_from_json(const Json& j) {
   return e;
 }
 
-}  // namespace topcc
+}  // namespace top_icc

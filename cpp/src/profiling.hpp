@@ -8,7 +8,7 @@
 #include "counter.hpp"
 #include "json.hpp"
 
-namespace topcc {
+namespace top_icc {
 
 struct NeighborhoodTiming {
   long long calls = 0;
@@ -116,4 +116,4 @@ class ScopedTimer {
   clock::time_point start_;
 };
 
-}  // namespace topcc
+}  // namespace top_icc
