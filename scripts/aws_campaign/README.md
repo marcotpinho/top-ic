@@ -126,6 +126,8 @@ Retries, partly filled hosts and the 45 s per-job overhead (`{PLACEHOLDER}`) add
 
 Only wall-clock budgets are supported (`budget_type: wall_seconds`).
 
+Record mode of the TOP-ICC rows: `--record-mode {full,minimal}` (default `full`) sets it for all of them, and `--record-mode-for REGIME=MODE` (repeatable, regimes `C0 C1 C2 C3 Off`) overrides one regime. It is stored per row as `record_mode` and is part of the `job_id`. `minimal` writes only `record.json.gz` (no plots, README or run info); baseline rows are always `full`. Rows without the field mean `full`. The image must contain this change, so rebuild it before use.
+
 ## Run
 
 ```

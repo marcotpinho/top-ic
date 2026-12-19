@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from jobspec import job_id_for, row_sha256, validate_row  # noqa: E402
+from jobspec import RECORD_MODES, job_id_for, row_sha256, validate_row  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 V_REF = 3.0
@@ -65,6 +65,8 @@ def build_rows(args, instance_ids: list[str]) -> list[dict]:
                 "rd": rd, "radius": None if rd is None else rd * diameter, "recurrence_bound": tc,
                 "seed": args.seed, "flags": flags, "budget_type": "wall_seconds", "budget_value": args.budget,
             }
+            if solver == "topicc":
+                item["record_mode"] = args.record_mode_for.get(regime, args.record_mode)
             item["job_id"] = job_id_for(item)
             item["row_sha256"] = row_sha256(item)
             validate_row(item)
@@ -92,6 +94,11 @@ def main() -> int:
     parser.add_argument("--instance-ids", help="comma-separated ids; overrides the priority order")
     parser.add_argument("--rd", default="0.05,0.1,0.25,0.5", help="R/D values")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--record-mode", choices=RECORD_MODES, default="full", help="record mode of the topicc rows")
+    parser.add_argument(
+        "--record-mode-for", action="append", default=[], metavar="REGIME=MODE",
+        help="override the record mode of the topicc rows of one regime (C0, C1, C2, C3, Off); repeatable",
+    )
     parser.add_argument("--budget", type=float, default=600.0, help="search budget per job, wall seconds")
     parser.add_argument("--overhead-seconds", type=float, default=45.0, help="{PLACEHOLDER} per-job startup/teardown for the estimate")
     parser.add_argument("--max-array", type=int, default=10000, help="rows per manifest file (Batch array limit)")
@@ -106,6 +113,13 @@ def main() -> int:
     if len(args.commit) != 40 or any(c not in "0123456789abcdef" for c in args.commit):
         parser.error("--commit must be a full 40-hex commit")
     args.rd = [float(value) for value in args.rd.split(",")]
+    overrides = {}
+    for item in args.record_mode_for:
+        regime, _, mode = item.partition("=")
+        if regime not in TC_RATIOS or mode not in RECORD_MODES:
+            parser.error(f"--record-mode-for expects REGIME=MODE with regime in {list(TC_RATIOS)} and mode in {RECORD_MODES}: {item!r}")
+        overrides[regime] = mode
+    args.record_mode_for = overrides
     if args.instance_ids:
         ids = args.instance_ids.split(",")
     else:

@@ -11,6 +11,7 @@ import json
 
 SOLVERS = ("topicc", "top_cc", "sisr_top")
 BUDGET_TYPES = ("wall_seconds",)
+RECORD_MODES = ("full", "minimal")
 SEARCH_LIMIT_ITERATIONS = "1000000000"
 REQUIRED_FIELDS = (
     "job_id", "campaign", "commit", "solver", "variant", "instance", "instance_id", "instance_sha256",
@@ -28,6 +29,8 @@ def row_sha256(row: dict) -> str:
 
 def job_id_for(row: dict) -> str:
     identity = {k: row[k] for k in REQUIRED_FIELDS if k not in ("job_id", "campaign")}
+    if "record_mode" in row:
+        identity["record_mode"] = row["record_mode"]
     return hashlib.sha256(canonical(identity)).hexdigest()[:20]
 
 
@@ -39,6 +42,11 @@ def validate_row(row: dict) -> None:
         raise ValueError(f"unknown solver {row['solver']!r}")
     if row["budget_type"] not in BUDGET_TYPES:
         raise ValueError(f"unsupported budget_type {row['budget_type']!r}")
+    mode = row.get("record_mode", "full")
+    if mode not in RECORD_MODES:
+        raise ValueError(f"unsupported record_mode {mode!r}")
+    if mode != "full" and row["solver"] != "topicc":
+        raise ValueError(f"record_mode {mode!r} applies only to the topicc solver")
     if row["job_id"] != job_id_for(row):
         raise ValueError("job_id does not match the row identity")
 
@@ -50,9 +58,10 @@ def build_command(row: dict, output_dir: str, sisr_source_dir: str = "baselines/
     budget = repr(float(row["budget_value"]))
     flags = [str(value) for value in row["flags"]]
     if solver == "topicc":
+        mode = row.get("record_mode", "full")
         command = [
-            "python", "scripts/run_experiment.py", "--output-dir", output_dir, "--record-mode", "full",
-            "--no-plots", "--compact-artifacts", "--",
+            "python", "scripts/run_experiment.py", "--output-dir", output_dir, "--record-mode", mode,
+            *(["--no-plots", "--compact-artifacts"] if mode == "full" else []), "--",
             "--instance", row["instance"], "--seed", seed, "--max-seconds", budget,
             "--max-evaluations", SEARCH_LIMIT_ITERATIONS, "--max-iterations", SEARCH_LIMIT_ITERATIONS,
             "--comm-range", repr(float(row["radius"])), "--recurrence-bound", row["recurrence_bound"],
